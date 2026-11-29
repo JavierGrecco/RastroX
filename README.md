@@ -20,13 +20,14 @@ La rama feature/offline-track-guidance incluye:
 - Biblioteca local de recorridos, con archivos originales en almacenamiento privado.
 - Importación de mapas vectoriales Mapsforge (.map), validación de cabecera y almacenamiento local.
 - Visualizador offline con Mapsforge y superposición de tracks GPX.
+- Posición GPS en vivo usando GPS_PROVIDER, marcador y círculo de precisión mientras el mapa está abierto.
 - Motor Kotlin inicial para comparar una posición con un track.
 - Pruebas unitarias para el importador GPX y el motor de seguimiento.
 - GitHub Actions para pruebas unitarias y armado de APK debug.
 
 ## Funciones pendientes
 
-- Ubicación GPS en vivo y servicio de grabación en segundo plano.
+- Servicio de grabación en segundo plano, pausar/reanudar y registro continuo de actividad.
 - Navegación con instrucciones y alertas de desvío.
 - Marcadores de waypoints y destinos.
 - Formatos TCX, KML/KMZ, FIT y GeoJSON en la biblioteca.
@@ -62,3 +63,6 @@ RastroX todavía es experimental. No es un dispositivo de seguridad certificado 
 ## Licencias
 
 Consultar docs/LICENCIAS_Y_FUENTES.md y docs/MAPAS_OFFLINE.md. El código original y las dependencias se distribuyen bajo sus respectivas licencias. Los datos cartográficos tienen términos independientes.
+
+
+Detalle de la ubicación GPS: consultar [docs/GPS_EN_VIVO.md](docs/GPS_EN_VIVO.md). La posición en vivo solo opera mientras está abierta la pantalla de mapa; la grabación en segundo plano todavía está pendiente.
