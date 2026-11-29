@@ -1,0 +1,140 @@
+<app-header [title]="i18n.texts.pages.rastrox_destinations.title"></app-header>
+
+<ion-content [fullscreen]="true">
+  <div class="rastrox-destinations-page">
+    <div class="map-region">
+      <app-map
+        mapId="rastrox-destinations"
+        [elements$]="mapElements$"
+        (mouseClick)="mapClick($event)"
+      ></app-map>
+      <div class="map-hint">{{i18n.texts.pages.rastrox_destinations.tap_map}}</div>
+    </div>
+
+    <div class="destination-actions">
+      <ion-button expand="block" (click)="useCurrentLocation()">
+        <ion-icon name="locate" slot="start"></ion-icon>
+        {{i18n.texts.pages.rastrox_destinations.use_current_location}}
+      </ion-button>
+      <ion-button expand="block" fill="outline" (click)="newDestination()">
+        <ion-icon name="add" slot="start"></ion-icon>
+        {{i18n.texts.pages.rastrox_destinations.add_manually}}
+      </ion-button>
+    </div>
+
+    <ion-item class="shared-location-input">
+      <ion-icon name="link" slot="start"></ion-icon>
+      <ion-input
+        [(ngModel)]="sharedLocation"
+        [placeholder]="i18n.texts.pages.rastrox_destinations.paste_link"
+        (keyup.enter)="readSharedLocation()"
+      ></ion-input>
+      <ion-button slot="end" fill="clear" [disabled]="!sharedLocation.trim()" (click)="readSharedLocation()">
+        {{i18n.texts.pages.rastrox_destinations.read_link}}
+      </ion-button>
+    </ion-item>
+
+    @if (formError && !editorOpen) {
+      <div class="page-error">{{formError}}</div>
+    }
+
+    <div class="destination-list-header">
+      <h2>{{i18n.texts.pages.rastrox_destinations.list_title}}</h2>
+    </div>
+
+    @if (destinations$ | async; as saved) {
+      @if (saved.length === 0) {
+        <div class="empty-state">
+          <ion-icon name="location-outline"></ion-icon>
+          <div>{{i18n.texts.pages.rastrox_destinations.empty}}</div>
+        </div>
+      } @else {
+        <ion-list lines="full">
+          @for (destination of saved; track destination.id) {
+            <ion-item>
+              <ion-icon name="location" slot="start" color="primary"></ion-icon>
+              <ion-label>
+                <h2>{{destination.name}}</h2>
+                <p>{{destination.latitude}}, {{destination.longitude}}</p>
+                @if (destination.description) {
+                  <p>{{destination.description}}</p>
+                }
+              </ion-label>
+              <ion-buttons slot="end">
+                <ion-button fill="clear" (click)="goToDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.show">
+                  <ion-icon name="navigate"></ion-icon>
+                </ion-button>
+                <ion-button fill="clear" (click)="editDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.edit">
+                  <ion-icon name="create"></ion-icon>
+                </ion-button>
+                <ion-button fill="clear" color="danger" (click)="deleteDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.delete">
+                  <ion-icon name="trash"></ion-icon>
+                </ion-button>
+              </ion-buttons>
+            </ion-item>
+          }
+        </ion-list>
+      }
+    }
+  </div>
+</ion-content>
+
+<ion-modal [isOpen]="editorOpen" cssClass="small-modal" [backdropDismiss]="false" (didDismiss)="closeEditor()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>{{editing ? i18n.texts.pages.rastrox_destinations.edit_title : i18n.texts.pages.rastrox_destinations.add_title}}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button fill="clear" color="light" (click)="closeEditor()">
+            <ion-icon name="close"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-input
+        label="{{i18n.texts.pages.rastrox_destinations.name}}"
+        labelPlacement="stacked"
+        [(ngModel)]="name"
+        maxlength="120"
+      ></ion-input>
+      <ion-textarea
+        label="{{i18n.texts.pages.rastrox_destinations.description}}"
+        labelPlacement="stacked"
+        [(ngModel)]="description"
+        autoGrow="true"
+        rows="2"
+      ></ion-textarea>
+      <div class="coordinates-grid">
+        <ion-input
+          type="number"
+          inputmode="decimal"
+          label="{{i18n.texts.pages.rastrox_destinations.latitude}}"
+          labelPlacement="stacked"
+          [(ngModel)]="latitude"
+        ></ion-input>
+        <ion-input
+          type="number"
+          inputmode="decimal"
+          label="{{i18n.texts.pages.rastrox_destinations.longitude}}"
+          labelPlacement="stacked"
+          [(ngModel)]="longitude"
+        ></ion-input>
+      </div>
+      @if (formError) {
+        <div class="page-error">{{formError}}</div>
+      }
+    </ion-content>
+    <ion-footer>
+      <ion-toolbar color="footer">
+        <ion-buttons slot="end">
+          <ion-button color="medium" [disabled]="saving" (click)="closeEditor()">{{i18n.texts.pages.rastrox_destinations.cancel}}</ion-button>
+          <ion-button color="success" [disabled]="saving" (click)="saveDestination()">
+            <ion-icon name="save" slot="start"></ion-icon>
+            {{i18n.texts.pages.rastrox_destinations.save}}
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-footer>
+  </ng-template>
+</ion-modal>

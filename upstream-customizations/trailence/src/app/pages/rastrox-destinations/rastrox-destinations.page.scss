@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rastrox-destinations-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.map-region {
+  position: relative;
+  width: 100%;
+  height: 42vh;
+  min-height: 260px;
+  max-height: 480px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--ion-color-step-150);
+}
+
+.map-region app-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 500;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ion-color-dark);
+  background: var(--ion-background-color);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .2);
+  pointer-events: none;
+  font-size: 13px;
+}
+
+.destination-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.shared-location-input {
+  --border-radius: 8px;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--ion-color-step-200);
+}
+
+.destination-list-header h2 {
+  margin: 4px 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+.empty-state ion-icon {
+  font-size: 32px;
+}
+
+.coordinates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.page-error {
+  padding: 8px 10px;
+  margin-top: 8px;
+  color: var(--ion-color-danger);
+  font-size: 13px;
+}
+
+@media (max-width: 420px) {
+  .destination-actions {
+    grid-template-columns: 1fr;
+  }
+}
