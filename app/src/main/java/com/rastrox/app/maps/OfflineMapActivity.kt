@@ -1,14 +1,23 @@
 package com.rastrox.app.maps
 
+import android.Manifest
 import android.app.Activity
-import android.os.Bundle
-import android.view.Gravity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
+import android.os.Bundle
+import android.os.Looper
+import android.provider.Settings
+import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.Toast
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import com.rastrox.app.importer.GpxDocument
 import com.rastrox.app.library.LocalRouteLibrary
 import org.mapsforge.core.graphics.Style
@@ -17,17 +26,54 @@ import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView
 import org.mapsforge.map.layer.cache.TileCache
+import org.mapsforge.map.layer.overlay.Circle
 import org.mapsforge.map.layer.overlay.Polyline
 import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.internal.MapsforgeThemes
 import java.io.File
+import java.util.Locale
 
+/**
+ * Offline map viewer. When the user grants foreground location permission,
+ * it requests GPS_PROVIDER only; it does not fall back to network location.
+ */
 class OfflineMapActivity : Activity() {
     private var mapView: MapView? = null
     private var mapFile: MapFile? = null
     private var tileRendererLayer: TileRendererLayer? = null
     private var tileCache: TileCache? = null
+    private var locationManager: LocationManager? = null
+    private var accuracyCircle: Circle? = null
+    private var locationDot: Circle? = null
+    private var followGps = true
+    private var firstGpsFixHandled = false
+
+    private lateinit var locationStatus: TextView
+    private lateinit var locationButton: Button
+    private lateinit var followButton: Button
+
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            updateLocationOverlay(location)
+        }
+
+        override fun onProviderEnabled(provider: String) {
+            if (provider == LocationManager.GPS_PROVIDER) {
+                locationStatus.text = "GPS activado. Buscando satélites..."
+                startGpsUpdates()
+            }
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            if (provider == LocationManager.GPS_PROVIDER) {
+                locationStatus.text = "El GPS está desactivado en el teléfono."
+            }
+        }
+
+        @Deprecated("Deprecated by Android; provider status is not required for navigation")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +90,8 @@ class OfflineMapActivity : Activity() {
             return
         }
 
+        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+
         val root = FrameLayout(this)
         val view = MapView(this)
         mapView = view
@@ -54,15 +102,60 @@ class OfflineMapActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setBackgroundColor(0xEAF5F6F1.toInt())
+        }
+        locationStatus = TextView(this).apply {
+            text = "La ubicación GPS está detenida."
+            textSize = 13f
+            setTextColor(0xFF26362F.toInt())
+        }
+        locationButton = Button(this).apply {
+            text = "Activar GPS"
+            setOnClickListener { enableGpsFromUserAction() }
+        }
+        followButton = Button(this).apply {
+            text = "Seguir posición: activado"
+            setOnClickListener {
+                followGps = !followGps
+                updateFollowButton()
+                if (followGps) {
+                    accuracyCircle?.position?.let { mapView?.setCenter(it) }
+                }
+            }
+        }
+        controls.addView(locationStatus)
+        controls.addView(locationButton)
+        controls.addView(followButton)
+
+        val controlsParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.START
+        ).apply {
+            topMargin = dp(12)
+            leftMargin = dp(12)
+            rightMargin = dp(12)
+        }
+        root.addView(controls, controlsParams)
+
         val attribution = TextView(this).apply {
             text = "© OpenStreetMap contributors"
             textSize = 12f
             setTextColor(0xFF26362F.toInt())
             setBackgroundColor(0xDDF5F6F1.toInt())
-            setPadding(12, 8, 12, 8)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
             setOnClickListener {
                 runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright")))
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://www.openstreetmap.org/copyright")
+                        )
+                    )
                 }
             }
         }
@@ -122,10 +215,190 @@ class OfflineMapActivity : Activity() {
         view.layerManager.redrawLayers()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (hasLocationPermission()) {
+            startGpsUpdates()
+        }
+    }
+
+    override fun onPause() {
+        stopGpsUpdates()
+        super.onPause()
+    }
+
+    private fun enableGpsFromUserAction() {
+        if (!hasLocationPermission()) {
+            requestPermissions(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ),
+                REQUEST_LOCATION_PERMISSION
+            )
+            return
+        }
+
+        val manager = locationManager ?: return
+        val enabled = runCatching {
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        }.getOrDefault(false)
+
+        if (!enabled) {
+            locationStatus.text = "Activá el proveedor GPS en los ajustes del teléfono."
+            runCatching {
+                startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            }
+            return
+        }
+
+        startGpsUpdates()
+    }
+
+    private fun hasLocationPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun startGpsUpdates() {
+        if (!hasLocationPermission()) {
+            locationStatus.text = "Permití el acceso a la ubicación para mostrar tu posición."
+            locationButton.text = "Permitir ubicación"
+            return
+        }
+
+        val manager = locationManager ?: return
+        val gpsEnabled = runCatching {
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        }.getOrDefault(false)
+
+        if (!gpsEnabled) {
+            locationStatus.text = "El GPS está desactivado. Activá la ubicación del teléfono."
+            locationButton.text = "Abrir ajustes GPS"
+            return
+        }
+
+        try {
+            @Suppress("MissingPermission")
+            val lastKnown = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+            if (lastKnown != null) updateLocationOverlay(lastKnown)
+
+            @Suppress("MissingPermission")
+            manager.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER,
+                GPS_UPDATE_INTERVAL_MS,
+                GPS_MIN_DISTANCE_METERS,
+                locationListener,
+                Looper.getMainLooper()
+            )
+            locationButton.text = "GPS activo"
+            locationStatus.text = "Esperando posición GPS..."
+        } catch (exception: SecurityException) {
+            locationStatus.text = "Android no concedió permiso para utilizar el GPS."
+            locationButton.text = "Permitir ubicación"
+        } catch (exception: IllegalArgumentException) {
+            locationStatus.text = "Este teléfono no informa un proveedor GPS."
+            locationButton.text = "GPS no disponible"
+        }
+    }
+
+    private fun stopGpsUpdates() {
+        runCatching { locationManager?.removeUpdates(locationListener) }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LOCATION_PERMISSION) {
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                startGpsUpdates()
+            } else {
+                locationStatus.text = "Sin permiso de ubicación: el mapa seguirá funcionando sin el punto GPS."
+                locationButton.text = "Permitir ubicación"
+            }
+        }
+    }
+
+    private fun updateLocationOverlay(location: Location) {
+        val position = LatLong(location.latitude, location.longitude)
+        val graphics = AndroidGraphicFactory.INSTANCE
+        val view = mapView ?: return
+
+        if (accuracyCircle == null) {
+            val accuracyFill = graphics.createPaint().apply {
+                setColor(0x332196F3)
+                setStyle(Style.FILL)
+            }
+            val accuracyStroke = graphics.createPaint().apply {
+                setColor(0x992196F3.toInt())
+                setStrokeWidth(2f)
+                setStyle(Style.STROKE)
+            }
+            accuracyCircle = Circle(
+                position,
+                location.accuracy.coerceAtLeast(5f),
+                accuracyFill,
+                accuracyStroke
+            )
+            view.layerManager.layers.add(accuracyCircle)
+        } else {
+            accuracyCircle?.setLatLong(position)
+            accuracyCircle?.setRadius(location.accuracy.coerceAtLeast(5f))
+        }
+
+        if (locationDot == null) {
+            val dotFill = graphics.createPaint().apply {
+                setColor(0xFF1478F8.toInt())
+                setStyle(Style.FILL)
+            }
+            val dotStroke = graphics.createPaint().apply {
+                setColor(0xFFFFFFFF.toInt())
+                setStrokeWidth(2.5f)
+                setStyle(Style.STROKE)
+            }
+            locationDot = Circle(position, 5f, dotFill, dotStroke)
+            view.layerManager.layers.add(locationDot)
+        } else {
+            locationDot?.setLatLong(position)
+        }
+
+        if (followGps && !firstGpsFixHandled) {
+            view.setCenter(position)
+            view.setZoomLevel(16.toByte())
+            firstGpsFixHandled = true
+        } else if (followGps) {
+            view.setCenter(position)
+        }
+
+        val accuracyLabel = if (location.hasAccuracy()) {
+            String.format(Locale.getDefault(), "± %.0f m", location.accuracy)
+        } else {
+            "precisión no informada"
+        }
+        locationStatus.text = String.format(
+            Locale.getDefault(),
+            "GPS activo · %.5f, %.5f · %s",
+            location.latitude,
+            location.longitude,
+            accuracyLabel
+        )
+        locationButton.text = "GPS activo"
+        view.layerManager.redrawLayers()
+    }
+
+    private fun updateFollowButton() {
+        followButton.text = if (followGps) {
+            "Seguir posición: activado"
+        } else {
+            "Seguir posición: desactivado"
+        }
+    }
+
     private fun addTrackOverlays(view: MapView, document: GpxDocument?) {
         if (document == null) return
 
-        val graphicFactory = AndroidGraphicFactory.INSTANCE
         document.tracks.forEach { track ->
             track.segments.forEach { segment ->
                 addLine(view, segment.points.map {
@@ -165,7 +438,11 @@ class OfflineMapActivity : Activity() {
         finish()
     }
 
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
     override fun onDestroy() {
+        stopGpsUpdates()
         mapView?.destroyAll()
         tileRendererLayer = null
         tileCache = null
@@ -177,5 +454,8 @@ class OfflineMapActivity : Activity() {
     companion object {
         const val EXTRA_MAP_ID = "com.rastrox.app.maps.MAP_ID"
         const val EXTRA_ROUTE_ID = "com.rastrox.app.maps.ROUTE_ID"
+        private const val REQUEST_LOCATION_PERMISSION = 5101
+        private const val GPS_UPDATE_INTERVAL_MS = 1_000L
+        private const val GPS_MIN_DISTANCE_METERS = 2f
     }
 }
