@@ -10,4 +10,5 @@
 - Seguimiento inicial sobre GPX con detección de posible desvío mediante confirmación de varias posiciones y margen de reingreso.
 - Guardado local de ubicaciones manuales, coordenadas compartidas por Android Share / geo: y posición GPS actual desde el visor.
 - Respaldo ZIP y restauración de recorridos y destinos mediante el selector de documentos Android.
+- Servicio GPS foreground para grabar GPX con pantalla apagada, pausa/reanudación y notificación persistente.
 - GitHub Actions ejecuta pruebas, compilación Android y publica el APK debug cuando finaliza correctamente.

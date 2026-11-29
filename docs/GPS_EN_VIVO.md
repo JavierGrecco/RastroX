@@ -31,7 +31,7 @@ No se solicita ACCESS_BACKGROUND_LOCATION. La ubicación se utiliza mientras la 
 
 ## Lo que todavía falta
 
-- Servicio foreground para grabar actividad con pantalla apagada.
+- Integrado: servicio foreground para grabar actividad con pantalla apagada.
 - Pausar, reanudar y finalizar una grabación.
 - Filtrar posiciones por precisión, velocidad y saltos GPS.
 - Calcular y registrar distancias, desnivel y tiempos a partir de la traza grabada.
@@ -49,3 +49,5 @@ La posición GPS no garantiza que el sendero sea transitable ni que la ubicació
 ## Destinos guardados
 
 Las ubicaciones guardadas en SQLite se pueden abrir como objetivo en el mapa. En esta fase se añade un marcador en sus coordenadas; todavía no se calcula una ruta A→B hacia ellas.
+
+La grabación GPX se inicia desde el mapa y mantiene una notificación persistente. Ver [docs/GRABACION_GPS.md](GRABACION_GPS.md).

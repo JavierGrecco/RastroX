@@ -1,6 +1,8 @@
 package com.rastrox.app.maps
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -25,6 +27,9 @@ import com.rastrox.app.library.LocalRouteLibrary
 import com.rastrox.app.navigation.GeoPoint
 import com.rastrox.app.navigation.TrackGuidanceEngine
 import com.rastrox.app.places.LocalPlaceStore
+import com.rastrox.app.recording.RecordingContract
+import com.rastrox.app.recording.TrackRecordingService
+import androidx.core.content.ContextCompat
 import org.mapsforge.core.graphics.Style
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
@@ -65,6 +70,17 @@ class OfflineMapActivity : Activity() {
     private lateinit var locationButton: Button
     private lateinit var followButton: Button
     private lateinit var saveLocationButton: Button
+    private lateinit var recordingButton: Button
+    private lateinit var pauseRecordingButton: Button
+    private lateinit var stopRecordingButton: Button
+
+    private val recordingStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action == RecordingContract.ACTION_STATE_CHANGED) {
+                refreshRecordingControls()
+            }
+        }
+    }
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -157,6 +173,23 @@ class OfflineMapActivity : Activity() {
         controls.addView(locationButton)
         controls.addView(followButton)
         controls.addView(saveLocationButton)
+        recordingButton = Button(this).apply {
+            text = "Iniciar grabación GPS"
+            setOnClickListener { requestStartRecording() }
+        }
+        pauseRecordingButton = Button(this).apply {
+            text = "Pausar grabación"
+            visibility = android.view.View.GONE
+            setOnClickListener { toggleRecordingPause() }
+        }
+        stopRecordingButton = Button(this).apply {
+            text = "Finalizar y guardar GPX"
+            visibility = android.view.View.GONE
+            setOnClickListener { confirmStopRecording() }
+        }
+        controls.addView(recordingButton)
+        controls.addView(pauseRecordingButton)
+        controls.addView(stopRecordingButton)
 
         val controlsParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -264,11 +297,28 @@ class OfflineMapActivity : Activity() {
         view.layerManager.redrawLayers()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            recordingStateReceiver,
+            IntentFilter(RecordingContract.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        refreshRecordingControls()
+    }
+
     override fun onResume() {
         super.onResume()
+        refreshRecordingControls()
         if (hasLocationPermission()) {
             startGpsUpdates()
         }
+    }
+
+    override fun onStop() {
+        runCatching { unregisterReceiver(recordingStateReceiver) }
+        super.onStop()
     }
 
     override fun onPause() {
@@ -367,6 +417,12 @@ class OfflineMapActivity : Activity() {
                 locationStatus.text = "Sin permiso de ubicación: el mapa seguirá funcionando sin el punto GPS."
                 locationButton.text = "Permitir ubicación"
             }
+        } else if (requestCode == REQUEST_RECORDING_PERMISSION) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                showStartRecordingDialog()
+            } else {
+                locationStatus.text = "La grabación necesita permiso de ubicación precisa."
+            }
         }
     }
 
@@ -438,6 +494,134 @@ class OfflineMapActivity : Activity() {
         locationButton.text = "GPS activo"
         updateRouteGuidance(location)
         view.layerManager.redrawLayers()
+    }
+
+    private fun requestStartRecording() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            val requested = mutableListOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requested += Manifest.permission.POST_NOTIFICATIONS
+            }
+            requestPermissions(requested.toTypedArray(), REQUEST_RECORDING_PERMISSION)
+            return
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQUEST_RECORDING_PERMISSION
+            )
+            return
+        }
+        showStartRecordingDialog()
+    }
+
+    private fun showStartRecordingDialog() {
+        val nameField = EditText(this).apply {
+            val timestamp = java.text.SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                .format(java.util.Date())
+            setText("Salida " + timestamp)
+            hint = "Nombre de la salida"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Iniciar grabación GPS")
+            .setMessage("RastroX seguirá registrando la posición con la pantalla apagada y mostrará una notificación mientras la salida esté activa.")
+            .setView(nameField)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Iniciar") { _, _ ->
+                val name = nameField.text.toString().trim()
+                if (name.isBlank()) {
+                    Toast.makeText(this, "Ingresá un nombre para la salida.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val gpsEnabled = runCatching {
+                    locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true
+                }.getOrDefault(false)
+                if (!gpsEnabled) {
+                    Toast.makeText(this, "Activá el GPS antes de iniciar la grabación.", Toast.LENGTH_LONG).show()
+                    runCatching {
+                        startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    }
+                    return@setPositiveButton
+                }
+                val command = Intent(this, TrackRecordingService::class.java)
+                    .setAction(RecordingContract.ACTION_START)
+                    .putExtra(RecordingContract.EXTRA_ROUTE_NAME, name)
+                try {
+                    ContextCompat.startForegroundService(this, command)
+                    recordingStatusText("Iniciando grabación: " + name)
+                } catch (exception: Exception) {
+                    Toast.makeText(
+                        this,
+                        "No se pudo iniciar la grabación: " + (exception.message ?: "error"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .show()
+    }
+
+    private fun toggleRecordingPause() {
+        val prefs = getSharedPreferences(RecordingContract.PREFS_NAME, MODE_PRIVATE)
+        val paused = prefs.getBoolean(RecordingContract.KEY_PAUSED, false)
+        sendRecordingCommand(
+            if (paused) RecordingContract.ACTION_RESUME else RecordingContract.ACTION_PAUSE
+        )
+    }
+
+    private fun confirmStopRecording() {
+        AlertDialog.Builder(this)
+            .setTitle("Finalizar grabación")
+            .setMessage("Se cerrará el archivo GPX y se guardará en Mis recorridos.")
+            .setNegativeButton("Seguir grabando", null)
+            .setPositiveButton("Finalizar") { _, _ ->
+                sendRecordingCommand(RecordingContract.ACTION_STOP)
+            }
+            .show()
+    }
+
+    private fun sendRecordingCommand(action: String) {
+        val command = Intent(this, TrackRecordingService::class.java).setAction(action)
+        try {
+            ContextCompat.startForegroundService(this, command)
+        } catch (exception: Exception) {
+            Toast.makeText(
+                this,
+                "No se pudo enviar la orden: " + (exception.message ?: "error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun refreshRecordingControls() {
+        if (!::recordingButton.isInitialized) return
+        val prefs = getSharedPreferences(RecordingContract.PREFS_NAME, MODE_PRIVATE)
+        val active = prefs.getBoolean(RecordingContract.KEY_ACTIVE, false)
+        val paused = prefs.getBoolean(RecordingContract.KEY_PAUSED, false)
+        recordingButton.visibility = if (active) android.view.View.GONE else android.view.View.VISIBLE
+        pauseRecordingButton.visibility = if (active) android.view.View.VISIBLE else android.view.View.GONE
+        stopRecordingButton.visibility = if (active) android.view.View.VISIBLE else android.view.View.GONE
+        pauseRecordingButton.text = if (paused) "Reanudar grabación" else "Pausar grabación"
+        routeGuidanceStatus.text = if (active) {
+            val name = prefs.getString(RecordingContract.KEY_ROUTE_NAME, "Salida GPS")
+            if (paused) "Grabación pausada: " + name else "Grabación activa: " + name
+        } else if (activeRouteSegments.isEmpty()) {
+            "No se seleccionó un recorrido."
+        } else {
+            "Siguiendo el trazado GPX seleccionado."
+        }
+    }
+
+    private fun recordingStatusText(value: String) {
+        locationStatus.text = value
+        refreshRecordingControls()
     }
 
     private fun showSaveCurrentLocationDialog() {
@@ -690,6 +874,7 @@ class OfflineMapActivity : Activity() {
         const val EXTRA_TARGET_LON = "com.rastrox.app.maps.TARGET_LON"
         const val EXTRA_TARGET_NAME = "com.rastrox.app.maps.TARGET_NAME"
         private const val REQUEST_LOCATION_PERMISSION = 5101
+        private const val REQUEST_RECORDING_PERMISSION = 5102
         private const val GPS_UPDATE_INTERVAL_MS = 1_000L
         private const val GPS_MIN_DISTANCE_METERS = 2f
         private const val MAX_GUIDANCE_ACCURACY_METERS = 60f

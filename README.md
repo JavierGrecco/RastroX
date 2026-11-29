@@ -21,6 +21,7 @@ La rama feature/offline-track-guidance incluye:
 - Importación de mapas vectoriales Mapsforge (.map), validación de cabecera y almacenamiento local.
 - Visualizador offline con Mapsforge y superposición de tracks GPX.
 - Posición GPS en vivo usando GPS_PROVIDER, marcador y círculo de precisión mientras el mapa está abierto.
+- Grabación GPX en un servicio visible de Android, con pantalla apagada, notificación persistente, pausar/reanudar y finalización.
 - Biblioteca de destinos en SQLite local, ingreso manual de coordenadas y recepción de ubicaciones compartidas con coordenadas explícitas.
 - Motor Kotlin inicial para comparar una posición con un track.
 - Pruebas unitarias para el importador GPX y el motor de seguimiento.
@@ -28,7 +29,7 @@ La rama feature/offline-track-guidance incluye:
 
 ## Funciones pendientes
 
-- Servicio de grabación en segundo plano, pausar/reanudar y registro continuo de actividad.
+- Servicio de grabación deportiva en segundo plano ya integrado; siguen pendientes la grabación de sensores adicionales y métricas avanzadas.
 - Navegación con instrucciones y alertas de desvío.
 - Sincronización y recuperación de destinos entre teléfonos; la lista actual se almacena localmente.
 - Formatos TCX, KML/KMZ, FIT y GeoJSON en la biblioteca.
