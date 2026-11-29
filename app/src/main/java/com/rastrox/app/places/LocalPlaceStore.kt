@@ -93,6 +93,30 @@ class LocalPlaceStore(context: Context) :
         return result
     }
 
+    fun addIfNotExists(
+        name: String,
+        latitude: Double,
+        longitude: Double,
+        notes: String?,
+        category: String,
+        source: String?
+    ): Boolean {
+        require(name.isNotBlank()) { "El nombre del lugar no puede estar vacío" }
+        require(latitude.isFinite() && latitude in -90.0..90.0) { "Latitud fuera de rango" }
+        require(longitude.isFinite() && longitude in -180.0..180.0) { "Longitud fuera de rango" }
+
+        val exists = readableDatabase.query(
+            "places", arrayOf("id"),
+            "name = ? AND latitude = ? AND longitude = ?",
+            arrayOf(name.trim(), latitude.toString(), longitude.toString()),
+            null, null, null, "1"
+        ).use { cursor -> cursor.moveToFirst() }
+
+        if (exists) return false
+        add(name, latitude, longitude, notes, category, source)
+        return true
+    }
+
     fun delete(id: Long): Boolean =
         writableDatabase.delete("places", "id = ?", arrayOf(id.toString())) > 0
 

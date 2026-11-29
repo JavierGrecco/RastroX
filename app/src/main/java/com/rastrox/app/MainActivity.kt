@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.rastrox.app.backup.LocalBackupManager
 import com.rastrox.app.library.LocalRouteLibrary
 import com.rastrox.app.library.SavedRoute
 import com.rastrox.app.maps.LocalMapLibrary
@@ -83,6 +84,14 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "Guardar ubicación por coordenadas"
             setOnClickListener { showManualPlaceDialog() }
+        })
+        content.addView(Button(this).apply {
+            text = "Exportar copia de seguridad"
+            setOnClickListener { openBackupExport() }
+        })
+        content.addView(Button(this).apply {
+            text = "Restaurar copia de seguridad"
+            setOnClickListener { openBackupRestore() }
         })
 
         statusText = TextView(this).apply {
@@ -162,6 +171,93 @@ class MainActivity : Activity() {
         when (requestCode) {
             REQUEST_OPEN_GPX -> importRoute(uri)
             REQUEST_OPEN_MAP -> importMap(uri)
+            REQUEST_BACKUP_EXPORT -> exportBackup(uri)
+            REQUEST_BACKUP_RESTORE -> confirmRestoreBackup(uri)
+        }
+    }
+
+    private fun openBackupExport() {
+        val timestamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT)
+            .format(java.util.Date())
+        val createIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "RastroX-respaldo-" + timestamp + ".zip")
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(createIntent, REQUEST_BACKUP_EXPORT)
+    }
+
+    private fun openBackupRestore() {
+        val openIntent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(openIntent, REQUEST_BACKUP_RESTORE)
+    }
+
+    private fun exportBackup(uri: Uri) {
+        statusText.text = "Creando copia de seguridad..."
+        ioExecutor.execute {
+            try {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: throw IllegalArgumentException("No se pudo crear el archivo de copia")
+                LocalBackupManager(this, placeStore).exportTo(output)
+                runOnUiThread {
+                    statusText.text = "Copia creada. Guardá el archivo en un lugar seguro."
+                    Toast.makeText(this, "Respaldo RastroX exportado", Toast.LENGTH_LONG).show()
+                }
+            } catch (exception: Exception) {
+                runOnUiThread {
+                    statusText.text = "No se pudo crear la copia: " +
+                        (exception.message ?: "error de almacenamiento")
+                }
+            }
+        }
+    }
+
+    private fun confirmRestoreBackup(uri: Uri) {
+        AlertDialog.Builder(this)
+            .setTitle("Restaurar biblioteca")
+            .setMessage(
+                "Se agregarán los recorridos y destinos de la copia a esta biblioteca. " +
+                    "No se borrarán los datos actuales. Los mapas descargados no se incluyen."
+            )
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Restaurar") { _, _ -> restoreBackup(uri) }
+            .show()
+    }
+
+    private fun restoreBackup(uri: Uri) {
+        statusText.text = "Validando y restaurando la copia..."
+        ioExecutor.execute {
+            try {
+                val input = contentResolver.openInputStream(uri)
+                    ?: throw IllegalArgumentException("No se pudo abrir el archivo de copia")
+                val result = LocalBackupManager(this, placeStore).restoreFrom(input)
+                val routes = routeLibrary.listRoutes()
+                val maps = mapLibrary.listMaps()
+                val places = placeStore.list()
+                runOnUiThread {
+                    renderLibrary(routes, maps, places)
+                    statusText.text = String.format(
+                        Locale.getDefault(),
+                        "Restauración terminada: %d recorridos y %d destinos agregados.",
+                        result.routesAdded,
+                        result.placesAdded
+                    )
+                    val duplicateMessage =
+                        "Omitidos duplicados: " + result.duplicateRoutesSkipped +
+                        " recorridos y " + result.duplicatePlacesSkipped + " destinos."
+                    Toast.makeText(this, duplicateMessage, Toast.LENGTH_LONG).show()
+                }
+            } catch (exception: Exception) {
+                runOnUiThread {
+                    statusText.text = "No se pudo restaurar la copia: " +
+                        (exception.message ?: "archivo no válido")
+                }
+            }
         }
     }
 
@@ -599,5 +695,7 @@ class MainActivity : Activity() {
     private companion object {
         const val REQUEST_OPEN_GPX = 4102
         const val REQUEST_OPEN_MAP = 4103
+        const val REQUEST_BACKUP_EXPORT = 4104
+        const val REQUEST_BACKUP_RESTORE = 4105
     }
 }
