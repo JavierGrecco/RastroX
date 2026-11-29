@@ -184,7 +184,7 @@ export class RastroxDestinationsPage {
         {
           text: text.delete,
           role: 'destructive',
-          handler: () => this.destinations.delete(destination.id).subscribe(),
+          handler: () => { this.destinations.delete(destination.id).subscribe(); },
         },
       ],
     });
