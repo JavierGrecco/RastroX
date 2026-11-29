@@ -153,8 +153,8 @@ object GpxImporter {
         factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
 
         // Some Android XML providers do not expose these optional attributes.
-        runCatching { factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "") }
-        runCatching { factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "") }
+        runCatching { factory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "") }
+        runCatching { factory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "") }
         return factory
     }
 
