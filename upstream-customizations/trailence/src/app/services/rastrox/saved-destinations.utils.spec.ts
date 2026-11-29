@@ -78,6 +78,10 @@ describe('RastroX saved destinations utilities', () => {
     expect(imported[0].id).not.toBe('old-id');
   });
 
+  it('rejects files over the import size limit', () => {
+    expect(() => parseDestinationsGeoJson(' '.repeat(5 * 1024 * 1024 + 1))).toThrowError(/5 MiB/);
+  });
+
   it('rejects non-GeoJSON documents', () => {
     expect(() => parseDestinationsGeoJson('{"type":"Feature"}')).toThrowError(/FeatureCollection/);
     expect(() => parseDestinationsGeoJson('{not json')).toThrowError(/valid JSON/);
