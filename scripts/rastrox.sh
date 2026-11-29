@@ -43,6 +43,8 @@ apply_patches() {
     elif git -C "$UPSTREAM_DIR" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
       echo "Ya aplicado: $(basename "$patch_file")"
     else
+      echo "Diagnóstico de aplicación de parche:" >&2
+      git -C "$UPSTREAM_DIR" apply --check --verbose "$patch_file" || true
       echo "El parche no coincide con el upstream fijado: $patch_file" >&2
       echo "No se modificó automáticamente el código. Revisar conflictos." >&2
       exit 1
