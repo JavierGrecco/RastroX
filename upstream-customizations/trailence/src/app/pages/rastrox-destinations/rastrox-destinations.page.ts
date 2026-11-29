@@ -203,7 +203,7 @@ export class RastroxDestinationsPage {
       ],
       false,
       () => Promise.resolve(undefined),
-      async (_index, _count, _state, filename, fileContent) => {
+      async (_index, _count, _state, _filename, fileContent) => {
         const sourceText = new TextDecoder('utf-8', {fatal: true}).decode(fileContent);
         const imported = parseDestinationsGeoJson(sourceText);
         if (imported.length === 0) return 0;
