@@ -42,6 +42,7 @@ Primera adaptación:
 - Identidad Android RastroX y package ID propio.
 - Modo local anónimo como inicio predeterminado en la app Android, sin formulario de registro.
 - Conservación del inicio de sesión normal en la aplicación web del upstream.
+- Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
 
 ## Funciones reutilizadas del upstream
 
@@ -53,6 +54,10 @@ Primera adaptación:
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
 
+## Destinos guardados
+
+La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La lectura de enlaces cortos sin coordenadas embebidas y la exportación portable de destinos quedan pendientes. Ver `docs/DESTINOS_GUARDADOS.md`.
+
 ## Objetivo sin servidor propio
 
 RastroX inicia por defecto una sesión local anónima en Android. En ese modo la aplicación guarda sus datos localmente y no sincroniza los tracks con el backend de Trailence. No desplegamos trailence-back ni mantenemos un servidor propio.
@@ -62,7 +67,7 @@ Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recur
 ## Qué desarrollaremos nosotros
 
 Solo las diferencias que no estén suficientemente resueltas por el upstream:
-- Guardar destinos desde coordenadas, geo: y enlaces compartidos de Google Maps.
+- Resolver enlaces cortos compartidos de mapas que requieran abrir la URL.
 - Biblioteca unificada de GPX/TCX/KML/KMZ/FIT procedentes de Wikiloc y otras plataformas.
 - Respaldo portable y restauración de la biblioteca completa.
 - Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
