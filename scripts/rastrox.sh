@@ -84,7 +84,7 @@ build_debug() {
   echo "$UPSTREAM_DIR/android/app/build/outputs/apk/debug/app-debug.apk"
 }
 
-COMMAND="$1"
+COMMAND="${1:-help}"
 if [[ -z "$COMMAND" ]]; then COMMAND="help"; fi
 
 case "$COMMAND" in
