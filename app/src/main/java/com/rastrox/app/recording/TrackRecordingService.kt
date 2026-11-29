@@ -142,35 +142,13 @@ class TrackRecordingService : Service() {
     }
 
     private fun restoreRecording() {
-        if (!preferences.getBoolean(RecordingContract.KEY_ACTIVE, false)) {
+        if (!hasLocationPermission() || !ensureSessionLoaded()) {
+            clearRecordingState()
             stopSelf()
-            return
-        }
-        if (!hasLocationPermission()) {
-            stopRecording()
-            return
-        }
-
-        val id = preferences.getString(RecordingContract.KEY_ROUTE_ID, null)
-        val name = preferences.getString(RecordingContract.KEY_ROUTE_NAME, "Salida GPS")
-        if (id.isNullOrBlank() || !UUID_REGEX.matches(id)) {
-            stopRecording()
-            return
-        }
-        val file = File(File(filesDir, "routes"), "$id.gpx")
-        if (!file.isFile) {
-            stopRecording()
             return
         }
 
         try {
-            routeId = id
-            routeName = name
-            activeFile = file
-            paused = preferences.getBoolean(RecordingContract.KEY_PAUSED, false)
-            writer = GpxTrackWriter(file).apply {
-                attachExisting(preferences.getBoolean(RecordingContract.KEY_SEGMENT_OPEN, false))
-            }
             promoteToForeground(
                 buildNotification(if (paused) "Grabación pausada" else "Recuperando grabación GPS...")
             )
@@ -181,8 +159,48 @@ class TrackRecordingService : Service() {
         }
     }
 
+    /**
+     * Notification actions can recreate a previously killed sticky service.
+     * Reload its file and state before applying pause, resume or stop.
+     */
+    private fun ensureSessionLoaded(): Boolean {
+        if (writer != null) return true
+        if (!preferences.getBoolean(RecordingContract.KEY_ACTIVE, false)) return false
+
+        val id = preferences.getString(RecordingContract.KEY_ROUTE_ID, null)
+        val name = preferences.getString(RecordingContract.KEY_ROUTE_NAME, "Salida GPS")
+        if (id.isNullOrBlank() || !UUID_REGEX.matches(id)) return false
+        val file = File(File(filesDir, "routes"), "$id.gpx")
+        if (!file.isFile) return false
+
+        routeId = id
+        routeName = name
+        activeFile = file
+        paused = preferences.getBoolean(RecordingContract.KEY_PAUSED, false)
+        writer = GpxTrackWriter(file).apply {
+            attachExisting(preferences.getBoolean(RecordingContract.KEY_SEGMENT_OPEN, false))
+        }
+        return true
+    }
+
+    private fun ensureForegroundForExistingSession() {
+        if (hasLocationPermission()) {
+            promoteToForeground(
+                buildNotification(if (paused) "Grabación pausada" else "Grabación en curso")
+            )
+        }
+    }
+
     private fun pauseRecording() {
-        if (!isActive() || paused) return
+        if (!isActive()) return
+        if (!ensureSessionLoaded()) {
+            clearRecordingState()
+            stopSelf()
+            return
+        }
+        if (writer == null) return
+        ensureForegroundForExistingSession()
+        if (paused) return
         stopGpsUpdates()
         writer?.closeSegment()
         paused = true
@@ -192,7 +210,14 @@ class TrackRecordingService : Service() {
     }
 
     private fun resumeRecording() {
-        if (!isActive() || !paused) return
+        if (!isActive()) return
+        if (!ensureSessionLoaded()) {
+            clearRecordingState()
+            stopSelf()
+            return
+        }
+        ensureForegroundForExistingSession()
+        if (!paused) return
         if (!hasLocationPermission()) {
             updateNotification("Falta permiso de ubicación")
             return
@@ -210,9 +235,19 @@ class TrackRecordingService : Service() {
     }
 
     private fun stopRecording() {
+        if (isActive() && writer == null && ensureSessionLoaded()) {
+            runCatching { ensureForegroundForExistingSession() }
+        }
         stopGpsUpdates()
         runCatching { writer?.finish() }
         writer = null
+        clearRecordingState()
+        broadcastStateChanged()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun clearRecordingState() {
         activeFile = null
         routeId = null
         routeName = null
@@ -226,9 +261,6 @@ class TrackRecordingService : Service() {
             .remove(RecordingContract.KEY_ROUTE_ID)
             .remove(RecordingContract.KEY_ROUTE_NAME)
             .apply()
-        broadcastStateChanged()
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun requestGpsUpdates() {
