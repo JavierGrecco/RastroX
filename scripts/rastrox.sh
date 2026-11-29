@@ -75,7 +75,7 @@ build_debug() {
   # El build Gradle upstream importa keys.gradle incluso para debug.
   # Un archivo local vacío basta para assembleDebug y está ignorado por Git.
   if [[ ! -f android/keys.gradle ]]; then
-    printf 'ext {}\n' > android/keys.gradle
+    printf 'ext { jkspass = "" }\n' > android/keys.gradle
   fi
 
   cd android
