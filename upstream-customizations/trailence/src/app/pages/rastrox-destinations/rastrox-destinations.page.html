@@ -34,7 +34,18 @@
       </ion-button>
     </ion-item>
 
-    @if (formError && !editorOpen) {
+    <div class="destination-actions portable-actions">
+      <ion-button expand="block" fill="outline" (click)="exportDestinations()">
+        <ion-icon name="download" slot="start"></ion-icon>
+        {{i18n.texts.pages.rastrox_destinations.export_geojson}}
+      </ion-button>
+      <ion-button expand="block" fill="outline" (click)="importDestinations()">
+        <ion-icon name="cloud-upload" slot="start"></ion-icon>
+        {{i18n.texts.pages.rastrox_destinations.import_geojson}}
+      </ion-button>
+    </div>
+
+    @if (formError) {
       <div class="page-error">{{formError}}</div>
     }
 
@@ -121,7 +132,7 @@
           [(ngModel)]="longitude"
         ></ion-input>
       </div>
-      @if (formError) {
+      @if (formError && editorOpen) {
         <div class="page-error">{{formError}}</div>
       }
     </ion-content>

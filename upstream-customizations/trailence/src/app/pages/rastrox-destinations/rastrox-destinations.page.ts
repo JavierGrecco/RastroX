@@ -8,9 +8,17 @@ import { MapComponent } from '@trailence/components/map/map.component';
 import { MapElement } from '@trailence/components/map/map-element';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 import { I18nService } from '@trailence/services/i18n/i18n.service';
+import { FileService } from '@trailence/services/file/file.service';
 import { SavedDestination, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
-import { isValidCoordinates, parseSharedLocation } from '@trailence/services/rastrox/saved-destinations.utils';
-import { Observable, map } from 'rxjs';
+import {
+  isValidCoordinates,
+  parseDestinationsGeoJson,
+  parseSharedLocation,
+  serializeDestinationsGeoJson,
+} from '@trailence/services/rastrox/saved-destinations.utils';
+import { BinaryContent } from '@trailence/utils/binary-content';
+import { OpenFileRequest } from '@trailence/services/file/file.interface';
+import { Observable, firstValueFrom, map } from 'rxjs';
 
 class SavedDestinationMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -73,6 +81,7 @@ export class RastroxDestinationsPage {
     private readonly destinations: SavedDestinationsService,
     private readonly geolocation: GeolocationService,
     private readonly alerts: AlertController,
+    private readonly files: FileService,
   ) {
     this.destinations$ = destinations.destinations$;
     this.mapElements$ = this.destinations$.pipe(
@@ -168,6 +177,48 @@ export class RastroxDestinationsPage {
     }
     this.openEditor(undefined, coordinates.latitude, coordinates.longitude, 'shared-link');
     this.sharedLocation = '';
+  }
+
+  async exportDestinations(): Promise<void> {
+    this.formError = '';
+    try {
+      const all = await this.destinations.getAll();
+      const geoJson = serializeDestinationsGeoJson(all);
+      const data = new Blob([geoJson], {type: 'application/geo+json;charset=utf-8'});
+      await this.files.saveBinaryData('rastrox-destinations.geojson', new BinaryContent(data));
+      this.formError = this.i18n.texts.pages.rastrox_destinations.export_done.replace('{{1}}', String(all.length));
+    } catch {
+      this.formError = this.i18n.texts.pages.rastrox_destinations.export_error;
+    }
+  }
+
+  importDestinations(): void {
+    this.formError = '';
+    const text = this.i18n.texts.pages.rastrox_destinations;
+    this.files.openFileDialog(new OpenFileRequest<undefined, number>(
+      text.import_geojson,
+      [
+        {mime: 'application/geo+json', extensions: ['geojson']},
+        {mime: 'application/json', extensions: ['json']},
+      ],
+      false,
+      () => Promise.resolve(undefined),
+      async (_index, _count, _state, _filename, fileContent) => {
+        const sourceText = new TextDecoder('utf-8', {fatal: true}).decode(fileContent);
+        const imported = parseDestinationsGeoJson(sourceText);
+        if (imported.length === 0) return 0;
+        await firstValueFrom(this.destinations.saveMany(imported));
+        return imported.length;
+      },
+      (_state, results, errors) => {
+        if (errors.length > 0) {
+          this.formError = text.import_error;
+          return;
+        }
+        const count = results.reduce((total, current) => total + current, 0);
+        this.formError = text.import_done.replace('{{1}}', String(count));
+      },
+    ));
   }
 
   goToDestination(destination: SavedDestination): void {

@@ -1,4 +1,10 @@
-import { isValidCoordinates, parseSharedLocation } from './saved-destinations.utils';
+import {
+  isValidCoordinates,
+  parseDestinationsGeoJson,
+  parseSharedLocation,
+  serializeDestinationsGeoJson,
+} from './saved-destinations.utils';
+import { SavedDestination } from './saved-destinations.service';
 
 describe('RastroX saved destinations utilities', () => {
   it('validates geographic coordinate ranges', () => {
@@ -44,5 +50,62 @@ describe('RastroX saved destinations utilities', () => {
   it('does not guess coordinates from short links or place names', () => {
     expect(parseSharedLocation('https://maps.app.goo.gl/example')).toBeUndefined();
     expect(parseSharedLocation('Cerro Catedral, Bariloche')).toBeUndefined();
+  });
+
+  it('round-trips saved destinations through GeoJSON', () => {
+    const destinations: SavedDestination[] = [{
+      id: 'old-id',
+      name: 'Cerro Catedral',
+      description: 'Base del cerro',
+      latitude: -41.168,
+      longitude: -71.44,
+      createdAt: 1700000000000,
+      updatedAt: 1700000001000,
+      source: 'map',
+    }];
+    const geoJson = serializeDestinationsGeoJson(destinations);
+    const document = JSON.parse(geoJson);
+    expect(document.type).toBe('FeatureCollection');
+    expect(document.features[0].geometry.coordinates).toEqual([-71.44, -41.168]);
+
+    const imported = parseDestinationsGeoJson(geoJson);
+    expect(imported.length).toBe(1);
+    expect(imported[0].name).toBe('Cerro Catedral');
+    expect(imported[0].description).toBe('Base del cerro');
+    expect(imported[0].latitude).toBe(-41.168);
+    expect(imported[0].longitude).toBe(-71.44);
+    expect(imported[0].source).toBe('manual');
+    expect(imported[0].id).not.toBe('old-id');
+  });
+
+  it('rejects files over the import size limit', () => {
+    expect(() => parseDestinationsGeoJson(' '.repeat(5 * 1024 * 1024 + 1))).toThrowError(/5 MiB/);
+  });
+
+  it('rejects non-GeoJSON documents', () => {
+    expect(() => parseDestinationsGeoJson('{"type":"Feature"}')).toThrowError(/FeatureCollection/);
+    expect(() => parseDestinationsGeoJson('{not json')).toThrowError(/valid JSON/);
+  });
+
+  it('rejects invalid coordinates and unnamed features', () => {
+    const invalidCoordinates = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        geometry: {type: 'Point', coordinates: [200, 95]},
+        properties: {name: 'Out of range'},
+      }],
+    };
+    expect(() => parseDestinationsGeoJson(JSON.stringify(invalidCoordinates))).toThrowError(/Invalid coordinates/);
+
+    const missingName = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        geometry: {type: 'Point', coordinates: [-58.38, -34.6]},
+        properties: {},
+      }],
+    };
+    expect(() => parseDestinationsGeoJson(JSON.stringify(missingName))).toThrowError(/needs a name/);
   });
 });

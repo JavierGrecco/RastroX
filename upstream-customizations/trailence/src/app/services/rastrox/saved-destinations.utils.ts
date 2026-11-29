@@ -1,3 +1,5 @@
+import type { SavedDestination } from './saved-destinations.service';
+
 export interface Coordinates {
   latitude: number;
   longitude: number;
@@ -54,4 +56,99 @@ export function parseSharedLocation(value: string): Coordinates | undefined {
   }
 
   return toCoordinates(input);
+}
+
+function createDestinationId(): string {
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
+/**
+ * Serialize destinations as a standards-based GeoJSON Point FeatureCollection.
+ * Coordinates are always written in GeoJSON order: [longitude, latitude].
+ */
+export function serializeDestinationsGeoJson(destinations: SavedDestination[]): string {
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    name: 'RastroX Saved Destinations',
+    features: destinations.map(destination => ({
+      type: 'Feature',
+      id: destination.id,
+      geometry: {
+        type: 'Point',
+        coordinates: [destination.longitude, destination.latitude],
+      },
+      properties: {
+        name: destination.name,
+        description: destination.description,
+        createdAt: destination.createdAt,
+        updatedAt: destination.updatedAt,
+        source: destination.source,
+      },
+    })),
+  }, null, 2);
+}
+
+/**
+ * Parse a GeoJSON FeatureCollection containing Point features.
+ * Imported records receive fresh local IDs to avoid overwriting existing
+ * destinations. Invalid features reject the whole file rather than silently
+ * importing a partial or misleading location list.
+ */
+export function parseDestinationsGeoJson(text: string): SavedDestination[] {
+  if (text.length > 5 * 1024 * 1024) {
+    throw new Error('The GeoJSON file exceeds the 5 MiB import limit.');
+  }
+
+  let document: any;
+  try {
+    document = JSON.parse(text);
+  } catch {
+    throw new Error('The selected file is not valid JSON.');
+  }
+
+  if (!document || document.type !== 'FeatureCollection' || !Array.isArray(document.features)) {
+    throw new Error('Expected a GeoJSON FeatureCollection.');
+  }
+  if (document.features.length > 10000) {
+    throw new Error('The GeoJSON file contains too many destinations (maximum 10000).');
+  }
+
+  const now = Date.now();
+  return document.features.map((feature: any, index: number) => {
+    if (!feature || feature.type !== 'Feature' ||
+        !feature.geometry || feature.geometry.type !== 'Point' ||
+        !Array.isArray(feature.geometry.coordinates) ||
+        feature.geometry.coordinates.length < 2) {
+      throw new Error('Invalid GeoJSON Point feature at position ' + (index + 1) + '.');
+    }
+
+    const longitude = feature.geometry.coordinates[0];
+    const latitude = feature.geometry.coordinates[1];
+    if (typeof latitude !== 'number' || typeof longitude !== 'number' ||
+        !isValidCoordinates(latitude, longitude)) {
+      throw new Error('Invalid coordinates in GeoJSON feature ' + (index + 1) + '.');
+    }
+
+    const properties = feature.properties ?? {};
+    const name = typeof properties.name === 'string' ? properties.name.trim() : '';
+    if (!name || name.length > 120) {
+      throw new Error('GeoJSON feature ' + (index + 1) + ' needs a name of 1 to 120 characters.');
+    }
+
+    const description = typeof properties.description === 'string' ? properties.description : '';
+    if (description.length > 10000) {
+      throw new Error('Description is too long in GeoJSON feature ' + (index + 1) + '.');
+    }
+
+    return {
+      id: createDestinationId(),
+      name,
+      description,
+      latitude,
+      longitude,
+      createdAt: now,
+      updatedAt: now,
+      source: 'manual' as const,
+    };
+  });
 }

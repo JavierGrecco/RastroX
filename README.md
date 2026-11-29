@@ -56,7 +56,7 @@ Primera adaptación:
 
 ## Destinos guardados
 
-La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La lectura de enlaces cortos sin coordenadas embebidas y la exportación portable de destinos quedan pendientes. Ver `docs/DESTINOS_GUARDADOS.md`.
+La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La exportación e importación portable de destinos está disponible mediante archivos GeoJSON estándar. Se pueden transferir entre teléfonos o equipos sin servidor. Los enlaces cortos sin coordenadas embebidas aún deben abrirse para copiar las coordenadas. Ver `docs/DESTINOS_GUARDADOS.md`.
 
 ## Objetivo sin servidor propio
 
