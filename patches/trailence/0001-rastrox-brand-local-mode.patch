@@ -76,7 +76,7 @@ diff --git a/src/app/services/auth/auth.service.ts b/src/app/services/auth/auth.
 @@ -39,3 +39,3 @@ const logger = getLogger('auth.service');
 -export const ANONYMOUS_USER = 'anonymous@trailence.org';
 +export const ANONYMOUS_USER = 'rastrox-local@rastrox.invalid';
-@@ -195,8 +195,13 @@
+@@ -195,7 +195,12 @@
        }
        if (this._auth$.value === undefined) {
 -        logger.info('Not authenticated');
