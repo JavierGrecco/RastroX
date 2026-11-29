@@ -1,74 +1,53 @@
 # RastroX
 
-Aplicación Android personal para importar, consultar y seguir recorridos GPS, guardar destinos y utilizar mapas vectoriales sin conexión.
+Aplicación Android personal para actividades outdoor, trekking, trail running, bicicleta y navegación GPS.
 
-## Principios del proyecto
+## Base de código
 
-- Offline-first: las funciones esenciales deben trabajar sin conexión.
-- Local-first: recorridos y mapas se guardan en el dispositivo.
-- Interoperable: usar formatos GPS abiertos y conservar los archivos originales.
-- Sin backend obligatorio: la aplicación no necesita cuentas RastroX ni servidores propios.
-- Modular: aprovechar proyectos open source respetando sus licencias.
+RastroX reutiliza como base funcional el proyecto completo [Trailence](https://github.com/trailence/trailence-front), fijado como submódulo en `upstream/trailence-front` al commit `ca67c521de2914621f392951598c6a471ecf99e3` (upstream v2.3.3).
 
-## Estado actual de la rama de desarrollo
+Trailence ya contiene Android/Ionic/Angular/Capacitor, mapas offline, grabación y seguimiento de rutas, GPX, waypoints, perfiles de elevación, fotos georreferenciadas, colecciones y editor de tracks. Por ello, evitamos duplicar esas funcionalidades en código propio.
 
-La rama feature/offline-track-guidance incluye:
-- Proyecto Android Kotlin/Gradle.
-- Importación de archivos GPX desde el selector Android y recepción de archivos compartidos.
-- Parser GPX seguro: metadata, tracks, segmentos, rutas, waypoints, elevación y timestamps.
-- Conservación de segmentos independientes; no se dibujan ni miden conexiones ficticias.
-- Biblioteca local de recorridos, con archivos originales en almacenamiento privado.
-- Importación de mapas vectoriales Mapsforge (.map), validación de cabecera y almacenamiento local.
-- Visualizador offline con Mapsforge y superposición de tracks GPX.
-- Posición GPS en vivo usando GPS_PROVIDER, marcador y círculo de precisión mientras el mapa está abierto.
-- Grabación GPX en un servicio visible de Android, con pantalla apagada, notificación persistente, pausar/reanudar y finalización.
-- Biblioteca de destinos en SQLite local, ingreso manual de coordenadas y recepción de ubicaciones compartidas con coordenadas explícitas.
-- Motor Kotlin inicial para comparar una posición con un track.
-- Pruebas unitarias para el importador GPX y el motor de seguimiento.
-- GitHub Actions para pruebas unitarias y armado de APK debug.
+## Principios
 
-## Funciones pendientes
+- Offline-first: las funciones esenciales tienen que funcionar sin conexión.
+- Local-first: la biblioteca personal permanece en el dispositivo.
+- Sin servidor propio obligatorio ni cuenta RastroX.
+- Reutilizar proyectos completos y maduros antes de desarrollar equivalentes.
+- Mantener formatos abiertos e interoperabilidad.
+- Preservar licencias, avisos y atribuciones de todos los upstreams.
 
-- Servicio de grabación deportiva en segundo plano ya integrado; siguen pendientes la grabación de sensores adicionales y métricas avanzadas.
-- Navegación con instrucciones y alertas de desvío.
-- Sincronización y recuperación de destinos entre teléfonos; la lista actual se almacena localmente.
-- Formatos TCX, KML/KMZ, FIT y GeoJSON en la biblioteca.
-- Respaldo ZIP y restauración integrados para recorridos GPX y destinos; mapas descargados se vuelven a importar.
-- Descarga y gestión de regiones de mapas y capas de elevación.
-- Wear OS y Android Auto.
+## Submódulos
 
-## Mapas offline
-
-Se importan archivos Mapsforge .map descargados previamente. El visor no descarga teselas ni necesita red para representar el archivo local.
-
-Motor: org.mapsforge:mapsforge-map-android:0.25.0. La versión se fija porque es la publicación disponible en Maven Central para el artefacto consultado; el repositorio upstream publica releases posteriores. Ver docs/MAPAS_OFFLINE.md.
-
-Atribución visible: OpenStreetMap contributors. Los datos OSM se distribuyen bajo ODbL. Consultar la licencia y conservar la atribución indicada por el proveedor del archivo de mapa.
-
-## Importar recorridos de Wikiloc y otras apps
-
-Descargar o exportar el track desde Wikiloc, Garmin, Komoot u otra aplicación como GPX y luego abrir/compartir ese archivo con RastroX. La aplicación no extrae automáticamente catálogos privados de proveedores ni evita sus controles de acceso.
-
-## Construcción
-
-Requisitos: JDK 17, Gradle 8.9 y Android SDK Platform 35.
+Clonar el repositorio con:
 
 ```bash
-gradle testDebugUnitTest
-gradle assembleDebug
+git clone --recurse-submodules https://github.com/JavierGrecco/RastroX.git
 ```
 
-## Seguridad y uso en campo
+O, si ya está clonado:
 
-RastroX todavía es experimental. No es un dispositivo de seguridad certificado y sus mapas, posiciones y alertas deben verificarse en condiciones reales. Llevar medios de orientación de respaldo. Un camino dibujado en el mapa no garantiza que exista, esté abierto o sea transitable.
+```bash
+git submodule update --init --recursive
+```
+
+- `upstream/trailence-front`: aplicación outdoor completa Trailence, Apache-2.0.
+
+No se incorpora `trailence-back`: la primera versión de RastroX no debe necesitar backend propio.
+
+## Personalizaciones previstas
+
+- Identidad RastroX y configuración personal.
+- Biblioteca unificada de recorridos importados desde Wikiloc y plataformas compatibles mediante archivos estándar.
+- Destinos guardados desde Google Maps, geo: y coordenadas.
+- Respaldo/recuperación portable de la biblioteca.
+- Pruebas rigurosas del funcionamiento offline sin registro.
+- Integración con Wear OS y Android Auto cuando no exista ya en el upstream.
+
+## Prototipo nativo
+
+El módulo `app/` en la raíz contiene experimentos Kotlin de importación GPX, mapa Mapsforge, GPS y respaldo. Se conserva como prototipo; Trailence será la base del producto para evitar dos aplicaciones paralelas y duplicación de código.
 
 ## Licencias
 
-Consultar docs/LICENCIAS_Y_FUENTES.md y docs/MAPAS_OFFLINE.md. El código original y las dependencias se distribuyen bajo sus respectivas licencias. Los datos cartográficos tienen términos independientes.
-
-
-Detalle de la ubicación GPS: consultar [docs/GPS_EN_VIVO.md](docs/GPS_EN_VIVO.md). La posición en vivo solo opera mientras está abierta la pantalla de mapa; la grabación en segundo plano todavía está pendiente.
-
-La biblioteca de destinos usa SQLite local. Los enlaces geo: y enlaces compartidos con coordenadas explícitas se pueden guardar; los enlaces cortos de Google Maps que no incluyen coordenadas todavía no se resuelven.
-
-El respaldo portable permite guardar la copia ZIP en cualquier proveedor de documentos de Android, incluido Google Drive cuando está instalado. Ver [docs/COPIAS_DE_SEGURIDAD.md](docs/COPIAS_DE_SEGURIDAD.md).
+Ver `docs/ESTRATEGIA_REUTILIZACION.md` y conservar el archivo `LICENSE` del submódulo. Trailence usa Apache-2.0; cada dependencia y los datos cartográficos mantienen sus propias condiciones.
