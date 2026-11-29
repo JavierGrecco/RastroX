@@ -206,6 +206,28 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
     )
 
 
+
+def insert_before_once(relative_path: str, anchor: str, marker: str, insertion: str) -> None:
+    path = UPSTREAM / relative_path
+    if not path.is_file():
+        raise SystemExit(f"Falta el archivo upstream esperado: {path}")
+
+    current = path.read_text(encoding="utf-8")
+    if marker in current:
+        print(f"Ya insertado: {relative_path}")
+        return
+
+    count = current.count(anchor)
+    if count != 1:
+        raise SystemExit(
+            f"No se pudo insertar el acceso RastroX en {relative_path}: "
+            f"ancla encontrada {count} veces."
+        )
+
+    path.write_text(current.replace(anchor, insertion + anchor, 1), encoding="utf-8")
+    print(f"Acceso RastroX agregado: {relative_path}")
+
+
 def install_custom_files() -> None:
     if not CUSTOM_FILES.is_dir():
         return
@@ -294,14 +316,15 @@ def main() -> None:
 ];""",
     )
 
-    replace_once(
+    insert_before_once(
         "src/app/components/header-user-menu/header-user-menu.component.html",
         """        <ion-item button (click)="router.navigateByUrl('/myaccount'); accountPopover.dismiss();" lines="full">""",
+        """router.navigateByUrl('/rastrox-destinations')""",
         """        <ion-item button (click)="router.navigateByUrl('/rastrox-destinations'); accountPopover.dismiss();" lines="full">
           <ion-icon slot="start" name="location"></ion-icon>
           <ion-label>{{i18n.texts.pages.rastrox_destinations.title}}</ion-label>
         </ion-item>
-        <ion-item button (click)="router.navigateByUrl('/myaccount'); accountPopover.dismiss();" lines="full">""",
+""",
     )
 
     install_translations()
