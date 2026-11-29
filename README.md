@@ -1,89 +1,80 @@
 # RastroX
 
-Aplicación Android personal para gestionar recorridos, destinos, waypoints y actividades de trekking, trail running, MTB, ciclismo, caminatas y viajes. El diseño es **offline-first y local-first**: la navegación y la biblioteca no dependen de una cuenta RastroX ni de un servidor propio.
+Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, integrado como submódulo versionado y personalizado por una serie de parches propios.
 
-## Alcance
+## El proyecto completo está integrado
 
-- Biblioteca local de recorridos, favoritos, lugares y actividades.
-- Importación/exportación interoperable mediante GPX, TCX, KML, KMZ y GeoJSON.
-- Respaldo restaurable entre teléfonos sin backend propio.
-- Integración modular prevista con mapas offline, motores de rutas, Wear OS y Android Auto.
-- Herramientas de orientación y seguridad que puedan operar sin conexión.
+El código fuente íntegro de la aplicación base se encuentra en:
 
-RastroX no pretende reimplementar desde cero un navegador cartográfico maduro. Conserva su propio modelo de datos y experiencia, y evalúa integrar proyectos libres especializados.
+upstream/trailence-front/
 
-## Estado del código: 0.3.2
+Se fija Trailence v2.3.3, commit ca67c521de2914621f392951598c6a471ecf99e3. No es una referencia a una página ni una biblioteca aislada: contiene la aplicación Ionic/Angular, proyecto Android/Capacitor, código Java nativo, servicios GPS, mapas, recursos, pruebas, scripts y configuración de compilación.
 
-### Implementado
-- Aplicación Android con Kotlin y Jetpack Compose.
-- Base local SQLite para rutas, puntos y lugares.
-- Importación GPX, TCX, KML, KMZ y GeoJSON/JSON.
-- Preservación de segmentos independientes de tracks.
-- Cálculo de distancia y ascenso que respeta segmentos y huecos de elevación.
-- Guardado manual de coordenadas, recepción de enlaces `geo:` y enlaces de mapas con coordenadas reconocibles.
-- Captura puntual de posición GPS.
-- Copia de seguridad ZIP y restauración con archivos originales.
-- Exportación individual del archivo original, sin modificar sus bytes.
-- Exportación normalizada GPX 1.1, manteniendo segmentos independientes.
-- Pruebas unitarias iniciales y datos sintéticos de ejemplo.
+Para descargarlo junto al repositorio:
 
-### Pendiente
-- Renderizado y descarga de mapas offline.
-- Seguimiento GPS y navegación guiada sobre tracks.
-- Grabación de actividad en segundo plano.
-- Alertas de desvío y recálculo A→B.
-- Respaldo automático opcional en Google Drive.
-- Wear OS y Android Auto.
-- Importación binaria FIT, tras seleccionar una implementación y revisar sus condiciones.
+~~~bash
+git clone --recurse-submodules https://github.com/JavierGrecco/RastroX.git
+cd RastroX
+./scripts/rastrox.sh bootstrap
+~~~
 
-## Abrir y compilar
+El script también inicializa el submódulo si ya clonaste RastroX sin --recurse-submodules.
 
-Requisitos:
-- Android Studio actualizado.
-- JDK 17.
-- Android SDK Platform 36.
-- Gradle Wrapper incluido en el repositorio.
+## Ejecutar y modificar
 
-1. Abrir la carpeta raíz en Android Studio.
-2. Sincronizar Gradle.
-3. Ejecutar la configuración `app` en un emulador o teléfono.
-4. Desde consola: `./gradlew testDebugUnitTest` y `./gradlew assembleDebug`.
+Instalá Node.js 24, JDK 21 y Android SDK 36. Luego:
 
-Configuración Android:
-- Package: `com.rastrox.app`
-- minSdk: 26 (Android 8.0)
-- compileSdk / targetSdk: 36
-- Kotlin: 2.4.21
-- Android Gradle Plugin: 8.13.2
-- Gradle: 8.13
-- versionCode: 5
-- versionName: 0.3.2
+~~~bash
+./scripts/rastrox.sh install
+./scripts/rastrox.sh test
+./scripts/rastrox.sh build-debug
+~~~
 
-## Importar desde Wikiloc y otras aplicaciones
+El APK queda en:
 
-En Wikiloc, descargar el recorrido como GPX o TCX —preferentemente el archivo original— y abrirlo/compartirlo con RastroX. También se aceptan KML/KMZ y GeoJSON. La importación trabaja con archivos exportados por el usuario; no consulta recorridos privados ni extrae automáticamente el catálogo de Wikiloc.
+upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
 
-## Recuperar datos al cambiar de teléfono
+## Personalizaciones RastroX
 
-1. En RastroX, crear una copia de seguridad ZIP.
-2. Guardarla en Google Drive, una computadora, una tarjeta SD u otro proveedor del selector de archivos.
-3. En el teléfono nuevo, seleccionar restaurar desde ZIP.
+Las adaptaciones propias se guardan como parches versionados en patches/trailence/ y se aplican al árbol fuente completo al ejecutar el script. Así el upstream permanece fijado y se pueden revisar, modificar y mantener nuestras diferencias sin volver a implementar las funciones de base.
 
-No se necesita una cuenta RastroX. El respaldo automático con Drive API es una fase futura. Sin una copia externa, perder el teléfono puede implicar perder los datos locales.
+Primera adaptación:
+- Identidad Android RastroX y package ID propio.
+- Modo local anónimo como inicio predeterminado en la app Android, sin formulario de registro.
+- Conservación del inicio de sesión normal en la aplicación web del upstream.
+
+## Funciones reutilizadas del upstream
+
+- Grabación GPS y seguimiento de tracks.
+- Mapas offline mediante descarga previa de regiones y caché local.
+- Importación y exportación GPX.
+- Waypoints, edición de recorridos y perfiles de elevación.
+- Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
+- Servicio Android para funciones de geolocalización en segundo plano.
+- Almacenamiento local para el modo anónimo.
+
+## Objetivo sin servidor propio
+
+RastroX inicia por defecto una sesión local anónima en Android. En ese modo la aplicación guarda sus datos localmente y no sincroniza los tracks con el backend de Trailence. No desplegamos trailence-back ni mantenemos un servidor propio.
+
+Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recursos externos) siguen necesitando conexión con sus proveedores. Los mapas previamente descargados y los datos locales se utilizan offline.
+
+## Qué desarrollaremos nosotros
+
+Solo las diferencias que no estén suficientemente resueltas por el upstream:
+- Guardar destinos desde coordenadas, geo: y enlaces compartidos de Google Maps.
+- Biblioteca unificada de GPX/TCX/KML/KMZ/FIT procedentes de Wikiloc y otras plataformas.
+- Respaldo portable y restauración de la biblioteca completa.
+- Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
 
 ## Estructura
 
-- `app/`: aplicación Android.
-- `app/src/main/java/com/rastrox/app/data/`: base local, importadores, exportadores, respaldo y métricas.
-- `app/src/main/java/com/rastrox/app/location/`: interpretación de coordenadas y enlaces.
-- `docs/`: arquitectura, decisiones, licencias, integraciones y hoja de ruta.
-- `testdata/`: archivos sintéticos de prueba; no son rutas reales.
-- `.github/workflows/`: integración continua Android.
-
-## Seguridad
-
-RastroX es una herramienta de orientación, no un dispositivo de seguridad certificado. Antes de utilizar navegación en campo deben validarse la precisión GPS, los mapas, la continuidad de grabación, el consumo de batería y la restauración. Llevar un medio de orientación de respaldo. Un sendero cartografiado no garantiza que sea transitable o seguro.
+- upstream/trailence-front/: proyecto completo de base, fijado por submódulo.
+- patches/trailence/: personalizaciones aplicables al upstream.
+- scripts/rastrox.sh: inicialización, dependencias, pruebas y compilación Android.
+- app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
+- docs/: arquitectura, reutilización y manuales de construcción.
 
 ## Licencias
 
-El código original de esta base está bajo MIT. Las dependencias, módulos reutilizados, estilos y datos cartográficos mantienen licencias y avisos propios. Revisar `docs/LICENCIAS_Y_FUENTES.md` antes de incorporar o distribuir componentes.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Las dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
