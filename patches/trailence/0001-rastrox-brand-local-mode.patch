@@ -1,0 +1,93 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -1,7 +1,7 @@
+ apply plugin: 'com.android.application'
+ 
+ android {
+-    namespace = rootProject.ext.appId
++    namespace = 'org.trailence'
+     compileSdk = rootProject.ext.compileSdkVersion
+     defaultConfig {
+         applicationId rootProject.ext.appId
+diff --git a/android/environments/fdroid/app.gradle b/android/environments/fdroid/app.gradle
+--- a/android/environments/fdroid/app.gradle
++++ b/android/environments/fdroid/app.gradle
+@@ -1,3 +1,3 @@
+ ext {
+-  appId = 'trailence.org'
++  appId = 'org.rastrox.app'
+ }
+diff --git a/android/environments/fdroid/app/src/main/res/values/strings.xml b/android/environments/fdroid/app/src/main/res/values/strings.xml
+--- a/android/environments/fdroid/app/src/main/res/values/strings.xml
++++ b/android/environments/fdroid/app/src/main/res/values/strings.xml
+@@ -1,10 +1,10 @@
+ <?xml version='1.0' encoding='utf-8'?>
+ <resources>
+-    <string name="app_name">Trailence</string>
+-    <string name="title_activity_main">Trailence</string>
+-    <string name="package_name">org.trailence</string>
+-    <string name="custom_url_scheme">org.trailence</string>
++    <string name="app_name">RastroX</string>
++    <string name="title_activity_main">RastroX</string>
++    <string name="package_name">org.rastrox.app</string>
++    <string name="custom_url_scheme">rastrox</string>
+     <string name="build_type">fdroid</string>
+-    <string name="hostname">trailence.org</string>
++    <string name="hostname">rastrox.app</string>
+     <string name="scheme">https</string>
+ </resources>
+diff --git a/src/index.html b/src/index.html
+--- a/src/index.html
++++ b/src/index.html
+@@ -1,7 +1,7 @@
+ <!DOCTYPE html>
+ <html lang="en">
+ <head>
+   <meta charset="utf-8"/>
+-  <title>Trailence</title>
++  <title>RastroX</title>
+   <base href="/"/>
+@@ -94,7 +94,7 @@
+-    <div>Trailence</div>
++    <div>RastroX</div>
+     <div class="lds-dual-ring"></div>
+     <div id="trailence-version">2.3.3</div>
+diff --git a/src/manifest.webmanifest b/src/manifest.webmanifest
+--- a/src/manifest.webmanifest
++++ b/src/manifest.webmanifest
+@@ -1,6 +1,6 @@
+ {
+-  "name": "Trailence",
+-  "short_name": "Trailence",
++  "name": "RastroX",
++  "short_name": "RastroX",
+   "display": "standalone",
+   "scope": "./",
+diff --git a/src/app/pages/home/home.page.html b/src/app/pages/home/home.page.html
+--- a/src/app/pages/home/home.page.html
++++ b/src/app/pages/home/home.page.html
+@@ -1,1 +1,1 @@
+-<app-header [title]="auth.email ? 'Trailence' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>
++<app-header [title]="auth.email ? 'RastroX' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>
+diff --git a/src/app/services/auth/auth.service.ts b/src/app/services/auth/auth.service.ts
+--- a/src/app/services/auth/auth.service.ts
++++ b/src/app/services/auth/auth.service.ts
+@@ -39,7 +39,7 @@ const logger = getLogger('auth.service');
+-export const ANONYMOUS_USER = 'anonymous@trailence.org';
++export const ANONYMOUS_USER = 'rastrox-local@rastrox.invalid';
+@@ -195,8 +195,13 @@
+       }
+       if (this._auth$.value === undefined) {
+-        logger.info('Not authenticated');
+-        this._auth$.next(null);
++        if (this.platform.is('capacitor')) {
++          logger.info('No saved session; starting RastroX local trial mode.');
++          this.loginAnonymous().subscribe();
++        } else {
++          logger.info('Not authenticated');
++          this._auth$.next(null);
++        }
+       }
+     });
+   }

@@ -1,8 +1,10 @@
 # Historial de cambios
 
-## Arquitectura: adopción del upstream Trailence
+## Adopción de base completa
 
-- Se agrega el proyecto completo `trailence-front` como submódulo, fijado al commit `ca67c521de2914621f392951598c6a471ecf99e3` (versión upstream 2.3.3).
-- Se adopta Trailence como base funcional para no reimplementar grabación GPS, seguimiento de rutas, mapas offline, GPX, waypoints, estadísticas, fotos y biblioteca de tracks.
-- Se define el prototipo Kotlin de la raíz como material de investigación, no como implementación paralela del producto.
-- Se omite el backend Trailence para mantener el objetivo de uso personal sin servidores propios.
+- Se integra el repositorio completo Trailence v2.3.3 como submódulo Git reproducible en upstream/trailence-front/.
+- Se fija el commit upstream y se agrega un sistema de parches versionados para personalizaciones RastroX.
+- Se configura la identidad Android RastroX y el inicio automático en modo anónimo local cuando no hay sesión guardada.
+- Se agregan scripts para inicializar, probar y compilar el proyecto completo.
+- La CI pasa a construir la aplicación Android reutilizada, no el prototipo Kotlin aislado.
+- Se omite el backend Trailence: las rutas del modo anónimo se mantienen localmente y no se sincronizan.

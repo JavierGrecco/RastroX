@@ -1,53 +1,80 @@
 # RastroX
 
-Aplicación Android personal para actividades outdoor, trekking, trail running, bicicleta y navegación GPS.
+Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, integrado como submódulo versionado y personalizado por una serie de parches propios.
 
-## Base de código
+## El proyecto completo está integrado
 
-RastroX reutiliza como base funcional el proyecto completo [Trailence](https://github.com/trailence/trailence-front), fijado como submódulo en `upstream/trailence-front` al commit `ca67c521de2914621f392951598c6a471ecf99e3` (upstream v2.3.3).
+El código fuente íntegro de la aplicación base se encuentra en:
 
-Trailence ya contiene Android/Ionic/Angular/Capacitor, mapas offline, grabación y seguimiento de rutas, GPX, waypoints, perfiles de elevación, fotos georreferenciadas, colecciones y editor de tracks. Por ello, evitamos duplicar esas funcionalidades en código propio.
+upstream/trailence-front/
 
-## Principios
+Se fija Trailence v2.3.3, commit ca67c521de2914621f392951598c6a471ecf99e3. No es una referencia a una página ni una biblioteca aislada: contiene la aplicación Ionic/Angular, proyecto Android/Capacitor, código Java nativo, servicios GPS, mapas, recursos, pruebas, scripts y configuración de compilación.
 
-- Offline-first: las funciones esenciales tienen que funcionar sin conexión.
-- Local-first: la biblioteca personal permanece en el dispositivo.
-- Sin servidor propio obligatorio ni cuenta RastroX.
-- Reutilizar proyectos completos y maduros antes de desarrollar equivalentes.
-- Mantener formatos abiertos e interoperabilidad.
-- Preservar licencias, avisos y atribuciones de todos los upstreams.
+Para descargarlo junto al repositorio:
 
-## Submódulos
-
-Clonar el repositorio con:
-
-```bash
+~~~bash
 git clone --recurse-submodules https://github.com/JavierGrecco/RastroX.git
-```
+cd RastroX
+./scripts/rastrox.sh bootstrap
+~~~
 
-O, si ya está clonado:
+El script también inicializa el submódulo si ya clonaste RastroX sin --recurse-submodules.
 
-```bash
-git submodule update --init --recursive
-```
+## Ejecutar y modificar
 
-- `upstream/trailence-front`: aplicación outdoor completa Trailence, Apache-2.0.
+Instalá Node.js 24, JDK 21 y Android SDK 36. Luego:
 
-No se incorpora `trailence-back`: la primera versión de RastroX no debe necesitar backend propio.
+~~~bash
+./scripts/rastrox.sh install
+./scripts/rastrox.sh test
+./scripts/rastrox.sh build-debug
+~~~
 
-## Personalizaciones previstas
+El APK queda en:
 
-- Identidad RastroX y configuración personal.
-- Biblioteca unificada de recorridos importados desde Wikiloc y plataformas compatibles mediante archivos estándar.
-- Destinos guardados desde Google Maps, geo: y coordenadas.
-- Respaldo/recuperación portable de la biblioteca.
-- Pruebas rigurosas del funcionamiento offline sin registro.
-- Integración con Wear OS y Android Auto cuando no exista ya en el upstream.
+upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
 
-## Prototipo nativo
+## Personalizaciones RastroX
 
-El módulo `app/` en la raíz contiene experimentos Kotlin de importación GPX, mapa Mapsforge, GPS y respaldo. Se conserva como prototipo; Trailence será la base del producto para evitar dos aplicaciones paralelas y duplicación de código.
+Las adaptaciones propias se guardan como parches versionados en patches/trailence/ y se aplican al árbol fuente completo al ejecutar el script. Así el upstream permanece fijado y se pueden revisar, modificar y mantener nuestras diferencias sin volver a implementar las funciones de base.
+
+Primera adaptación:
+- Identidad Android RastroX y package ID propio.
+- Modo local anónimo como inicio predeterminado en la app Android, sin formulario de registro.
+- Conservación del inicio de sesión normal en la aplicación web del upstream.
+
+## Funciones reutilizadas del upstream
+
+- Grabación GPS y seguimiento de tracks.
+- Mapas offline mediante descarga previa de regiones y caché local.
+- Importación y exportación GPX.
+- Waypoints, edición de recorridos y perfiles de elevación.
+- Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
+- Servicio Android para funciones de geolocalización en segundo plano.
+- Almacenamiento local para el modo anónimo.
+
+## Objetivo sin servidor propio
+
+RastroX inicia por defecto una sesión local anónima en Android. En ese modo la aplicación guarda sus datos localmente y no sincroniza los tracks con el backend de Trailence. No desplegamos trailence-back ni mantenemos un servidor propio.
+
+Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recursos externos) siguen necesitando conexión con sus proveedores. Los mapas previamente descargados y los datos locales se utilizan offline.
+
+## Qué desarrollaremos nosotros
+
+Solo las diferencias que no estén suficientemente resueltas por el upstream:
+- Guardar destinos desde coordenadas, geo: y enlaces compartidos de Google Maps.
+- Biblioteca unificada de GPX/TCX/KML/KMZ/FIT procedentes de Wikiloc y otras plataformas.
+- Respaldo portable y restauración de la biblioteca completa.
+- Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
+
+## Estructura
+
+- upstream/trailence-front/: proyecto completo de base, fijado por submódulo.
+- patches/trailence/: personalizaciones aplicables al upstream.
+- scripts/rastrox.sh: inicialización, dependencias, pruebas y compilación Android.
+- app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
+- docs/: arquitectura, reutilización y manuales de construcción.
 
 ## Licencias
 
-Ver `docs/ESTRATEGIA_REUTILIZACION.md` y conservar el archivo `LICENSE` del submódulo. Trailence usa Apache-2.0; cada dependencia y los datos cartográficos mantienen sus propias condiciones.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Las dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.

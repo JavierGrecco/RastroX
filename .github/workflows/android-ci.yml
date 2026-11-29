@@ -1,4 +1,4 @@
-name: Android CI
+name: RastroX Android
 
 on:
   push:
@@ -7,37 +7,58 @@ on:
     branches: [main]
 
 concurrency:
-  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  group: rastrox-android-\${{ github.workflow }}-\${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  unit-tests:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout RastroX and complete upstream source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: upstream/trailence-front/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          gradle-version: "8.9"
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-      - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Run unit tests
-        run: gradle testDebugUnitTest
-      - name: Assemble debug APK
-        run: gradle assembleDebug
-      - name: Upload debug APK
+          packages: "platform-tools;platforms;android-36;build-tools;36.0.0"
+
+      - name: Initialize complete upstream and apply RastroX customizations
+        run: ./scripts/rastrox.sh bootstrap
+
+      - name: Run upstream unit tests
+        working-directory: upstream/trailence-front
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          npm ci --no-audit --ignore-scripts
+          npm run postinstall
+          npm run test-ci -- --browsers=ChromeHeadless
+
+      - name: Build RastroX Android debug APK
+        run: ./scripts/rastrox.sh build-debug
+
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: RastroX-debug-${{ github.sha }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: RastroX-debug-\${{ github.sha }}
+          path: upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
