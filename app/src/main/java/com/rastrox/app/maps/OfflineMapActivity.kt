@@ -20,6 +20,8 @@ import android.widget.TextView
 import android.widget.Toast
 import com.rastrox.app.importer.GpxDocument
 import com.rastrox.app.library.LocalRouteLibrary
+import com.rastrox.app.navigation.GeoPoint
+import com.rastrox.app.navigation.TrackGuidanceEngine
 import org.mapsforge.core.graphics.Style
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
@@ -48,8 +50,13 @@ class OfflineMapActivity : Activity() {
     private var locationDot: Circle? = null
     private var followGps = true
     private var firstGpsFixHandled = false
+    private var activeRouteSegments: List<List<GeoPoint>> = emptyList()
+    private var consecutiveOffRouteFixes = 0
+    private var consecutiveOnRouteFixes = 0
+    private var offRouteState = false
 
     private lateinit var locationStatus: TextView
+    private lateinit var routeGuidanceStatus: TextView
     private lateinit var locationButton: Button
     private lateinit var followButton: Button
 
@@ -127,7 +134,14 @@ class OfflineMapActivity : Activity() {
                 }
             }
         }
+        routeGuidanceStatus = TextView(this).apply {
+            text = "No se seleccionó un recorrido."
+            textSize = 13f
+            setTextColor(0xFF26362F.toInt())
+            setPadding(0, dp(4), 0, dp(4))
+        }
         controls.addView(locationStatus)
+        controls.addView(routeGuidanceStatus)
         controls.addView(locationButton)
         controls.addView(followButton)
 
@@ -202,6 +216,15 @@ class OfflineMapActivity : Activity() {
         view.layerManager.layers.add(renderer)
 
         val route = routeId?.let { LocalRouteLibrary(this).loadDocument(it) }
+        activeRouteSegments = route?.guidanceSegments().orEmpty()
+        consecutiveOffRouteFixes = 0
+        consecutiveOnRouteFixes = 0
+        offRouteState = false
+        routeGuidanceStatus.text = if (activeRouteSegments.isEmpty()) {
+            "No se seleccionó un recorrido."
+        } else {
+            "Siguiendo el trazado GPX seleccionado."
+        }
         addTrackOverlays(view, route)
 
         val targetLatitude = intent.getDoubleExtra(EXTRA_TARGET_LAT, Double.NaN)
@@ -398,7 +421,93 @@ class OfflineMapActivity : Activity() {
             accuracyLabel
         )
         locationButton.text = "GPS activo"
+        updateRouteGuidance(location)
         view.layerManager.redrawLayers()
+    }
+
+    private fun updateRouteGuidance(location: Location) {
+        if (activeRouteSegments.isEmpty()) return
+
+        if (location.hasAccuracy() && location.accuracy > MAX_GUIDANCE_ACCURACY_METERS) {
+            routeGuidanceStatus.text = String.format(
+                Locale.getDefault(),
+                "Precisión GPS baja (± %.0f m); esperando una posición mejor.",
+                location.accuracy
+            )
+            return
+        }
+
+        val currentPoint = runCatching {
+            GeoPoint(location.latitude, location.longitude)
+        }.getOrNull() ?: return
+
+        val bestMatch = activeRouteSegments
+            .mapNotNull { segment -> TrackGuidanceEngine.evaluate(currentPoint, segment) }
+            .minByOrNull { guidance -> guidance.distanceFromTrackMeters }
+
+        if (bestMatch == null) {
+            routeGuidanceStatus.text = "El GPX no contiene segmentos suficientes para seguimiento."
+            return
+        }
+
+        val distanceFromTrack = bestMatch.distanceFromTrackMeters
+        when {
+            distanceFromTrack > OFF_ROUTE_ENTER_METERS -> {
+                consecutiveOffRouteFixes += 1
+                consecutiveOnRouteFixes = 0
+                if (consecutiveOffRouteFixes >= OFF_ROUTE_CONFIRMATION_FIXES) {
+                    offRouteState = true
+                }
+            }
+            distanceFromTrack < ON_ROUTE_REENTRY_METERS -> {
+                consecutiveOnRouteFixes += 1
+                consecutiveOffRouteFixes = 0
+                if (consecutiveOnRouteFixes >= ON_ROUTE_CONFIRMATION_FIXES) {
+                    offRouteState = false
+                }
+            }
+            else -> {
+                consecutiveOffRouteFixes = 0
+                consecutiveOnRouteFixes = 0
+            }
+        }
+
+        val bearingText = bestMatch.bearingToNextPointDegrees?.let { bearing ->
+            String.format(Locale.getDefault(), " · rumbo %.0f°", bearing)
+        }.orEmpty()
+        routeGuidanceStatus.text = if (offRouteState) {
+            String.format(
+                Locale.getDefault(),
+                "Posible desvío · %.0f m del trazado%s",
+                distanceFromTrack,
+                bearingText
+            )
+        } else {
+            String.format(
+                Locale.getDefault(),
+                "Trazado próximo · %.0f m de distancia · %.0f m restantes en este tramo%s",
+                distanceFromTrack,
+                bestMatch.distanceRemainingMeters,
+                bearingText
+            )
+        }
+        routeGuidanceStatus.setTextColor(
+            if (offRouteState) 0xFFB45309.toInt() else 0xFF26362F.toInt()
+        )
+    }
+
+    private fun GpxDocument.guidanceSegments(): List<List<GeoPoint>> {
+        val trackSegments = tracks.flatMap { track ->
+            track.segments.map { segment ->
+                segment.points.map { point -> point.coordinate }
+            }
+        }.filter { it.size >= 2 }
+
+        if (trackSegments.isNotEmpty()) return trackSegments
+
+        return routes.map { route ->
+            route.points.map { point -> point.coordinate }
+        }.filter { it.size >= 2 }
     }
 
     private fun updateFollowButton() {
@@ -496,5 +605,10 @@ class OfflineMapActivity : Activity() {
         private const val REQUEST_LOCATION_PERMISSION = 5101
         private const val GPS_UPDATE_INTERVAL_MS = 1_000L
         private const val GPS_MIN_DISTANCE_METERS = 2f
+        private const val MAX_GUIDANCE_ACCURACY_METERS = 60f
+        private const val OFF_ROUTE_ENTER_METERS = 45.0
+        private const val ON_ROUTE_REENTRY_METERS = 25.0
+        private const val OFF_ROUTE_CONFIRMATION_FIXES = 3
+        private const val ON_ROUTE_CONFIRMATION_FIXES = 2
     }
 }
