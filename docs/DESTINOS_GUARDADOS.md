@@ -25,7 +25,7 @@ La biblioteca permite exportar todos los destinos a un archivo GeoJSON estándar
 - Importar acepta archivos `.geojson` o `.json` con una colección GeoJSON de puntos.
 - Cada punto importado requiere un nombre y coordenadas dentro de los rangos WGS84.
 - La importación genera IDs nuevos, por lo que no sobrescribe destinos existentes.
-- Los archivos se validan antes de escribir datos. Hay un máximo de 10.000 puntos por importación.
+- Los archivos se validan antes de escribir datos. Hay un máximo de 10.000 puntos y 5 MiB por importación.
 
 GeoJSON es un archivo portable de los destinos, no una copia completa de tracks, fotos o mapas descargados.
 
