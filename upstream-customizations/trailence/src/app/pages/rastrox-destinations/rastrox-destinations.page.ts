@@ -1,0 +1,197 @@
+import { ChangeDetectionStrategy, Component, Injector, ViewChild } from '@angular/core';
+import * as L from 'leaflet';
+import { AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonTitle, IonToolbar } from '@ionic/angular';
+import { AsyncPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HeaderComponent } from '@trailence/components/header/header.component';
+import { MapComponent } from '@trailence/components/map/map.component';
+import { MapElement } from '@trailence/components/map/map-element';
+import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
+import { I18nService } from '@trailence/services/i18n/i18n.service';
+import { SavedDestination, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
+import { isValidCoordinates, parseSharedLocation } from '@trailence/services/rastrox/saved-destinations.utils';
+import { Observable, map } from 'rxjs';
+
+class SavedDestinationMapElement implements MapElement {
+  public readonly bounds: L.LatLngBounds;
+  public highlighted = false;
+  private readonly marker: L.Marker;
+
+  constructor(destination: SavedDestination) {
+    const position: L.LatLngTuple = [destination.latitude, destination.longitude];
+    this.marker = L.marker(position, {title: destination.name}).bindTooltip(destination.name);
+    this.bounds = L.latLngBounds(position, position);
+  }
+
+  addTo(map: L.Map): void {
+    this.marker.addTo(map);
+  }
+
+  remove(): void {
+    this.marker.remove();
+  }
+
+  bringToFront(): void {
+    this.marker.setZIndexOffset(this.highlighted ? 1000 : 0);
+  }
+}
+
+@Component({
+  selector: 'app-rastrox-destinations',
+  templateUrl: './rastrox-destinations.page.html',
+  styleUrls: ['./rastrox-destinations.page.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    AsyncPipe,
+    FormsModule,
+    HeaderComponent,
+    MapComponent,
+    IonContent, IonButton, IonButtons, IonIcon, IonInput, IonItem, IonLabel,
+    IonList, IonModal, IonTextarea, IonHeader, IonToolbar, IonTitle, IonFooter,
+  ],
+})
+export class RastroxDestinationsPage {
+  @ViewChild(MapComponent) private map?: MapComponent;
+
+  public readonly destinations$: Observable<SavedDestination[]>;
+  public readonly mapElements$: Observable<MapElement[]>;
+
+  public sharedLocation = '';
+  public editorOpen = false;
+  public saving = false;
+  public formError = '';
+
+  public editing?: SavedDestination;
+  public name = '';
+  public description = '';
+  public latitude = '';
+  public longitude = '';
+  private source: SavedDestination['source'] = 'manual';
+
+  constructor(
+    public readonly i18n: I18nService,
+    private readonly destinations: SavedDestinationsService,
+    private readonly geolocation: GeolocationService,
+    private readonly alerts: AlertController,
+  ) {
+    this.destinations$ = destinations.destinations$;
+    this.mapElements$ = this.destinations$.pipe(
+      map(items => items.map(item => new SavedDestinationMapElement(item))),
+    );
+  }
+
+  mapClick(position: L.LatLngLiteral): void {
+    this.openEditor(undefined, position.lat, position.lng, 'map');
+  }
+
+  newDestination(): void {
+    this.openEditor(undefined, undefined, undefined, 'manual');
+  }
+
+  editDestination(destination: SavedDestination): void {
+    this.openEditor(destination, destination.latitude, destination.longitude, destination.source);
+  }
+
+  private openEditor(
+    destination: SavedDestination | undefined,
+    latitude: number | undefined,
+    longitude: number | undefined,
+    source: SavedDestination['source'],
+  ): void {
+    this.editing = destination;
+    this.name = destination?.name ?? '';
+    this.description = destination?.description ?? '';
+    this.latitude = latitude === undefined ? '' : String(latitude);
+    this.longitude = longitude === undefined ? '' : String(longitude);
+    this.source = source;
+    this.formError = '';
+    this.editorOpen = true;
+  }
+
+  closeEditor(): void {
+    this.editorOpen = false;
+    this.formError = '';
+  }
+
+  saveDestination(): void {
+    const cleanName = this.name.trim();
+    const latitude = Number(this.latitude);
+    const longitude = Number(this.longitude);
+    if (!cleanName) {
+      this.formError = this.i18n.texts.pages.rastrox_destinations.name_required;
+      return;
+    }
+    if (!this.latitude.trim() || !this.longitude.trim() || !isValidCoordinates(latitude, longitude)) {
+      this.formError = this.i18n.texts.pages.rastrox_destinations.coordinates_invalid;
+      return;
+    }
+
+    const now = Date.now();
+    const destination: SavedDestination = {
+      id: this.editing?.id ?? this.newId(),
+      name: cleanName,
+      description: this.description.trim(),
+      latitude,
+      longitude,
+      createdAt: this.editing?.createdAt ?? now,
+      updatedAt: now,
+      source: this.source,
+    };
+
+    this.saving = true;
+    this.destinations.save(destination).subscribe({
+      next: () => {
+        this.saving = false;
+        this.closeEditor();
+      },
+      error: () => {
+        this.saving = false;
+        this.formError = this.i18n.texts.pages.rastrox_destinations.save_error;
+      },
+    });
+  }
+
+  async useCurrentLocation(): Promise<void> {
+    try {
+      const position = await this.geolocation.getCurrentPosition();
+      this.openEditor(undefined, position.l, position.n, 'gps');
+    } catch {
+      this.formError = this.i18n.texts.pages.rastrox_destinations.gps_error;
+    }
+  }
+
+  readSharedLocation(): void {
+    const coordinates = parseSharedLocation(this.sharedLocation);
+    if (!coordinates) {
+      this.formError = this.i18n.texts.pages.rastrox_destinations.parse_error;
+      return;
+    }
+    this.openEditor(undefined, coordinates.latitude, coordinates.longitude, 'shared-link');
+    this.sharedLocation = '';
+  }
+
+  goToDestination(destination: SavedDestination): void {
+    this.map?.goTo(destination.latitude, destination.longitude, 16);
+  }
+
+  async deleteDestination(destination: SavedDestination): Promise<void> {
+    const text = this.i18n.texts.pages.rastrox_destinations;
+    const alert = await this.alerts.create({
+      header: text.delete_title,
+      message: text.confirm_delete.replace('{{1}}', destination.name),
+      buttons: [
+        {text: text.cancel, role: 'cancel'},
+        {
+          text: text.delete,
+          role: 'destructive',
+          handler: () => { this.destinations.delete(destination.id).subscribe(); },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private newId(): string {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+}

@@ -1,0 +1,62 @@
+import { Injectable, Injector } from '@angular/core';
+import { Observable, merge, of, switchMap, map } from 'rxjs';
+import { Db } from '../database/storage/db';
+import { DbTable } from '../database/storage/db-table';
+
+export interface SavedDestination {
+  id: string;
+  name: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  createdAt: number;
+  updatedAt: number;
+  source: 'map' | 'gps' | 'shared-link' | 'manual';
+}
+
+@Injectable({ providedIn: 'root' })
+export class SavedDestinationsService {
+  private readonly table: DbTable<SavedDestination>;
+  private readonly database: Db;
+
+  public readonly destinations$: Observable<SavedDestination[]>;
+
+  constructor(injector: Injector) {
+    this.table = new DbTable<SavedDestination>(
+      injector,
+      'destinations',
+      'id, name, createdAt, updatedAt',
+      'id',
+    );
+
+    // User-scoped and backup-enabled: the anonymous Android profile gets its own
+    // local database, and the existing local-files backup system includes it.
+    this.database = new Db(
+      injector,
+      'trailence_rastrox_destinations',
+      true,
+      false,
+      [this.table],
+    );
+
+    this.destinations$ = this.table.onStatus$().pipe(
+      switchMap(status => {
+        if (!status) return of([] as SavedDestination[]);
+        return merge(of('initial'), this.table.changed$).pipe(
+          switchMap(() => this.table.getAll$()),
+          map(items => [...items].sort((a, b) => b.updatedAt - a.updatedAt)),
+        );
+      }),
+    );
+
+    this.database.start();
+  }
+
+  save(destination: SavedDestination): Observable<SavedDestination> {
+    return this.table.setOne$(destination);
+  }
+
+  delete(id: string): Observable<boolean> {
+    return this.table.deleteOne$(id);
+  }
+}

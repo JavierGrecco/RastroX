@@ -1,11 +1,184 @@
 #!/usr/bin/env python3
-"""Apply small, deterministic RastroX adaptations to the pinned Trailence source."""
+"""Apply deterministic RastroX adaptations to the pinned Trailence source."""
 
 from pathlib import Path
-import sys
+import json
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = ROOT / "upstream" / "trailence-front"
+CUSTOM_FILES = ROOT / "upstream-customizations" / "trailence"
+
+TRANSLATIONS = {
+  "en": {
+    "title": "Saved destinations",
+    "tap_map": "Tap the map to save a destination.",
+    "use_current_location": "Use current location",
+    "add_manually": "Add manually",
+    "paste_link": "Paste a Google Maps link, geo: URI or coordinates",
+    "read_link": "Read",
+    "list_title": "Your destinations",
+    "empty": "No destinations saved yet. Tap the map, use GPS or paste coordinates.",
+    "show": "Show on map",
+    "edit": "Edit",
+    "delete": "Delete",
+    "delete_title": "Delete destination",
+    "confirm_delete": "Delete “{{1}}” from your saved destinations?",
+    "cancel": "Cancel",
+    "add_title": "New destination",
+    "edit_title": "Edit destination",
+    "name": "Name",
+    "description": "Notes",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "save": "Save",
+    "name_required": "Enter a name for this destination.",
+    "coordinates_invalid": "Enter valid latitude and longitude.",
+    "parse_error": "No coordinates were found in that text. Short links may need to be opened first.",
+    "gps_error": "Could not read the current GPS position.",
+    "save_error": "Could not save this destination."
+  },
+  "es": {
+    "title": "Mis destinos",
+    "tap_map": "Tocá el mapa para guardar un destino.",
+    "use_current_location": "Usar mi ubicación",
+    "add_manually": "Agregar manualmente",
+    "paste_link": "Pegá un enlace de Google Maps, URI geo: o coordenadas",
+    "read_link": "Leer",
+    "list_title": "Tus destinos",
+    "empty": "Todavía no guardaste destinos. Tocá el mapa, usá el GPS o pegá coordenadas.",
+    "show": "Ver en el mapa",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "delete_title": "Eliminar destino",
+    "confirm_delete": "¿Eliminar “{{1}}” de tus destinos guardados?",
+    "cancel": "Cancelar",
+    "add_title": "Nuevo destino",
+    "edit_title": "Editar destino",
+    "name": "Nombre",
+    "description": "Notas",
+    "latitude": "Latitud",
+    "longitude": "Longitud",
+    "save": "Guardar",
+    "name_required": "Ingresá un nombre para el destino.",
+    "coordinates_invalid": "Ingresá una latitud y longitud válidas.",
+    "parse_error": "No encontramos coordenadas en ese texto. Los enlaces cortos pueden necesitar abrirse primero.",
+    "gps_error": "No se pudo obtener la ubicación GPS actual.",
+    "save_error": "No se pudo guardar el destino."
+  },
+  "de": {
+    "title": "Gespeicherte Ziele",
+    "tap_map": "Tippe auf die Karte, um ein Ziel zu speichern.",
+    "use_current_location": "Aktuellen Standort verwenden",
+    "add_manually": "Manuell hinzufügen",
+    "paste_link": "Google-Maps-Link, geo:-URI oder Koordinaten einfügen",
+    "read_link": "Lesen",
+    "list_title": "Deine Ziele",
+    "empty": "Noch keine Ziele gespeichert. Tippe auf die Karte, verwende GPS oder füge Koordinaten ein.",
+    "show": "Auf Karte anzeigen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "delete_title": "Ziel löschen",
+    "confirm_delete": "„{{1}}“ aus deinen gespeicherten Zielen löschen?",
+    "cancel": "Abbrechen",
+    "add_title": "Neues Ziel",
+    "edit_title": "Ziel bearbeiten",
+    "name": "Name",
+    "description": "Notizen",
+    "latitude": "Breitengrad",
+    "longitude": "Längengrad",
+    "save": "Speichern",
+    "name_required": "Gib einen Namen für dieses Ziel ein.",
+    "coordinates_invalid": "Gib gültige Koordinaten ein.",
+    "parse_error": "In diesem Text wurden keine Koordinaten gefunden. Kurze Links müssen möglicherweise zuerst geöffnet werden.",
+    "gps_error": "Der aktuelle GPS-Standort konnte nicht gelesen werden.",
+    "save_error": "Das Ziel konnte nicht gespeichert werden."
+  },
+  "fr": {
+    "title": "Destinations enregistrées",
+    "tap_map": "Touchez la carte pour enregistrer une destination.",
+    "use_current_location": "Utiliser ma position",
+    "add_manually": "Ajouter manuellement",
+    "paste_link": "Coller un lien Google Maps, un URI geo: ou des coordonnées",
+    "read_link": "Lire",
+    "list_title": "Vos destinations",
+    "empty": "Aucune destination enregistrée. Touchez la carte, utilisez le GPS ou collez des coordonnées.",
+    "show": "Voir sur la carte",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "delete_title": "Supprimer la destination",
+    "confirm_delete": "Supprimer « {{1}} » de vos destinations enregistrées ?",
+    "cancel": "Annuler",
+    "add_title": "Nouvelle destination",
+    "edit_title": "Modifier la destination",
+    "name": "Nom",
+    "description": "Notes",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "save": "Enregistrer",
+    "name_required": "Saisissez un nom pour cette destination.",
+    "coordinates_invalid": "Saisissez une latitude et une longitude valides.",
+    "parse_error": "Aucune coordonnée trouvée dans ce texte. Les liens courts doivent parfois être ouverts d'abord.",
+    "gps_error": "Impossible de lire la position GPS actuelle.",
+    "save_error": "Impossible d'enregistrer cette destination."
+  },
+  "it": {
+    "title": "Destinazioni salvate",
+    "tap_map": "Tocca la mappa per salvare una destinazione.",
+    "use_current_location": "Usa posizione attuale",
+    "add_manually": "Aggiungi manualmente",
+    "paste_link": "Incolla un link Google Maps, URI geo: o coordinate",
+    "read_link": "Leggi",
+    "list_title": "Le tue destinazioni",
+    "empty": "Nessuna destinazione salvata. Tocca la mappa, usa il GPS o incolla le coordinate.",
+    "show": "Mostra sulla mappa",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "delete_title": "Elimina destinazione",
+    "confirm_delete": "Eliminare “{{1}}” dalle destinazioni salvate?",
+    "cancel": "Annulla",
+    "add_title": "Nuova destinazione",
+    "edit_title": "Modifica destinazione",
+    "name": "Nome",
+    "description": "Note",
+    "latitude": "Latitudine",
+    "longitude": "Longitudine",
+    "save": "Salva",
+    "name_required": "Inserisci un nome per questa destinazione.",
+    "coordinates_invalid": "Inserisci latitudine e longitudine valide.",
+    "parse_error": "Non sono state trovate coordinate nel testo. I link brevi potrebbero dover essere aperti prima.",
+    "gps_error": "Impossibile leggere la posizione GPS corrente.",
+    "save_error": "Impossibile salvare la destinazione."
+  },
+  "pt": {
+    "title": "Destinos guardados",
+    "tap_map": "Toque no mapa para guardar um destino.",
+    "use_current_location": "Usar localização atual",
+    "add_manually": "Adicionar manualmente",
+    "paste_link": "Cole um link do Google Maps, URI geo: ou coordenadas",
+    "read_link": "Ler",
+    "list_title": "Os seus destinos",
+    "empty": "Ainda não há destinos guardados. Toque no mapa, use o GPS ou cole coordenadas.",
+    "show": "Ver no mapa",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "delete_title": "Eliminar destino",
+    "confirm_delete": "Eliminar “{{1}}” dos seus destinos guardados?",
+    "cancel": "Cancelar",
+    "add_title": "Novo destino",
+    "edit_title": "Editar destino",
+    "name": "Nome",
+    "description": "Notas",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "save": "Guardar",
+    "name_required": "Introduza um nome para este destino.",
+    "coordinates_invalid": "Introduza latitude e longitude válidas.",
+    "parse_error": "Não foram encontradas coordenadas nesse texto. Links curtos podem precisar ser abertos primeiro.",
+    "gps_error": "Não foi possível obter a localização GPS atual.",
+    "save_error": "Não foi possível guardar o destino."
+  }
+}
 
 
 def replace_once(relative_path: str, before: str, after: str) -> None:
@@ -31,6 +204,63 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
         f"texto original={before_count}, texto RastroX={after_count}. "
         "No se modificó el archivo."
     )
+
+
+
+def insert_before_once(relative_path: str, anchor: str, marker: str, insertion: str) -> None:
+    path = UPSTREAM / relative_path
+    if not path.is_file():
+        raise SystemExit(f"Falta el archivo upstream esperado: {path}")
+
+    current = path.read_text(encoding="utf-8")
+    if marker in current:
+        print(f"Ya insertado: {relative_path}")
+        return
+
+    count = current.count(anchor)
+    if count != 1:
+        raise SystemExit(
+            f"No se pudo insertar el acceso RastroX en {relative_path}: "
+            f"ancla encontrada {count} veces."
+        )
+
+    path.write_text(current.replace(anchor, insertion + anchor, 1), encoding="utf-8")
+    print(f"Acceso RastroX agregado: {relative_path}")
+
+
+def install_custom_files() -> None:
+    if not CUSTOM_FILES.is_dir():
+        return
+    for source in CUSTOM_FILES.rglob("*"):
+        if not source.is_file():
+            continue
+        relative = source.relative_to(CUSTOM_FILES)
+        target = UPSTREAM / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        content = source.read_bytes()
+        if target.is_file() and target.read_bytes() == content:
+            continue
+        target.write_bytes(content)
+        print(f"Archivo RastroX instalado: {relative}")
+
+
+def install_translations() -> None:
+    for lang, page_texts in TRANSLATIONS.items():
+        path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
+        if not path.is_file():
+            raise SystemExit(f"No se encontró el archivo de idioma: {path}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        pages = data.setdefault("pages", {})
+        existing = pages.get("rastrox_destinations")
+        if existing is not None and existing != page_texts:
+            raise SystemExit(
+                f"Conflicto de traducción en {lang}.68.json; "
+                "revisar pages.rastrox_destinations antes de continuar."
+            )
+        if existing is None:
+            pages["rastrox_destinations"] = page_texts
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"Traducciones RastroX instaladas: {lang}")
 
 
 def main() -> None:
@@ -65,6 +295,39 @@ def main() -> None:
         }
       }""",
     )
+
+    install_custom_files()
+
+    replace_once(
+        "src/app/routes/parts/app.routes.ts",
+        """  {
+    path: 'stats',
+    loadComponent: () => import('../../pages/stats/stats.page').then(m => m.StatsPage)
+  },
+];""",
+        """  {
+    path: 'stats',
+    loadComponent: () => import('../../pages/stats/stats.page').then(m => m.StatsPage)
+  },
+  {
+    path: 'rastrox-destinations',
+    loadComponent: () => import('../../pages/rastrox-destinations/rastrox-destinations.page').then(m => m.RastroxDestinationsPage)
+  },
+];""",
+    )
+
+    insert_before_once(
+        "src/app/components/header-user-menu/header-user-menu.component.html",
+        """        <ion-item button (click)="router.navigateByUrl('/myaccount'); accountPopover.dismiss();" lines="full">""",
+        """router.navigateByUrl('/rastrox-destinations')""",
+        """        <ion-item button (click)="router.navigateByUrl('/rastrox-destinations'); accountPopover.dismiss();" lines="full">
+          <ion-icon slot="start" name="location"></ion-icon>
+          <ion-label>{{i18n.texts.pages.rastrox_destinations.title}}</ion-label>
+        </ion-item>
+""",
+    )
+
+    install_translations()
 
 
 if __name__ == "__main__":
