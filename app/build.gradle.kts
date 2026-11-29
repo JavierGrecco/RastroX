@@ -28,5 +28,6 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.0")
     // Mapsforge vector renderer. Upstream LGPL-3.0 with documented waivers.
     implementation("org.mapsforge:mapsforge-map-android:0.25.0")
+    implementation("org.mapsforge:mapsforge-themes:0.25.0")
     testImplementation("junit:junit:4.13.2")
 }
