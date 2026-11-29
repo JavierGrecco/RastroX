@@ -1,5 +1,5 @@
 import { Injectable, Injector } from '@angular/core';
-import { Observable, merge, of, switchMap, map } from 'rxjs';
+import { Observable, merge, of, switchMap, map, firstValueFrom } from 'rxjs';
 import { Db } from '../database/storage/db';
 import { DbTable } from '../database/storage/db-table';
 
@@ -52,8 +52,16 @@ export class SavedDestinationsService {
     this.database.start();
   }
 
+  getAll(): Promise<SavedDestination[]> {
+    return firstValueFrom(this.table.getAll$());
+  }
+
   save(destination: SavedDestination): Observable<SavedDestination> {
     return this.table.setOne$(destination);
+  }
+
+  saveMany(destinations: SavedDestination[]): Observable<SavedDestination[]> {
+    return this.table.addMany$(destinations);
   }
 
   delete(id: string): Observable<boolean> {

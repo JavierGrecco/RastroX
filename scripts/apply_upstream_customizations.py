@@ -181,6 +181,59 @@ TRANSLATIONS = {
 }
 
 
+PORTABILITY_TRANSLATIONS = {
+  "en": {
+    "export_geojson": "Export GeoJSON",
+    "import_geojson": "Import GeoJSON",
+    "export_done": "Exported {{1}} destinations.",
+    "import_done": "Imported {{1}} destinations.",
+    "export_error": "Could not export destinations.",
+    "import_error": "The file could not be imported. Check that it is valid GeoJSON with named points."
+  },
+  "es": {
+    "export_geojson": "Exportar GeoJSON",
+    "import_geojson": "Importar GeoJSON",
+    "export_done": "Se exportaron {{1}} destinos.",
+    "import_done": "Se importaron {{1}} destinos.",
+    "export_error": "No se pudieron exportar los destinos.",
+    "import_error": "No se pudo importar el archivo. Verificá que sea GeoJSON válido con puntos con nombre."
+  },
+  "de": {
+    "export_geojson": "GeoJSON exportieren",
+    "import_geojson": "GeoJSON importieren",
+    "export_done": "{{1}} Ziele exportiert.",
+    "import_done": "{{1}} Ziele importiert.",
+    "export_error": "Ziele konnten nicht exportiert werden.",
+    "import_error": "Die Datei konnte nicht importiert werden. Prüfe, ob sie gültiges GeoJSON mit benannten Punkten enthält."
+  },
+  "fr": {
+    "export_geojson": "Exporter GeoJSON",
+    "import_geojson": "Importer GeoJSON",
+    "export_done": "{{1}} destinations exportées.",
+    "import_done": "{{1}} destinations importées.",
+    "export_error": "Impossible d'exporter les destinations.",
+    "import_error": "Le fichier n'a pas pu être importé. Vérifiez qu'il s'agit d'un GeoJSON valide contenant des points nommés."
+  },
+  "it": {
+    "export_geojson": "Esporta GeoJSON",
+    "import_geojson": "Importa GeoJSON",
+    "export_done": "{{1}} destinazioni esportate.",
+    "import_done": "{{1}} destinazioni importate.",
+    "export_error": "Impossibile esportare le destinazioni.",
+    "import_error": "Impossibile importare il file. Verifica che sia GeoJSON valido con punti denominati."
+  },
+  "pt": {
+    "export_geojson": "Exportar GeoJSON",
+    "import_geojson": "Importar GeoJSON",
+    "export_done": "{{1}} destinos exportados.",
+    "import_done": "{{1}} destinos importados.",
+    "export_error": "Não foi possível exportar os destinos.",
+    "import_error": "Não foi possível importar o ficheiro. Verifique se é GeoJSON válido com pontos nomeados."
+  }
+}
+
+
+
 def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
@@ -245,22 +298,25 @@ def install_custom_files() -> None:
 
 
 def install_translations() -> None:
-    for lang, page_texts in TRANSLATIONS.items():
+    for lang, base_texts in TRANSLATIONS.items():
+        page_texts = {**base_texts, **PORTABILITY_TRANSLATIONS[lang]}
         path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
         if not path.is_file():
             raise SystemExit(f"No se encontró el archivo de idioma: {path}")
         data = json.loads(path.read_text(encoding="utf-8"))
         pages = data.setdefault("pages", {})
-        existing = pages.get("rastrox_destinations")
-        if existing is not None and existing != page_texts:
-            raise SystemExit(
-                f"Conflicto de traducción en {lang}.68.json; "
-                "revisar pages.rastrox_destinations antes de continuar."
-            )
-        if existing is None:
-            pages["rastrox_destinations"] = page_texts
-            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            print(f"Traducciones RastroX instaladas: {lang}")
+        existing = pages.get("rastrox_destinations") or {}
+        for key, value in page_texts.items():
+            if key in existing and existing[key] != value:
+                raise SystemExit(
+                    f"Conflicto de traducción en {lang}.68.json: {key}; "
+                    "revisar pages.rastrox_destinations antes de continuar."
+                )
+        merged = {**existing, **page_texts}
+        if merged != existing:
+            pages["rastrox_destinations"] = merged
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            print(f"Traducciones RastroX instaladas/actualizadas: {lang}")
 
 
 def main() -> None:

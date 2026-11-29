@@ -1,38 +1,42 @@
 # Destinos guardados de RastroX
 
-## Primera versión
+## Biblioteca local
 
 RastroX incluye una biblioteca local de destinos separada de los tracks y de los waypoints que pertenecen a un recorrido.
 
-Cada destino guarda:
-- Identificador local.
-- Nombre y descripción opcional.
-- Latitud y longitud en WGS84.
-- Fecha de creación y última modificación.
-- Origen: toque en mapa, GPS, enlace compartido o ingreso manual.
+Cada destino guarda identificador local, nombre, descripción opcional, latitud y longitud WGS84, fechas de creación/modificación y origen (mapa, GPS, enlace compartido o ingreso manual).
 
 ## Cómo guardar un destino
 
-La página **Destinos guardados** está disponible desde el menú del perfil, incluso en el modo anónimo local.
+La página **Mis destinos** está disponible desde el menú del perfil, incluso en el modo anónimo local.
 
 - Tocar el mapa para elegir una posición.
 - Guardar la ubicación GPS actual.
 - Ingresar las coordenadas manualmente.
 - Pegar coordenadas, un URI `geo:` o un enlace de Google Maps que contenga coordenadas.
 
-Un enlace corto (por ejemplo, `maps.app.goo.gl`) no contiene necesariamente coordenadas legibles. Esta versión no lo resuelve por Internet: el usuario puede abrirlo, copiar las coordenadas o seleccionar el punto directamente en el mapa.
-
 Los destinos se pueden listar, editar, eliminar y volver a centrar en el mapa.
+
+## Importación y exportación portable
+
+La biblioteca permite exportar todos los destinos a un archivo GeoJSON estándar (`FeatureCollection` con geometrías `Point`, coordenadas `[longitud, latitud]`). También permite importar ese archivo en otro teléfono o equipo.
+
+- Exportar genera `rastrox-destinations.geojson`.
+- Importar acepta archivos `.geojson` o `.json` con una colección GeoJSON de puntos.
+- Cada punto importado requiere un nombre y coordenadas dentro de los rangos WGS84.
+- La importación genera IDs nuevos, por lo que no sobrescribe destinos existentes.
+- Los archivos se validan antes de escribir datos. Hay un máximo de 10.000 puntos por importación.
+
+GeoJSON es un archivo portable de los destinos, no una copia completa de tracks, fotos o mapas descargados.
 
 ## Almacenamiento y privacidad
 
-La biblioteca utiliza el sistema Dexie/IndexedDB existente de Trailence. Se crea una base de datos separada por perfil de usuario, con respaldo local habilitado a través del servicio de archivos existente. No se envían los destinos a un backend ni se requiere una cuenta.
+La biblioteca utiliza Dexie/IndexedDB de Trailence en una base separada por perfil de usuario. El respaldo automático local del servicio de archivos sigue habilitado. No se envían destinos a ningún backend ni se requiere una cuenta.
 
 La base se denomina `trailence_rastrox_destinations` para que los mecanismos existentes de cierre y eliminación de datos locales la reconozcan.
 
-## Limitaciones y próximos pasos
+## Limitaciones
 
-- La página muestra los puntos sobre el mapa activo; las teselas siguen dependiendo de las capas configuradas y de su caché offline.
-- La interpretación de enlaces está limitada a coordenadas embebidas en la URL o URI.
-- La exportación/importación de destinos en GeoJSON/GPX y su inclusión en un ZIP portable se desarrollarán en la siguiente iteración.
-- Las pruebas automatizadas cubren rangos geográficos y formatos de coordenadas; falta la validación en dispositivo físico.
+- Enlaces cortos como `maps.app.goo.gl` que no incluyan coordenadas visibles aún no se resuelven automáticamente. Se puede abrir el enlace, copiar las coordenadas o elegir el punto en el mapa.
+- Las teselas siguen dependiendo de las capas configuradas y de su caché offline.
+- La validación de GeoJSON se cubre con pruebas unitarias; falta probar importación/exportación en un dispositivo físico.
