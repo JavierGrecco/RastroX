@@ -197,7 +197,7 @@ class OfflineMapActivity : Activity() {
             view.model.mapViewPosition,
             AndroidGraphicFactory.INSTANCE
         )
-        renderer.setXmlRenderTheme(MapsforgeThemes.MOTORIDER)
+        renderer.setXmlRenderTheme(MapsforgeThemes.BIKER)
         tileRendererLayer = renderer
         view.layerManager.layers.add(renderer)
 
@@ -411,6 +411,29 @@ class OfflineMapActivity : Activity() {
                 LatLong(it.coordinate.latitude, it.coordinate.longitude)
             })
         }
+        document.waypoints.forEach { waypoint ->
+            addWaypoint(
+                view,
+                LatLong(
+                    waypoint.point.coordinate.latitude,
+                    waypoint.point.coordinate.longitude
+                )
+            )
+        }
+    }
+
+    private fun addWaypoint(view: MapView, position: LatLong) {
+        val graphics = AndroidGraphicFactory.INSTANCE
+        val fill = graphics.createPaint().apply {
+            setColor(0xFFFFA726.toInt())
+            setStyle(Style.FILL)
+        }
+        val stroke = graphics.createPaint().apply {
+            setColor(0xFFFFFFFF.toInt())
+            setStrokeWidth(2f)
+            setStyle(Style.STROKE)
+        }
+        view.layerManager.layers.add(Circle(position, 8f, fill, stroke))
     }
 
     private fun addLine(view: MapView, points: List<LatLong>) {

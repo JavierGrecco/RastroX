@@ -42,7 +42,7 @@ Las condiciones de los archivos de mapas y estilos pueden incluir información a
 
 - El usuario importa mapas; todavía no hay gestor integrado de descargas regionales.
 - No se ha implementado aún selección de estilo de mapa.
-- No se muestran POI ni waypoints como marcadores.
+- Los waypoints GPX se muestran como marcadores circulares en el mapa. Todavía no tienen etiquetas ni ficha emergente.
 - No está conectada la posición GPS al mapa.
 - No se han añadido capas DEM/curvas de nivel ni hillshading.
 - No se ha probado aún en un teléfono real; la integración se considera experimental hasta completar CI e instalación en dispositivo.
