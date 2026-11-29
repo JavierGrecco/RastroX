@@ -50,6 +50,7 @@ apply_patches() {
       exit 1
     fi
   done
+  python3 "$ROOT_DIR/scripts/apply_upstream_customizations.py"
 }
 
 install_dependencies() {
