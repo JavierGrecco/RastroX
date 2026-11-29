@@ -40,7 +40,7 @@ diff --git a/android/environments/fdroid/app/src/main/res/values/strings.xml b/a
 diff --git a/src/index.html b/src/index.html
 --- a/src/index.html
 +++ b/src/index.html
-@@ -1,7 +1,7 @@
+@@ -1,6 +1,6 @@
  <!DOCTYPE html>
  <html lang="en">
  <head>
@@ -48,7 +48,7 @@ diff --git a/src/index.html b/src/index.html
 -  <title>Trailence</title>
 +  <title>RastroX</title>
    <base href="/"/>
-@@ -94,7 +94,7 @@
+@@ -94,3 +94,3 @@
 -    <div>Trailence</div>
 +    <div>RastroX</div>
      <div class="lds-dual-ring"></div>
@@ -73,7 +73,7 @@ diff --git a/src/app/pages/home/home.page.html b/src/app/pages/home/home.page.ht
 diff --git a/src/app/services/auth/auth.service.ts b/src/app/services/auth/auth.service.ts
 --- a/src/app/services/auth/auth.service.ts
 +++ b/src/app/services/auth/auth.service.ts
-@@ -39,7 +39,7 @@ const logger = getLogger('auth.service');
+@@ -39,3 +39,3 @@ const logger = getLogger('auth.service');
 -export const ANONYMOUS_USER = 'anonymous@trailence.org';
 +export const ANONYMOUS_USER = 'rastrox-local@rastrox.invalid';
 @@ -195,8 +195,13 @@
