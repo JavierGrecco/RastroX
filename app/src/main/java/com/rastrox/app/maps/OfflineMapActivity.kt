@@ -2,9 +2,13 @@ package com.rastrox.app.maps
 
 import android.app.Activity
 import android.os.Bundle
+import android.view.Gravity
+import android.content.Intent
+import android.net.Uri
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
+import android.widget.TextView
 import com.rastrox.app.importer.GpxDocument
 import com.rastrox.app.library.LocalRouteLibrary
 import org.mapsforge.core.graphics.Style
@@ -50,6 +54,24 @@ class OfflineMapActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        val attribution = TextView(this).apply {
+            text = "© OpenStreetMap contributors"
+            textSize = 12f
+            setTextColor(0xFF26362F.toInt())
+            setBackgroundColor(0xDDF5F6F1.toInt())
+            setPadding(12, 8, 12, 8)
+            setOnClickListener {
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright")))
+                }
+            }
+        }
+        val attributionParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        )
+        root.addView(attribution, attributionParams)
         setContentView(root)
 
         try {
