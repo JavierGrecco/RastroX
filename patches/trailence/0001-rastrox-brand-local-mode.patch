@@ -56,7 +56,7 @@ diff --git a/src/index.html b/src/index.html
 diff --git a/src/manifest.webmanifest b/src/manifest.webmanifest
 --- a/src/manifest.webmanifest
 +++ b/src/manifest.webmanifest
-@@ -1,6 +1,6 @@
+@@ -1,5 +1,5 @@
  {
 -  "name": "Trailence",
 -  "short_name": "Trailence",
@@ -73,7 +73,7 @@ diff --git a/src/app/pages/home/home.page.html b/src/app/pages/home/home.page.ht
 diff --git a/src/app/services/auth/auth.service.ts b/src/app/services/auth/auth.service.ts
 --- a/src/app/services/auth/auth.service.ts
 +++ b/src/app/services/auth/auth.service.ts
-@@ -39,3 +39,3 @@ const logger = getLogger('auth.service');
+@@ -40,1 +40,1 @@
 -export const ANONYMOUS_USER = 'anonymous@trailence.org';
 +export const ANONYMOUS_USER = 'rastrox-local@rastrox.invalid';
 @@ -195,7 +195,12 @@
