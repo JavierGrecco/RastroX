@@ -80,6 +80,10 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 - app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
 - docs/: arquitectura, reutilización y manuales de construcción.
 
+## Flujo de ramas
+
+`main` es la única rama permanente. Cada mejora se desarrolla en una rama corta, se valida en un PR y se integra mediante squash. Las ramas fusionadas se limpian automáticamente cuando su SHA no contiene trabajo nuevo. Ver `docs/FLUJO_DE_RAMAS.md`.
+
 ## Licencias
 
 Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Las dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
