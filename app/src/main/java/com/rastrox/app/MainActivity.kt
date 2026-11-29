@@ -7,7 +7,9 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.InputType
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -17,6 +19,10 @@ import com.rastrox.app.library.SavedRoute
 import com.rastrox.app.maps.LocalMapLibrary
 import com.rastrox.app.maps.OfflineMap
 import com.rastrox.app.maps.OfflineMapActivity
+import com.rastrox.app.places.LocalPlaceStore
+import com.rastrox.app.places.SavedPlace
+import com.rastrox.app.places.SharedCoordinates
+import com.rastrox.app.places.SharedLocationParser
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -24,14 +30,17 @@ class MainActivity : Activity() {
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private lateinit var routeLibrary: LocalRouteLibrary
     private lateinit var mapLibrary: LocalMapLibrary
+    private lateinit var placeStore: LocalPlaceStore
     private lateinit var statusText: TextView
     private lateinit var routesContainer: LinearLayout
     private lateinit var mapsContainer: LinearLayout
+    private lateinit var placesContainer: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         routeLibrary = LocalRouteLibrary(this)
         mapLibrary = LocalMapLibrary(this)
+        placeStore = LocalPlaceStore(this)
         buildScreen()
         refreshLibrary()
         handleIncomingIntent(intent)
@@ -57,7 +66,7 @@ class MainActivity : Activity() {
             setTextColor(0xFF183D32.toInt())
         })
         content.addView(TextView(this).apply {
-            text = "Recorridos y mapas guardados en este dispositivo"
+            text = "Recorridos, mapas y destinos guardados en este dispositivo"
             textSize = 15f
             setTextColor(0xFF4F6259.toInt())
             setPadding(0, dp(4), 0, dp(18))
@@ -71,6 +80,10 @@ class MainActivity : Activity() {
             text = "Agregar mapa offline (.map)"
             setOnClickListener { openMapPicker() }
         })
+        content.addView(Button(this).apply {
+            text = "Guardar ubicación por coordenadas"
+            setOnClickListener { showManualPlaceDialog() }
+        })
 
         statusText = TextView(this).apply {
             textSize = 14f
@@ -78,6 +91,12 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(18))
         }
         content.addView(statusText)
+
+        content.addView(sectionTitle("Destinos y ubicaciones"))
+        placesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(placesContainer)
 
         content.addView(sectionTitle("Mapas offline"))
         mapsContainer = LinearLayout(this).apply {
@@ -92,7 +111,7 @@ class MainActivity : Activity() {
         content.addView(routesContainer)
 
         content.addView(TextView(this).apply {
-            text = "Los archivos importados se guardan en el almacenamiento privado de RastroX. Exportá una copia de seguridad antes de desinstalar la aplicación o cambiar de teléfono."
+            text = "Los recorridos, mapas y destinos se guardan localmente. Exportá una copia externa antes de desinstalar la aplicación o cambiar de teléfono; la restauración integrada todavía está pendiente."
             textSize = 12f
             setTextColor(0xFF66736C.toInt())
             setPadding(0, dp(24), 0, 0)
@@ -148,24 +167,171 @@ class MainActivity : Activity() {
 
     private fun handleIncomingIntent(incoming: Intent?) {
         if (incoming == null) return
-        val uri = when (incoming.action) {
-            Intent.ACTION_VIEW -> incoming.data
+        when (incoming.action) {
+            Intent.ACTION_VIEW -> {
+                val uri = incoming.data ?: return
+                processIncomingUri(uri, incoming.type, null)
+            }
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
-                incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                val attachment = incoming.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                if (attachment != null) {
+                    processIncomingUri(
+                        attachment,
+                        incoming.type,
+                        incoming.getStringExtra(Intent.EXTRA_TEXT)
+                    )
+                } else {
+                    handleSharedLocation(incoming.getStringExtra(Intent.EXTRA_TEXT))
+                }
             }
-            else -> null
-        } ?: return
-
-        val displayName = queryDisplayName(uri)
-        if (displayName?.endsWith(".gpx", ignoreCase = true) == true ||
-            incoming.type?.contains("gpx", ignoreCase = true) == true
-        ) {
-            importRoute(uri)
-        } else if (displayName?.endsWith(".map", ignoreCase = true) == true) {
-            importMap(uri)
+            else -> Unit
         }
     }
+
+    private fun processIncomingUri(uri: Uri, mimeType: String?, sharedText: String?) {
+        val displayName = queryDisplayName(uri)
+        when {
+            displayName?.endsWith(".gpx", ignoreCase = true) == true ||
+                mimeType?.contains("gpx", ignoreCase = true) == true -> importRoute(uri)
+
+            displayName?.endsWith(".map", ignoreCase = true) == true -> importMap(uri)
+
+            else -> {
+                val raw = sharedText?.takeIf { it.isNotBlank() } ?: uri.toString()
+                handleSharedLocation(raw)
+            }
+        }
+    }
+
+    private fun handleSharedLocation(raw: String?) {
+        val coordinates = SharedLocationParser.parse(raw)
+        if (coordinates == null) {
+            statusText.text =
+                "El enlace compartido no contiene coordenadas reconocibles. Compartí un pin con coordenadas o ingresalas manualmente."
+            return
+        }
+        showSaveSharedPlaceDialog(coordinates, raw.orEmpty())
+    }
+
+    private fun showManualPlaceDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val name = inputField("Nombre del lugar")
+        val latitude = inputField("Latitud (ej. -27.3621)", coordinateInputType())
+        val longitude = inputField("Longitud (ej. -55.9002)", coordinateInputType())
+        val notes = inputField("Notas (opcional)")
+        form.addView(name)
+        form.addView(latitude)
+        form.addView(longitude)
+        form.addView(notes)
+
+        AlertDialog.Builder(this)
+            .setTitle("Guardar ubicación")
+            .setView(form)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Guardar", null)
+            .create()
+            .also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val title = name.text.toString().trim()
+                        val lat = latitude.text.toString().trim().toDoubleOrNull()
+                        val lon = longitude.text.toString().trim().toDoubleOrNull()
+                        if (title.isBlank() || lat == null || lon == null ||
+                            !lat.isFinite() || !lon.isFinite() ||
+                            lat !in -90.0..90.0 || lon !in -180.0..180.0
+                        ) {
+                            Toast.makeText(
+                                this,
+                                "Ingresá un nombre y coordenadas válidas.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@setOnClickListener
+                        }
+                        placeStore.add(
+                            title,
+                            lat,
+                            lon,
+                            notes.text.toString(),
+                            source = "Coordenadas ingresadas"
+                        )
+                        dialog.dismiss()
+                        refreshLibrary()
+                        statusText.text = "Ubicación guardada: " + title
+                    }
+                }
+                dialog.show()
+            }
+    }
+
+    private fun showSaveSharedPlaceDialog(coordinates: SharedCoordinates, original: String) {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val name = inputField("Nombre del lugar").apply {
+            setText("Ubicación compartida")
+        }
+        val notes = inputField("Notas (opcional)")
+        form.addView(TextView(this).apply {
+            text = String.format(
+                Locale.getDefault(),
+                "Latitud: %.6f\nLongitud: %.6f",
+                coordinates.latitude,
+                coordinates.longitude
+            )
+            textSize = 14f
+            setTextColor(0xFF35473F.toInt())
+            setPadding(0, 0, 0, dp(8))
+        })
+        form.addView(name)
+        form.addView(notes)
+
+        AlertDialog.Builder(this)
+            .setTitle("Guardar lugar compartido")
+            .setView(form)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Guardar", null)
+            .create()
+            .also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val title = name.text.toString().trim()
+                        if (title.isBlank()) {
+                            Toast.makeText(this, "Ingresá un nombre para el lugar.", Toast.LENGTH_SHORT).show()
+                            return@setOnClickListener
+                        }
+                        placeStore.add(
+                            title,
+                            coordinates.latitude,
+                            coordinates.longitude,
+                            notes.text.toString().ifBlank { original.take(250) },
+                            source = "Ubicación compartida"
+                        )
+                        dialog.dismiss()
+                        refreshLibrary()
+                        statusText.text = "Ubicación guardada: " + title
+                    }
+                }
+                dialog.show()
+            }
+    }
+
+    private fun inputField(hintText: String, type: Int = InputType.TYPE_CLASS_TEXT) =
+        EditText(this).apply {
+            hint = hintText
+            inputType = type
+            textSize = 15f
+            setSingleLine(false)
+        }
+
+    private fun coordinateInputType(): Int =
+        InputType.TYPE_CLASS_NUMBER or
+            InputType.TYPE_NUMBER_FLAG_DECIMAL or
+            InputType.TYPE_NUMBER_FLAG_SIGNED
 
     private fun importRoute(uri: Uri) {
         statusText.text = "Importando y validando el GPX..."
@@ -175,9 +341,10 @@ class MainActivity : Activity() {
                 val savedRoute = routeLibrary.importGpx(uri, displayName)
                 val routes = routeLibrary.listRoutes()
                 val maps = mapLibrary.listMaps()
+                val places = placeStore.list()
                 runOnUiThread {
                     statusText.text = "Recorrido importado: " + savedRoute.name
-                    renderLibrary(routes, maps)
+                    renderLibrary(routes, maps, places)
                     Toast.makeText(this, "GPX guardado en este dispositivo", Toast.LENGTH_SHORT).show()
                 }
             } catch (exception: Exception) {
@@ -196,9 +363,10 @@ class MainActivity : Activity() {
                 val savedMap = mapLibrary.importMap(uri)
                 val maps = mapLibrary.listMaps()
                 val routes = routeLibrary.listRoutes()
+                val places = placeStore.list()
                 runOnUiThread {
                     statusText.text = "Mapa agregado: " + savedMap.name
-                    renderLibrary(routes, maps)
+                    renderLibrary(routes, maps, places)
                     Toast.makeText(this, "Mapa guardado para uso sin conexión", Toast.LENGTH_LONG).show()
                 }
             } catch (exception: Exception) {
@@ -228,21 +396,68 @@ class MainActivity : Activity() {
         ioExecutor.execute {
             val routes = routeLibrary.listRoutes()
             val maps = mapLibrary.listMaps()
-            runOnUiThread { renderLibrary(routes, maps) }
+            val places = placeStore.list()
+            runOnUiThread { renderLibrary(routes, maps, places) }
         }
     }
 
-    private fun renderLibrary(routes: List<SavedRoute>, maps: List<OfflineMap>) {
+    private fun renderLibrary(
+        routes: List<SavedRoute>,
+        maps: List<OfflineMap>,
+        places: List<SavedPlace>
+    ) {
         mapsContainer.removeAllViews()
         routesContainer.removeAllViews()
+        placesContainer.removeAllViews()
+
+        if (places.isEmpty()) {
+            placesContainer.addView(emptyLabel("Todavía no hay destinos guardados. Podés ingresar coordenadas o compartir una ubicación desde otra aplicación."))
+        } else {
+            places.forEach { place ->
+                val card = createCard()
+                card.addView(TextView(this).apply {
+                    text = place.name
+                    textSize = 17f
+                    setTextColor(0xFF183D32.toInt())
+                })
+                card.addView(TextView(this).apply {
+                    text = String.format(
+                        Locale.getDefault(),
+                        "%.6f, %.6f",
+                        place.latitude,
+                        place.longitude
+                    ) + (place.notes?.let { "\n" + it } ?: "")
+                    textSize = 13f
+                    setTextColor(0xFF66736C.toInt())
+                    setPadding(0, dp(4), 0, dp(4))
+                })
+                val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                actions.addView(Button(this@MainActivity).apply {
+                    text = "Ver en mapa"
+                    isEnabled = maps.isNotEmpty()
+                    setOnClickListener { chooseMapForPlace(place, maps) }
+                })
+                actions.addView(Button(this@MainActivity).apply {
+                    text = "Eliminar"
+                    setOnClickListener {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Eliminar ubicación")
+                            .setMessage("¿Eliminar " + place.name + " de tu biblioteca?")
+                            .setNegativeButton("Cancelar", null)
+                            .setPositiveButton("Eliminar") { _, _ ->
+                                placeStore.delete(place.id)
+                                refreshLibrary()
+                            }
+                            .show()
+                    }
+                })
+                card.addView(actions)
+                placesContainer.addView(card, cardLayoutParams())
+            }
+        }
 
         if (maps.isEmpty()) {
-            mapsContainer.addView(TextView(this).apply {
-                text = "No hay mapas importados. Seleccioná un archivo Mapsforge (.map) para utilizar mapas locales sin internet."
-                textSize = 14f
-                setTextColor(0xFF66736C.toInt())
-                setPadding(0, dp(4), 0, dp(12))
-            })
+            mapsContainer.addView(emptyLabel("No hay mapas importados. Seleccioná un archivo Mapsforge (.map) para usar mapas locales sin internet."))
         } else {
             maps.forEach { map ->
                 val card = createCard()
@@ -259,23 +474,14 @@ class MainActivity : Activity() {
                 })
                 card.addView(Button(this).apply {
                     text = "Abrir mapa"
-                    setOnClickListener { openMap(map, null) }
+                    setOnClickListener { openMap(map, null, null) }
                 })
-                val params = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
-                mapsContainer.addView(card, params)
+                mapsContainer.addView(card, cardLayoutParams())
             }
         }
 
         if (routes.isEmpty()) {
-            routesContainer.addView(TextView(this).apply {
-                text = "Todavía no hay recorridos. Importá un GPX descargado desde Wikiloc u otra aplicación compatible."
-                textSize = 14f
-                setTextColor(0xFF66736C.toInt())
-                setPadding(0, dp(4), 0, dp(12))
-            })
+            routesContainer.addView(emptyLabel("Todavía no hay recorridos. Importá un GPX descargado desde Wikiloc u otra aplicación compatible."))
         } else {
             routes.forEach { route ->
                 val card = createCard()
@@ -303,11 +509,7 @@ class MainActivity : Activity() {
                     isEnabled = maps.isNotEmpty()
                     setOnClickListener { chooseMapForRoute(route, maps) }
                 })
-                val params = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
-                routesContainer.addView(card, params)
+                routesContainer.addView(card, cardLayoutParams())
             }
         }
     }
@@ -318,25 +520,55 @@ class MainActivity : Activity() {
             return
         }
         if (maps.size == 1) {
-            openMap(maps.first(), route.id)
+            openMap(maps.first(), route.id, null)
             return
         }
         AlertDialog.Builder(this)
             .setTitle("Elegir mapa")
             .setItems(maps.map { it.name }.toTypedArray()) { _, which ->
-                openMap(maps[which], route.id)
+                openMap(maps[which], route.id, null)
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun openMap(map: OfflineMap, routeId: String?) {
+    private fun chooseMapForPlace(place: SavedPlace, maps: List<OfflineMap>) {
+        if (maps.isEmpty()) {
+            statusText.text = "Primero agregá un mapa offline (.map)"
+            return
+        }
+        if (maps.size == 1) {
+            openMap(maps.first(), null, place)
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Elegir mapa")
+            .setItems(maps.map { it.name }.toTypedArray()) { _, which ->
+                openMap(maps[which], null, place)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun openMap(map: OfflineMap, routeId: String?, place: SavedPlace?) {
         val mapIntent = Intent(this, OfflineMapActivity::class.java)
             .putExtra(OfflineMapActivity.EXTRA_MAP_ID, map.id)
         if (routeId != null) {
             mapIntent.putExtra(OfflineMapActivity.EXTRA_ROUTE_ID, routeId)
         }
+        if (place != null) {
+            mapIntent.putExtra(OfflineMapActivity.EXTRA_TARGET_LAT, place.latitude)
+            mapIntent.putExtra(OfflineMapActivity.EXTRA_TARGET_LON, place.longitude)
+            mapIntent.putExtra(OfflineMapActivity.EXTRA_TARGET_NAME, place.name)
+        }
         startActivity(mapIntent)
+    }
+
+    private fun emptyLabel(value: String) = TextView(this).apply {
+        text = value
+        textSize = 14f
+        setTextColor(0xFF66736C.toInt())
+        setPadding(0, dp(4), 0, dp(12))
     }
 
     private fun createCard() = LinearLayout(this).apply {
@@ -344,6 +576,11 @@ class MainActivity : Activity() {
         setPadding(dp(14), dp(12), dp(14), dp(12))
         setBackgroundColor(0xFFFFFFFF.toInt())
     }
+
+    private fun cardLayoutParams() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT
+    ).apply { bottomMargin = dp(10) }
 
     private fun formatBytes(value: Long): String {
         val mb = value.toDouble() / (1024.0 * 1024.0)
@@ -355,6 +592,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         ioExecutor.shutdown()
+        placeStore.close()
         super.onDestroy()
     }
 

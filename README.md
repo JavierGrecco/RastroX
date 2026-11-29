@@ -21,6 +21,7 @@ La rama feature/offline-track-guidance incluye:
 - Importación de mapas vectoriales Mapsforge (.map), validación de cabecera y almacenamiento local.
 - Visualizador offline con Mapsforge y superposición de tracks GPX.
 - Posición GPS en vivo usando GPS_PROVIDER, marcador y círculo de precisión mientras el mapa está abierto.
+- Biblioteca de destinos en SQLite local, ingreso manual de coordenadas y recepción de ubicaciones compartidas con coordenadas explícitas.
 - Motor Kotlin inicial para comparar una posición con un track.
 - Pruebas unitarias para el importador GPX y el motor de seguimiento.
 - GitHub Actions para pruebas unitarias y armado de APK debug.
@@ -29,7 +30,7 @@ La rama feature/offline-track-guidance incluye:
 
 - Servicio de grabación en segundo plano, pausar/reanudar y registro continuo de actividad.
 - Navegación con instrucciones y alertas de desvío.
-- Marcadores de waypoints y destinos.
+- Sincronización y recuperación de destinos entre teléfonos; la lista actual se almacena localmente.
 - Formatos TCX, KML/KMZ, FIT y GeoJSON en la biblioteca.
 - Exportación/restauración de toda la biblioteca y respaldo opcional Google Drive.
 - Descarga y gestión de regiones de mapas y capas de elevación.
@@ -66,3 +67,5 @@ Consultar docs/LICENCIAS_Y_FUENTES.md y docs/MAPAS_OFFLINE.md. El código origin
 
 
 Detalle de la ubicación GPS: consultar [docs/GPS_EN_VIVO.md](docs/GPS_EN_VIVO.md). La posición en vivo solo opera mientras está abierta la pantalla de mapa; la grabación en segundo plano todavía está pendiente.
+
+La biblioteca de destinos usa SQLite local. Los enlaces geo: y enlaces compartidos con coordenadas explícitas se pueden guardar; los enlaces cortos de Google Maps que no incluyen coordenadas todavía no se resuelven.

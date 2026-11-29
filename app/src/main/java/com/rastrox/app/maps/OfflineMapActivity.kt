@@ -204,14 +204,27 @@ class OfflineMapActivity : Activity() {
         val route = routeId?.let { LocalRouteLibrary(this).loadDocument(it) }
         addTrackOverlays(view, route)
 
+        val targetLatitude = intent.getDoubleExtra(EXTRA_TARGET_LAT, Double.NaN)
+        val targetLongitude = intent.getDoubleExtra(EXTRA_TARGET_LON, Double.NaN)
+        val targetPosition = if (
+            targetLatitude.isFinite() && targetLongitude.isFinite() &&
+            targetLatitude in -90.0..90.0 && targetLongitude in -180.0..180.0
+        ) {
+            LatLong(targetLatitude, targetLongitude)
+        } else null
+
         val firstRoutePoint = route?.firstCoordinate()
-        val center = firstRoutePoint?.let { LatLong(it.latitude, it.longitude) }
+        val center = targetPosition
+            ?: firstRoutePoint?.let { LatLong(it.latitude, it.longitude) }
             ?: store.startPosition()
             ?: store.boundingBox().centerPoint
         val preferredZoom = store.startZoomLevel() ?: 12.toByte()
 
+        if (targetPosition != null) {
+            addWaypoint(view, targetPosition)
+        }
         view.setCenter(center)
-        view.setZoomLevel(if (route != null) 14.toByte() else preferredZoom)
+        view.setZoomLevel(if (targetPosition != null) 15.toByte() else if (route != null) 14.toByte() else preferredZoom)
         view.layerManager.redrawLayers()
     }
 
@@ -477,6 +490,9 @@ class OfflineMapActivity : Activity() {
     companion object {
         const val EXTRA_MAP_ID = "com.rastrox.app.maps.MAP_ID"
         const val EXTRA_ROUTE_ID = "com.rastrox.app.maps.ROUTE_ID"
+        const val EXTRA_TARGET_LAT = "com.rastrox.app.maps.TARGET_LAT"
+        const val EXTRA_TARGET_LON = "com.rastrox.app.maps.TARGET_LON"
+        const val EXTRA_TARGET_NAME = "com.rastrox.app.maps.TARGET_NAME"
         private const val REQUEST_LOCATION_PERMISSION = 5101
         private const val GPS_UPDATE_INTERVAL_MS = 1_000L
         private const val GPS_MIN_DISTANCE_METERS = 2f

@@ -45,3 +45,7 @@ Esta fase es una posición en vivo sobre el mapa; todavía no es una función de
 ## Seguridad
 
 La posición GPS no garantiza que el sendero sea transitable ni que la ubicación esté libre de error. Las alertas y estimaciones deben probarse al aire libre en varios dispositivos. No depender exclusivamente de la aplicación en zonas remotas.
+
+## Destinos guardados
+
+Las ubicaciones guardadas en SQLite se pueden abrir como objetivo en el mapa. En esta fase se añade un marcador en sus coordenadas; todavía no se calcula una ruta A→B hacia ellas.
