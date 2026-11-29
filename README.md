@@ -1,49 +1,52 @@
 # RastroX
 
-Aplicación Android personal en desarrollo para gestionar recorridos, destinos, waypoints y actividades de trekking, trail running, MTB, ciclismo, caminatas y viajes. El objetivo es un diseño **offline-first y local-first**, sin requerir una cuenta RastroX ni un servidor propio.
+Aplicación Android personal para gestionar recorridos, destinos, waypoints y actividades de trekking, trail running, MTB, ciclismo, caminatas y viajes.
+
+El diseño es **offline-first y local-first**: las funciones esenciales no requieren una cuenta RastroX, internet ni un servidor propio.
 
 ## Estado del repositorio
 
-La rama `feature/offline-track-guidance` incorpora:
-- Estructura Android inicial con Gradle, manifiesto y Activity de arranque.
-- Workflow de GitHub Actions para ejecutar pruebas unitarias y generar un APK debug.
-- Motor Kotlin puro para seguir la geometría de un track GPS importado.
-- Pruebas unitarias del cálculo de distancia lateral, progreso, distancia restante, rumbo y desvío.
+La rama feature/offline-track-guidance incorpora:
+- Estructura Android inicial con Kotlin y Gradle.
+- Importación inicial de archivos GPX desde el selector de documentos o mediante compartir/abrir desde otra aplicación.
+- Validador GPX con protección contra DTD y entidades externas y límite de tamaño de archivo.
+- Lectura de tracks, segmentos separados, rutas, waypoints, elevación y marcas de tiempo.
+- Conservación del archivo GPX original en almacenamiento privado de la aplicación.
+- Biblioteca inicial local con listado y métricas de recorridos.
+- Motor Kotlin para evaluar una posición GPS contra la geometría de un track.
+- Pruebas unitarias del importador y del motor de seguimiento.
+- Workflow de GitHub Actions para pruebas y armado de APK debug.
 
-La pantalla Android actual es solamente un punto de entrada mínimo. Todavía no están incorporados al repositorio la biblioteca SQLite, los importadores GPX/TCX/KML/KMZ/GeoJSON, el sistema de backups, los mapas offline ni la navegación GPS conectada a sensores. Esas funciones se irán incorporando y verificando aquí; no se consideran terminadas por existir en prototipos externos.
+La pantalla actual permite importar y consultar el resumen de archivos GPX guardados. Todavía no incluye un mapa, base de datos relacional, grabación GPS en segundo plano, importación TCX/KML/KMZ/GeoJSON, respaldo Google Drive ni navegación conectada a sensores.
 
-## Motor de seguimiento offline
+## Importación GPX
 
-Ruta: `app/src/main/java/com/rastrox/app/navigation/TrackGuidanceEngine.kt`
+Ubicación del código: app/src/main/java/com/rastrox/app/importer/GpxImporter.kt
 
-Evalúa una posición GPS contra una geometría de track y devuelve:
-- Distancia lateral al recorrido.
-- Progreso y distancia restante.
-- Segmento más cercano y siguiente punto.
-- Rumbo aproximado hacia el siguiente punto.
-- Indicador de desvío configurable (35 m por defecto).
+- Reconoce GPX con o sin namespace.
+- Lee tracks y mantiene cada trkseg independiente.
+- Lee rutas (rte), waypoints (wpt), elevación y hora.
+- Calcula distancia sin sumar gaps entre segmentos.
+- Rechaza XML con DTD/entidades externas y archivos mayores a 25 MiB.
 
-No calcula una ruta nueva ni determina si un sendero es transitable. Los segmentos separados deben evaluarse por separado; nunca se deben unir gaps de un GPX. El umbral es inicial y no constituye una garantía de seguridad.
-
-Pruebas: `app/src/test/java/com/rastrox/app/navigation/TrackGuidanceEngineTest.kt`.
+Los archivos originales se guardan en el almacenamiento privado de la app, en files/routes/. No se necesita permiso general de almacenamiento ni permiso de internet para importar desde el selector de documentos.
 
 ## Construcción
 
 Requisitos: JDK 17, Gradle 8.9 y Android SDK Platform 35.
 
-```bash
-gradle testDebugUnitTest
-gradle assembleDebug
-```
+Comandos:
+- gradle testDebugUnitTest
+- gradle assembleDebug
 
 GitHub Actions ejecuta ambos pasos en push y pull request.
 
 ## Dirección técnica
 
-- Biblioteca de datos propia, local y exportable.
+- Biblioteca personal local y exportable.
 - Importación/exportación GPX, TCX, KML/KMZ y GeoJSON.
-- Mapas vectoriales offline y motor de ruteo como módulos reemplazables.
-- Navegación guiada sobre track separada del cálculo de rutas A→B.
+- Mapas vectoriales offline con fuentes y licencias adecuadas.
+- Navegación guiada sobre un track separada del cálculo de rutas A→B.
 - Grabación GPS en segundo plano con controles de batería y permisos.
 - Integración opcional con Wear OS y Android Auto.
 - Respaldo portable elegido por el usuario; sin backend obligatorio.
@@ -54,4 +57,4 @@ RastroX no es un dispositivo de seguridad certificado. La precisión GNSS, mapas
 
 ## Licencias
 
-El código original se distribuirá bajo MIT salvo que un archivo indique otra cosa. Dependencias, motores, estilos y datos cartográficos conservan sus licencias y atribuciones propias. No se incorporará código externo sin revisar sus condiciones.
+El código original se distribuye bajo MIT salvo que un archivo indique otra cosa. Dependencias, motores, estilos y datos cartográficos conservan sus licencias y atribuciones propias. No se incorporará código externo sin revisar sus condiciones.
