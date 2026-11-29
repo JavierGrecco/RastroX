@@ -64,30 +64,3 @@ diff --git a/src/manifest.webmanifest b/src/manifest.webmanifest
 +  "short_name": "RastroX",
    "display": "standalone",
    "scope": "./",
-diff --git a/src/app/pages/home/home.page.html b/src/app/pages/home/home.page.html
---- a/src/app/pages/home/home.page.html
-+++ b/src/app/pages/home/home.page.html
-@@ -1,1 +1,1 @@
--<app-header [title]="auth.email ? 'Trailence' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>
-+<app-header [title]="auth.email ? 'RastroX' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>
-diff --git a/src/app/services/auth/auth.service.ts b/src/app/services/auth/auth.service.ts
---- a/src/app/services/auth/auth.service.ts
-+++ b/src/app/services/auth/auth.service.ts
-@@ -40,1 +40,1 @@
--export const ANONYMOUS_USER = 'anonymous@trailence.org';
-+export const ANONYMOUS_USER = 'rastrox-local@rastrox.invalid';
-@@ -195,7 +195,12 @@
-       }
-       if (this._auth$.value === undefined) {
--        logger.info('Not authenticated');
--        this._auth$.next(null);
-+        if (this.platform.is('capacitor')) {
-+          logger.info('No saved session; starting RastroX local trial mode.');
-+          this.loginAnonymous().subscribe();
-+        } else {
-+          logger.info('Not authenticated');
-+          this._auth$.next(null);
-+        }
-       }
-     });
-   }
