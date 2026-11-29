@@ -2,26 +2,41 @@
 
 Aplicación Android personal en desarrollo para gestionar recorridos, destinos, waypoints y actividades de trekking, trail running, MTB, ciclismo, caminatas y viajes. El objetivo es un diseño **offline-first y local-first**, sin requerir una cuenta RastroX ni un servidor propio.
 
-## Estado real del repositorio
+## Estado del repositorio
 
-Este repositorio se está inicializando por etapas. En la rama `feature/offline-track-guidance` está incorporado el primer módulo Kotlin de orientación sobre tracks GPX, sus pruebas unitarias y su documentación.
+La rama `feature/offline-track-guidance` incorpora:
+- Estructura Android inicial con Gradle, manifiesto y Activity de arranque.
+- Workflow de GitHub Actions para ejecutar pruebas unitarias y generar un APK debug.
+- Motor Kotlin puro para seguir la geometría de un track GPS importado.
+- Pruebas unitarias del cálculo de distancia lateral, progreso, distancia restante, rumbo y desvío.
 
-**La aplicación Android completa, su configuración Gradle y la biblioteca local todavía deben incorporarse al repositorio.** Los prototipos anteriores que existan fuera de GitHub no se consideran parte de este repositorio hasta que sus archivos sean añadidos y verificados aquí.
+La pantalla Android actual es solamente un punto de entrada mínimo. Todavía no están incorporados al repositorio la biblioteca SQLite, los importadores GPX/TCX/KML/KMZ/GeoJSON, el sistema de backups, los mapas offline ni la navegación GPS conectada a sensores. Esas funciones se irán incorporando y verificando aquí; no se consideran terminadas por existir en prototipos externos.
 
-## Primer módulo: seguimiento offline de tracks
+## Motor de seguimiento offline
 
 Ruta: `app/src/main/java/com/rastrox/app/navigation/TrackGuidanceEngine.kt`
 
-El módulo evalúa una posición GPS contra una geometría de track:
+Evalúa una posición GPS contra una geometría de track y devuelve:
 - Distancia lateral al recorrido.
 - Progreso y distancia restante.
 - Segmento más cercano y siguiente punto.
 - Rumbo aproximado hacia el siguiente punto.
-- Indicador de desviación configurable (35 m por defecto).
+- Indicador de desvío configurable (35 m por defecto).
 
-No calcula una ruta nueva ni determina si un sendero es transitable. Los segmentos separados deben evaluarse por separado; nunca se deben unir gaps de un GPX.
+No calcula una ruta nueva ni determina si un sendero es transitable. Los segmentos separados deben evaluarse por separado; nunca se deben unir gaps de un GPX. El umbral es inicial y no constituye una garantía de seguridad.
 
 Pruebas: `app/src/test/java/com/rastrox/app/navigation/TrackGuidanceEngineTest.kt`.
+
+## Construcción
+
+Requisitos: JDK 17, Gradle 8.9 y Android SDK Platform 35.
+
+```bash
+gradle testDebugUnitTest
+gradle assembleDebug
+```
+
+GitHub Actions ejecuta ambos pasos en push y pull request.
 
 ## Dirección técnica
 
@@ -32,15 +47,6 @@ Pruebas: `app/src/test/java/com/rastrox/app/navigation/TrackGuidanceEngineTest.k
 - Grabación GPS en segundo plano con controles de batería y permisos.
 - Integración opcional con Wear OS y Android Auto.
 - Respaldo portable elegido por el usuario; sin backend obligatorio.
-
-## Próximos pasos
-
-1. Incorporar el proyecto Android base y el wrapper Gradle al repositorio.
-2. Configurar CI para compilar y ejecutar pruebas unitarias.
-3. Integrar mapas offline y mostrar tracks importados.
-4. Conectar el motor de seguimiento con los fixes de ubicación Android.
-5. Añadir grabación de actividad y alertas de desvío con histéresis.
-6. Evaluar integraciones externas y revisar licencias antes de reutilizar código.
 
 ## Seguridad
 
