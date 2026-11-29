@@ -95,6 +95,10 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
  * importing a partial or misleading location list.
  */
 export function parseDestinationsGeoJson(text: string): SavedDestination[] {
+  if (text.length > 5 * 1024 * 1024) {
+    throw new Error('The GeoJSON file exceeds the 5 MiB import limit.');
+  }
+
   let document: any;
   try {
     document = JSON.parse(text);
