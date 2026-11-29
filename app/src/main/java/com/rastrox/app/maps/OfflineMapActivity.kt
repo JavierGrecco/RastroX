@@ -2,6 +2,7 @@ package com.rastrox.app.maps
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -14,6 +15,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -22,6 +24,7 @@ import com.rastrox.app.importer.GpxDocument
 import com.rastrox.app.library.LocalRouteLibrary
 import com.rastrox.app.navigation.GeoPoint
 import com.rastrox.app.navigation.TrackGuidanceEngine
+import com.rastrox.app.places.LocalPlaceStore
 import org.mapsforge.core.graphics.Style
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
@@ -46,6 +49,8 @@ class OfflineMapActivity : Activity() {
     private var tileRendererLayer: TileRendererLayer? = null
     private var tileCache: TileCache? = null
     private var locationManager: LocationManager? = null
+    private lateinit var placeStore: LocalPlaceStore
+    private var latestGpsLocation: Location? = null
     private var accuracyCircle: Circle? = null
     private var locationDot: Circle? = null
     private var followGps = true
@@ -59,6 +64,7 @@ class OfflineMapActivity : Activity() {
     private lateinit var routeGuidanceStatus: TextView
     private lateinit var locationButton: Button
     private lateinit var followButton: Button
+    private lateinit var saveLocationButton: Button
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -98,6 +104,7 @@ class OfflineMapActivity : Activity() {
         }
 
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        placeStore = LocalPlaceStore(this)
 
         val root = FrameLayout(this)
         val view = MapView(this)
@@ -134,6 +141,11 @@ class OfflineMapActivity : Activity() {
                 }
             }
         }
+        saveLocationButton = Button(this).apply {
+            text = "Guardar mi ubicación"
+            isEnabled = false
+            setOnClickListener { showSaveCurrentLocationDialog() }
+        }
         routeGuidanceStatus = TextView(this).apply {
             text = "No se seleccionó un recorrido."
             textSize = 13f
@@ -144,6 +156,7 @@ class OfflineMapActivity : Activity() {
         controls.addView(routeGuidanceStatus)
         controls.addView(locationButton)
         controls.addView(followButton)
+        controls.addView(saveLocationButton)
 
         val controlsParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -358,6 +371,8 @@ class OfflineMapActivity : Activity() {
     }
 
     private fun updateLocationOverlay(location: Location) {
+        latestGpsLocation = Location(location)
+        saveLocationButton.isEnabled = true
         val position = LatLong(location.latitude, location.longitude)
         val graphics = AndroidGraphicFactory.INSTANCE
         val view = mapView ?: return
@@ -423,6 +438,77 @@ class OfflineMapActivity : Activity() {
         locationButton.text = "GPS activo"
         updateRouteGuidance(location)
         view.layerManager.redrawLayers()
+    }
+
+    private fun showSaveCurrentLocationDialog() {
+        val location = latestGpsLocation ?: run {
+            Toast.makeText(this, "Todavía no hay una posición GPS disponible.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val nameField = EditText(this).apply {
+            val timestamp = java.text.SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                .format(java.util.Date())
+            setText("Ubicación " + timestamp)
+            hint = "Nombre del lugar"
+            textSize = 16f
+        }
+        val coordinates = TextView(this).apply {
+            text = String.format(
+                Locale.getDefault(),
+                "Latitud: %.6f\nLongitud: %.6f\nPrecisión estimada: ± %.0f m",
+                location.latitude,
+                location.longitude,
+                if (location.hasAccuracy()) location.accuracy else 0f
+            )
+            textSize = 14f
+            setTextColor(0xFF35473F.toInt())
+            setPadding(0, 0, 0, dp(8))
+        }
+        form.addView(coordinates)
+        form.addView(nameField)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Guardar ubicación actual")
+            .setView(form)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Guardar", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = nameField.text.toString().trim()
+                if (name.isBlank()) {
+                    Toast.makeText(this, "Ingresá un nombre para esta ubicación.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+
+                val notes = if (location.hasAccuracy()) {
+                    String.format(Locale.getDefault(), "Precisión GPS al guardar: ± %.0f m", location.accuracy)
+                } else {
+                    "Precisión GPS no informada"
+                }
+                placeStore.add(
+                    name = name,
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    notes = notes,
+                    category = "Ubicación GPS",
+                    source = "GPS del dispositivo"
+                )
+                dialog.dismiss()
+                Toast.makeText(this, "Ubicación guardada en tu biblioteca.", Toast.LENGTH_LONG).show()
+                saveLocationButton.text = "Ubicación guardada"
+                saveLocationButton.postDelayed({
+                    if (!isFinishing) saveLocationButton.text = "Guardar mi ubicación"
+                }, 1800L)
+            }
+        }
+        dialog.show()
     }
 
     private fun updateRouteGuidance(location: Location) {
@@ -593,6 +679,7 @@ class OfflineMapActivity : Activity() {
         tileCache = null
         mapFile?.close()
         mapFile = null
+        if (::placeStore.isInitialized) placeStore.close()
         super.onDestroy()
     }
 

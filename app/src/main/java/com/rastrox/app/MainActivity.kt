@@ -47,6 +47,13 @@ class MainActivity : Activity() {
         handleIncomingIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::routeLibrary.isInitialized && ::mapLibrary.isInitialized && ::placeStore.isInitialized) {
+            refreshLibrary()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

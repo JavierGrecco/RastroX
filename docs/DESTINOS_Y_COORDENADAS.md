@@ -29,3 +29,7 @@ Cuando encuentra coordenadas, abre un diálogo para nombrar y guardar el lugar.
 - Los enlaces cortos maps.app.goo.gl normalmente no contienen coordenadas en su texto visible. RastroX no los resuelve todavía y pide compartir un pin con coordenadas o ingresarlas manualmente.
 - Una dirección de texto como "Camping X, Oberá" requiere geocodificación; eso no está implementado offline en esta fase.
 - Guardar un destino coloca un marcador en el mapa. La navegación A→B hacia el destino, usando BRouter y un perfil de trekking/bicicleta, será una fase posterior.
+
+## Guardar posición actual
+
+Desde el visor de mapas, cuando hay una posición GPS disponible, se habilita "Guardar mi ubicación". El usuario puede asignar un nombre y guardar latitud, longitud y precisión indicada por el receptor como un destino local. Se almacena en la misma biblioteca SQLite y forma parte del respaldo ZIP de destinos.

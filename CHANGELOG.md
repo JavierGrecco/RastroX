@@ -8,6 +8,6 @@
 - Visualizador con tracks y waypoints GPX sobre mapas locales.
 - Posición GPS en primer plano desde GPS_PROVIDER, marcador y círculo de precisión.
 - Seguimiento inicial sobre GPX con detección de posible desvío mediante confirmación de varias posiciones y margen de reingreso.
-- Guardado local de ubicaciones manuales y coordenadas recibidas por Android Share / geo:.
+- Guardado local de ubicaciones manuales, coordenadas compartidas por Android Share / geo: y posición GPS actual desde el visor.
 - Respaldo ZIP y restauración de recorridos y destinos mediante el selector de documentos Android.
 - GitHub Actions ejecuta pruebas, compilación Android y publica el APK debug cuando finaliza correctamente.

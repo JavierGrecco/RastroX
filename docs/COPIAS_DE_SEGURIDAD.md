@@ -11,7 +11,7 @@
 
 - Archivos GPX originales de la biblioteca.
 - Nombres asociados a los archivos GPX.
-- Destinos guardados: nombre, coordenadas, notas, categoría y fuente.
+- Destinos guardados: nombre, coordenadas, notas, categoría y fuente, incluidas las ubicaciones guardadas directamente desde GPS.
 - Manifiesto con formato y versión de la copia.
 
 ## Qué no contiene todavía
