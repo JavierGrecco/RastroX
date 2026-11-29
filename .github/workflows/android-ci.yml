@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: rastrox-android-\${{ github.workflow }}-\${{ github.ref }}
+  group: rastrox-android-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -58,7 +58,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: RastroX-debug-\${{ github.sha }}
+          name: RastroX-debug-${{ github.sha }}
           path: upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
