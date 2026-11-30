@@ -84,26 +84,50 @@ function calculateMaxGrades(segments: readonly RouteDifficultySegment[], windowM
   let maxDownhill: number | undefined;
 
   for (const segment of segments) {
-    const edges: ElevationEdge[] = [];
-    for (const point of segment.points) {
-      const distance = point.distanceFromPreviousMeters;
-      const elevation = point.elevationFromPreviousMeters;
-      if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(elevation)) continue;
-      edges.push({distance, elevation: elevation!});
-    }
+    // Missing elevation splits the window. Never estimate a slope across an
+    // unknown altitude interval or across independent GPX track segments.
+    let edges: ElevationEdge[] = [];
+    const evaluateContiguousEdges = (contiguous: ElevationEdge[]): void => {
+      if (contiguous.length === 0) return;
+      const cumulativeDistance = new Float64Array(contiguous.length + 1);
+      const cumulativeElevation = new Float64Array(contiguous.length + 1);
+      for (let i = 0; i < contiguous.length; i++) {
+        cumulativeDistance[i + 1] = cumulativeDistance[i] + contiguous[i].distance;
+        cumulativeElevation[i + 1] = cumulativeElevation[i] + contiguous[i].elevation;
+      }
 
-    for (let start = 0; start < edges.length; start++) {
-      let distance = 0;
-      let elevation = 0;
-      for (let end = start; end < edges.length && distance < windowMeters * 1.5; end++) {
-        distance += edges[end].distance;
-        elevation += edges[end].elevation;
-        if (distance < windowMeters * 0.75) continue;
+      // Two monotonic indices make this O(n) even for tracks with dense GPS
+      // sampling. Each sample is compared with its first >=30 m window.
+      let end = 1;
+      for (let start = 0; start < contiguous.length; start++) {
+        if (end <= start) end = start + 1;
+        while (end <= contiguous.length &&
+          cumulativeDistance[end] - cumulativeDistance[start] < windowMeters) {
+          end++;
+        }
+        if (end > contiguous.length) break;
+
+        const distance = cumulativeDistance[end] - cumulativeDistance[start];
+        const elevation = cumulativeElevation[end] - cumulativeElevation[start];
+        if (distance <= 0) continue;
         const grade = elevation / distance * 100;
         if (grade > 0 && (maxUphill === undefined || grade > maxUphill)) maxUphill = grade;
         if (grade < 0 && (maxDownhill === undefined || -grade > maxDownhill)) maxDownhill = -grade;
       }
+    };
+
+    for (const point of segment.points) {
+      const distance = point.distanceFromPreviousMeters;
+      const elevation = point.elevationFromPreviousMeters;
+      if (!Number.isFinite(distance) || distance <= 0) continue;
+      if (!Number.isFinite(elevation)) {
+        evaluateContiguousEdges(edges);
+        edges = [];
+        continue;
+      }
+      edges.push({distance, elevation: elevation!});
     }
+    evaluateContiguousEdges(edges);
   }
 
   return {uphill: maxUphill, downhill: maxDownhill};
