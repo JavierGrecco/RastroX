@@ -48,7 +48,7 @@ Primera adaptación:
 
 - Grabación GPS y seguimiento de tracks.
 - Mapas offline mediante descarga previa de regiones y caché local.
-- Importación GPX, TCX, KML y KMZ; exportación GPX.
+- Importación GPX, TCX, KML, KMZ y FIT; exportación GPX.
 - Waypoints, edición de recorridos y perfiles de elevación.
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
 - Servicio Android para funciones de geolocalización en segundo plano.
@@ -68,7 +68,7 @@ Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recur
 
 Solo las diferencias que no estén suficientemente resueltas por el upstream:
 - Resolver enlaces cortos compartidos de mapas que requieran abrir la URL.
-- Incorporar FIT y ampliar la preservación de metadatos en los formatos de intercambio. GPX, TCX, KML y KMZ ya se pueden importar desde archivos o ZIP.
+- Ampliar la preservación de datos deportivos (frecuencia cardíaca, cadencia y potencia) y la exportación a formatos de intercambio. GPX, TCX, KML, KMZ y FIT ya se pueden importar desde archivos o ZIP.
 - Respaldo portable y restauración de la biblioteca completa.
 - Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
 
@@ -86,4 +86,4 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 ## Licencias
 
-Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Las dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. `fit-file-parser@6.2.10` se incorpora bajo licencia MIT; su aviso se conserva en `upstream-customizations/trailence/src/assets/licenses/fit-file-parser.MIT.txt` y se copia a los recursos de la aplicación durante la inicialización. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
