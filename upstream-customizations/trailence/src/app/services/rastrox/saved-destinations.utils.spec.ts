@@ -100,6 +100,51 @@ describe('RastroX saved destinations utilities', () => {
     expect(restored[0].fishingDetails).toEqual(destination.fishingDetails);
   });
 
+  it('round-trips fishing visit history in GeoJSON', () => {
+    const destination: SavedDestination = {
+      id: 'fishing-spot-visits',
+      name: 'Remanso del arroyo',
+      description: 'Punto de pesca',
+      latitude: -27.5,
+      longitude: -55.2,
+      createdAt: 1700000000000,
+      updatedAt: 1700000001000,
+      source: 'map',
+      category: 'fishing',
+      fishingVisits: [{
+        id: 'visit-1',
+        visitedAt: 1700000002000,
+        species: 'Dorado',
+        bait: 'Señuelo amarillo',
+        waterLevel: 'Bajo',
+        conditions: 'Corriente lenta al atardecer',
+        catchCount: 3,
+        largestCatchCm: 62,
+        notes: 'Volver con equipo liviano',
+      }],
+    };
+    const restored = parseDestinationsGeoJson(serializeDestinationsGeoJson([destination]));
+    expect(restored[0].fishingVisits).toEqual(destination.fishingVisits);
+  });
+
+  it('ignores invalid fishing visits without rejecting a valid destination', () => {
+    const legacy = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        geometry: {type: 'Point', coordinates: [-55.2, -27.5]},
+        properties: {
+          name: 'Lugar de pesca',
+          category: 'fishing',
+          fishingVisits: [{id: 'bad', visitedAt: 'ayer', catchCount: -2}],
+        },
+      }],
+    };
+    const restored = parseDestinationsGeoJson(JSON.stringify(legacy));
+    expect(restored[0].category).toBe('fishing');
+    expect(restored[0].fishingVisits).toBeUndefined();
+  });
+
   it('defaults old GeoJSON destinations without a category to general', () => {
     const legacy = {
       type: 'FeatureCollection',
