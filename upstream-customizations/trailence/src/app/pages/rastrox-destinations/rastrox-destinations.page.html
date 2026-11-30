@@ -71,6 +71,12 @@
                 @if (destination.fishingDetails?.species) {
                   <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
                 }
+                @if (destination.category === 'fishing') {
+                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_visits}}: {{destination.fishingVisits?.length ?? 0}}</p>
+                  @if (destination.fishingVisits?.length) {
+                    <p>{{formatVisitDate(destination.fishingVisits[destination.fishingVisits.length - 1].visitedAt)}}</p>
+                  }
+                }
                 @if (destination.fishingDetails?.bait) {
                   <p>{{i18n.texts.pages.rastrox_destinations.fishing_bait}}: {{destination.fishingDetails.bait}}</p>
                 }
@@ -82,6 +88,11 @@
                 }
               </ion-label>
               <ion-buttons slot="end">
+                @if (destination.category === 'fishing') {
+                  <ion-button fill="clear" (click)="recordFishingVisit(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.record_visit">
+                    <ion-icon name="add-circle"></ion-icon>
+                  </ion-button>
+                }
                 <ion-button fill="clear" (click)="goToDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.show">
                   <ion-icon name="navigate"></ion-icon>
                 </ion-button>
@@ -186,6 +197,92 @@
           <ion-button color="success" [disabled]="saving" (click)="saveDestination()">
             <ion-icon name="save" slot="start"></ion-icon>
             {{i18n.texts.pages.rastrox_destinations.save}}
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-footer>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="visitEditorOpen" cssClass="small-modal" [backdropDismiss]="false" (didDismiss)="closeFishingVisitEditor()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>{{i18n.texts.pages.rastrox_destinations.fishing_visit_title}}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button fill="clear" color="light" (click)="closeFishingVisitEditor()">
+            <ion-icon name="close"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-input
+        type="datetime-local"
+        label="{{i18n.texts.pages.rastrox_destinations.visit_date}}"
+        labelPlacement="stacked"
+        [(ngModel)]="visitDate"
+      ></ion-input>
+      <ion-input
+        label="{{i18n.texts.pages.rastrox_destinations.fishing_species}}"
+        labelPlacement="stacked"
+        [(ngModel)]="visitSpecies"
+        maxlength="300"
+      ></ion-input>
+      <ion-input
+        label="{{i18n.texts.pages.rastrox_destinations.fishing_bait}}"
+        labelPlacement="stacked"
+        [(ngModel)]="visitBait"
+        maxlength="300"
+      ></ion-input>
+      <ion-input
+        label="{{i18n.texts.pages.rastrox_destinations.fishing_water_level}}"
+        labelPlacement="stacked"
+        [(ngModel)]="visitWaterLevel"
+        maxlength="300"
+      ></ion-input>
+      <div class="coordinates-grid">
+        <ion-input
+          type="number"
+          min="0"
+          max="5000"
+          label="{{i18n.texts.pages.rastrox_destinations.fishing_catch_count}}"
+          labelPlacement="stacked"
+          [(ngModel)]="visitCatchCount"
+        ></ion-input>
+        <ion-input
+          type="number"
+          min="0"
+          max="2000"
+          label="{{i18n.texts.pages.rastrox_destinations.fishing_largest_catch}}"
+          labelPlacement="stacked"
+          [(ngModel)]="visitLargestCatchCm"
+        ></ion-input>
+      </div>
+      <ion-textarea
+        label="{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}"
+        labelPlacement="stacked"
+        [(ngModel)]="visitConditions"
+        autoGrow="true"
+        rows="2"
+        maxlength="2000"
+      ></ion-textarea>
+      <ion-textarea
+        label="{{i18n.texts.pages.rastrox_destinations.fishing_visit_notes}}"
+        labelPlacement="stacked"
+        [(ngModel)]="visitNotes"
+        autoGrow="true"
+        rows="2"
+        maxlength="4000"
+      ></ion-textarea>
+    </ion-content>
+    <ion-footer>
+      <ion-toolbar color="footer">
+        <ion-buttons slot="end">
+          <ion-button color="medium" [disabled]="visitSaving" (click)="closeFishingVisitEditor()">{{i18n.texts.pages.rastrox_destinations.cancel}}</ion-button>
+          <ion-button color="success" [disabled]="visitSaving" (click)="saveFishingVisit()">
+            <ion-icon name="save" slot="start"></ion-icon>
+            {{i18n.texts.pages.rastrox_destinations.save_visit}}
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
