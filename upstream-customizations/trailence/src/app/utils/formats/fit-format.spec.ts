@@ -88,6 +88,28 @@ describe('FitFormat', () => {
     expect(segments[1].getElementsByTagNameNS(gpxNs, 'trkpt').length).toBe(2);
   });
 
+  it('imports concatenated FIT files in order without merging their tracks', async () => {
+    const first = new Uint8Array(await createFitFile(-27.1, -55.1));
+    const second = new Uint8Array(await createFitFile(-27.2, -55.2));
+    const concatenated = new Uint8Array(first.length + second.length);
+    concatenated.set(first, 0);
+    concatenated.set(second, first.length);
+    const file = concatenated.buffer;
+
+    const converted = await FitFormat.convertToGpx(file);
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(converted), 'application/xml');
+    const tracks = doc.getElementsByTagNameNS(gpxNs, 'trk');
+    const points = doc.getElementsByTagNameNS(gpxNs, 'trkpt');
+    const extNs = 'https://trailence.org/schemas/gpx_extension/1';
+    const summary = JSON.parse(doc.getElementsByTagNameNS(extNs, 'fit_summary')[0].textContent ?? '{}');
+
+    expect(tracks.length).toBe(2);
+    expect(points.length).toBe(4);
+    expect(summary.files.length).toBe(2);
+    expect(Number(points[0].getAttribute('lat'))).toBeCloseTo(-27.1, 5);
+    expect(Number(points[2].getAttribute('lat'))).toBeCloseTo(-27.2, 5);
+  });
+
   it('rejects non-FIT content before decoding', async () => {
     const bytes = new TextEncoder().encode('<gpx/>');
     const file = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
