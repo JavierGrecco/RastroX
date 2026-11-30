@@ -17,7 +17,7 @@ RastroX utiliza `fit-file-parser@6.2.10`, una biblioteca JavaScript/TypeScript c
 - Los registros con coordenadas GPS válidas se convierten en puntos del recorrido.
 - Se trasladan altitud y timestamps cuando están disponibles.
 - Los puntos de curso FIT se conservan como waypoints.
-- Los registros GPS se importan en un solo segmento; las divisiones de vueltas FIT todavía no se conservan como segmentos independientes.
+- Cuando el parser puede asociar todos los registros a sus vueltas FIT, cada vuelta con puntos GPS se conserva como un segmento GPX independiente. Si no se puede mapear cada registro a una vuelta, se usa un único segmento continuo para no perder puntos.
 - Se aceptan archivos FIT de tipo actividad o curso; otros tipos se rechazan.
 - No se crean posiciones, elevaciones ni horarios a partir de promedios o datos de resumen.
 
