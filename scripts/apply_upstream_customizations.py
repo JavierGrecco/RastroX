@@ -475,21 +475,9 @@ def main() -> None:
         this._auth$.next(null);
       }""",
         """      if (this._auth$.value === undefined) {
-        if (this.platform.is('capacitor')) {
-          logger.info('No saved session; starting RastroX local trial mode.');
-          this.loginAnonymous().subscribe();
-        } else {
-          logger.info('Not authenticated');
-          this._auth$.next(null);
-        }
+        logger.info('No saved session; starting RastroX local-only mode.');
+        this.loginAnonymous().subscribe();
       }""",
-    )
-
-    # Local-only anonymous identity is available on both web and native builds.
-    replace_once(
-        "src/app/services/auth/auth.service.ts",
-        "\"\"\"      if (this._auth$.value === undefined) {\n        if (this.platform.is('capacitor')) {\n          logger.info('No saved session; starting RastroX local trial mode.');\n          this.loginAnonymous().subscribe();\n        } else {\n          logger.info('Not authenticated');\n          this._auth$.next(null);\n        }\n      }\"\"\"",
-        "\"\"\"      if (this._auth$.value === undefined) {\n        logger.info('No saved session; starting RastroX local-only mode.');\n        this.loginAnonymous().subscribe();\n      }\"\"\"",
     )
 
     apply_fit_parser_browser_adaptation()
