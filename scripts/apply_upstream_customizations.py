@@ -1225,6 +1225,53 @@ if (globalThis.navigator.serviceWorker) {
             '    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />',
         )
 
+    # Import offline map packs from user-provided local ZIP files into the existing tile cache.
+    insert_before_once(
+        "src/app/services/map/offline-map.service.ts",
+        "  public save(layer: MapLayer, crs: L.CRS, tileLayer: L.TileLayer, toDownload: Map<number, L.Point[]>): void {",
+        "public async importTileBatch",
+        """  public async importTileBatch(
+    layerName: string,
+    tiles: {z: number, x: number, y: number, blob: Blob}[],
+  ): Promise<number> {
+    if (tiles.length === 0) return 0;
+    const table = this.tilesTables.get(layerName);
+    if (!table) throw new Error('Unknown offline map layer: ' + layerName);
+
+    const keys = tiles.map(tile => '' + tile.z + '_' + tile.y + '_' + tile.x);
+    const existing = await firstValueFrom(table.metadata.getByKeys$(keys));
+    const existingKeys = new Set(existing.map(metadata => metadata.key));
+    const fresh = tiles.filter(tile => !existingKeys.has('' + tile.z + '_' + tile.y + '_' + tile.x));
+    if (fresh.length === 0) return 0;
+
+    const date = Date.now();
+    const metadata: TileMetadata[] = fresh.map(tile => ({
+      key: '' + tile.z + '_' + tile.y + '_' + tile.x,
+      size: tile.blob.size,
+      date,
+    }));
+    const blobs: BlobDto[] = fresh.map(tile => ({
+      key: '' + tile.z + '_' + tile.y + '_' + tile.x,
+      blob: tile.blob,
+    }));
+    await firstValueFrom(table.setMany$(metadata, blobs));
+    return fresh.length;
+  }
+
+""",
+    )
+
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "import { DownloadMapTool } from './tools/download-map-tool';\n",
+        "import { RastroxImportMapPackTool } from './tools/rastrox-import-map-pack-tool';\n",
+    )
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "new DownloadMapTool(this.downloadMapTrail).toMenuItem(() => this.getToolContext())",
+        "new RastroxImportMapPackTool().toMenuItem(() => this.getToolContext())",
+    )
+
     install_translations()
     install_import_descriptions()
 
