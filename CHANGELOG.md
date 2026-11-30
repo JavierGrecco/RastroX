@@ -3,7 +3,10 @@
 ## Importación FIT
 
 - Se agrega importación local de actividades y cursos FIT desde archivos `.fit` y entradas FIT dentro de ZIP.
-- Se valida cabecera, estructura y CRC mediante `fit-file-parser@6.2.10` (MIT), conservando coordenadas, altitud y timestamps disponibles.
+- Se integra el repositorio completo `jimmykane/fit-parser` como submódulo MIT fijado a `5c3f60d87b24ef2978daa888c8632b9f6ff5f9b8`; RastroX importa su fuente local sin paquete npm de FIT.
+- Se preservan CRC, coordenadas, altitud, timestamps, métricas deportivas por punto, resúmenes de sesiones/vueltas, zonas y campos de desarrollador.
+- Se aprovechan perfil, decoder, encoder, lector raw estricto, ejemplos, pruebas y documentación del proyecto completo.
+- Se conservan vueltas como segmentos, waypoints de curso y FIT concatenados; se amplía el modelo local y round-trip GPX para métricas FIT.
 - Los puntos de curso se trasladan como waypoints y los datos se convierten a GPX para reutilizar el importador existente.
 - Cuando los registros pueden asociarse sin pérdida a las vueltas FIT, estas se conservan como segmentos independientes.
 - Se agregan pruebas automatizadas y documentación de las métricas todavía no representadas por GPX.
