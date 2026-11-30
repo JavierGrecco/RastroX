@@ -997,7 +997,7 @@ def main() -> None:
     insert_before_once(
         "src/main.ts",
         "const logger = getLogger('main');",
-        "const logger = getLogger('main');",
+        "const RASTROX_LOCAL_ONLY_MESSAGE =",
         """const RASTROX_LOCAL_ONLY_MESSAGE = 'RastroX local-only mode blocked a network request.';
 function isAllowedLocalRequest(rawUrl: string): boolean {
   try {
@@ -1069,7 +1069,7 @@ if (globalThis.navigator.serviceWorker) {
     insert_before_once(
         "src/index.html",
         "  <meta charset=\"utf-8\"/>",
-        "  <meta charset=\"utf-8\"/>",
+        "http-equiv=\"Content-Security-Policy\"",
         """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
 """,
     )
