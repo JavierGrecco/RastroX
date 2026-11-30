@@ -59,6 +59,10 @@ Los mapas solo se muestran desde mosaicos ya presentes en la caché local. La de
 
 No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio. La ejecución normal de RastroX no depende de un servidor ni consulta proveedores externos. La preparación inicial del entorno de desarrollo y la instalación de las herramientas de compilación son tareas de construcción, no llamadas realizadas por la aplicación al procesar datos.
 
+## Paquetes de mapas offline
+
+RastroX importa ZIPs XYZ/TMS locales con manifiesto y los guarda en el blob store de `OfflineMapService`; no se introduce un motor de mapas paralelo ni un endpoint. El generador `scripts/create-rastrox-map-pack.py` crea el formato desde un directorio local de teselas. La importación valida capa, MIME, zoom, coordenadas, duplicados y tamaños, y omite las teselas que ya están almacenadas.
+
 ## Componentes que no reimplementaremos
 
 - Grabación GPS.
