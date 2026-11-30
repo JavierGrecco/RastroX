@@ -63,6 +63,12 @@ No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio. La ej
 
 RastroX importa ZIPs XYZ/TMS locales con manifiesto y los guarda en el blob store de `OfflineMapService`; no se introduce un motor de mapas paralelo ni un endpoint. El generador `scripts/create-rastrox-map-pack.py` crea el formato desde un directorio local de teselas. La importación valida capa, MIME, zoom, coordenadas, duplicados y tamaños, y omite las teselas que ya están almacenadas.
 
+## Dificultad por actividad y destinos
+
+Trailence ya aporta distancia, ascenso/descenso, elevación por punto y estadísticas de caminos. RastroX añade una primera estimación local para senderismo, caminata, running, ciclismo de ruta/gravel y MTB. Es orientativa, muestra si faltan datos y no se presenta como evaluación de seguridad.
+
+Se agregan modalidades de pesca/kayak y motorizadas. Estas no reciben aún una nota automática: el vehículo exige datos de superficie, smoothness, tracktype y obstáculos; el agua exige caudal, rápidos, profundidad y restricciones. La libreta de destinos almacena tipos de lugares y notas privadas de pesca con GeoJSON portable.
+
 ## Componentes que no reimplementaremos
 
 - Grabación GPS.
