@@ -632,6 +632,113 @@ def install_activity_and_difficulty_translations() -> None:
         print(f"Traducciones de actividades y dificultad instaladas: {lang}")
 
 
+DESTINATION_CATEGORY_TRANSLATIONS = {
+    "en": {
+        "category": "Place type",
+        "category_general": "General place",
+        "category_waterfall": "Waterfall",
+        "category_fishing": "Fishing spot",
+        "category_boat_access": "Boat access",
+        "category_trailhead": "Trailhead",
+        "category_viewpoint": "Viewpoint",
+        "category_camp": "Camp / campsite",
+        "category_water_source": "Water source",
+        "fishing_details_title": "Fishing notes",
+        "fishing_species": "Species",
+        "fishing_bait": "Bait / lure",
+        "fishing_conditions": "Water, weather and bite notes",
+    },
+    "es": {
+        "category": "Tipo de lugar",
+        "category_general": "Lugar general",
+        "category_waterfall": "Salto o cascada",
+        "category_fishing": "Punto de pesca",
+        "category_boat_access": "Acceso para embarcación",
+        "category_trailhead": "Inicio de sendero",
+        "category_viewpoint": "Mirador",
+        "category_camp": "Campamento",
+        "category_water_source": "Agua / arroyo",
+        "fishing_details_title": "Datos del punto de pesca",
+        "fishing_species": "Especies",
+        "fishing_bait": "Carnada / señuelo",
+        "fishing_conditions": "Agua, clima y notas del pique",
+    },
+    "de": {
+        "category": "Ortstyp",
+        "category_general": "Allgemeiner Ort",
+        "category_waterfall": "Wasserfall",
+        "category_fishing": "Angelplatz",
+        "category_boat_access": "Bootszugang",
+        "category_trailhead": "Wanderstart",
+        "category_viewpoint": "Aussichtspunkt",
+        "category_camp": "Campingplatz",
+        "category_water_source": "Wasserquelle",
+        "fishing_details_title": "Angelnotizen",
+        "fishing_species": "Fischarten",
+        "fishing_bait": "Köder",
+        "fishing_conditions": "Wasser, Wetter und Fangnotizen",
+    },
+    "fr": {
+        "category": "Type de lieu",
+        "category_general": "Lieu général",
+        "category_waterfall": "Cascade",
+        "category_fishing": "Spot de pêche",
+        "category_boat_access": "Accès bateau",
+        "category_trailhead": "Départ de sentier",
+        "category_viewpoint": "Point de vue",
+        "category_camp": "Camping",
+        "category_water_source": "Point d’eau",
+        "fishing_details_title": "Notes de pêche",
+        "fishing_species": "Espèces",
+        "fishing_bait": "Appât / leurre",
+        "fishing_conditions": "Eau, météo et notes de pêche",
+    },
+    "it": {
+        "category": "Tipo di luogo",
+        "category_general": "Luogo generico",
+        "category_waterfall": "Cascata",
+        "category_fishing": "Punto di pesca",
+        "category_boat_access": "Accesso per barca",
+        "category_trailhead": "Inizio sentiero",
+        "category_viewpoint": "Belvedere",
+        "category_camp": "Campeggio",
+        "category_water_source": "Fonte d’acqua",
+        "fishing_details_title": "Note di pesca",
+        "fishing_species": "Specie",
+        "fishing_bait": "Esche / artificiali",
+        "fishing_conditions": "Acqua, meteo e note sulle catture",
+    },
+    "pt": {
+        "category": "Tipo de local",
+        "category_general": "Local geral",
+        "category_waterfall": "Cachoeira",
+        "category_fishing": "Ponto de pesca",
+        "category_boat_access": "Acesso para embarcação",
+        "category_trailhead": "Início de trilha",
+        "category_viewpoint": "Miradouro",
+        "category_camp": "Acampamento",
+        "category_water_source": "Fonte de água",
+        "fishing_details_title": "Notas de pesca",
+        "fishing_species": "Espécies",
+        "fishing_bait": "Isca / artificial",
+        "fishing_conditions": "Água, clima e notas das capturas",
+    },
+}
+
+
+def install_destination_category_translations() -> None:
+    for lang, additions in DESTINATION_CATEGORY_TRANSLATIONS.items():
+        path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        page = data.setdefault("pages", {}).setdefault("rastrox_destinations", {})
+        for key, value in additions.items():
+            if key in page and page[key] != value:
+                raise SystemExit(f"Conflicto de traducción de destino en {lang}: {key}")
+            page[key] = value
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Traducciones de categorías de destinos instaladas: {lang}")
+
+
 def install_translations() -> None:
     for lang, base_texts in TRANSLATIONS.items():
         page_texts = {**base_texts, **PORTABILITY_TRANSLATIONS[lang]}
@@ -1575,6 +1682,7 @@ if (globalThis.navigator.serviceWorker) {
 
     install_translations()
     install_activity_and_difficulty_translations()
+    install_destination_category_translations()
     install_import_descriptions()
 
 
