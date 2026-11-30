@@ -513,10 +513,7 @@ def main() -> None:
     replace_once(
         "src/app/services/functions/import.ts",
         "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
-    replace_once(
-        "src/app/services/functions/import.ts",
-        "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
-        "    const importFile = TcxFormat.isTcx(file) ? TcxFormat.convertToGpx(file) : KmlFormat.isKml(file) ? KmlFormat.convertToGpx(file) : file;\n    const imported = GpxFormat.importGpx(importFile, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
+        "    const importFile = TcxFormat.isTcx(file) ? TcxFormat.convertToGpx(file) : KmlFormat.isKml(file) ? KmlFormat.convertToGpx(file) : file;\\n    const imported = GpxFormat.importGpx(importFile, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
     )
 
     replace_once(
