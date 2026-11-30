@@ -280,13 +280,15 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
         )
 
     after_count = content.count(after)
+    # Check the complete transformed text first: the new text can contain the
+    # old substring (for example "speed" followed by the sportMetrics field).
+    if after_count == 1:
+        print(f"Ya personalizado: {relative_path}")
+        return
+
     if before_count == 1 and after_count == 0:
         path.write_text(content.replace(before, after, 1), encoding="utf-8")
         print(f"Personalizado: {relative_path}")
-        return
-
-    if before_count == 0 and after_count == 1:
-        print(f"Ya personalizado: {relative_path}")
         return
 
     raise SystemExit(
