@@ -55,6 +55,7 @@ Primera adaptación:
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
+- El APK Android no declara permiso `INTERNET`; la política de red se aplica también al nivel del sistema operativo.
 
 ## Destinos guardados
 
