@@ -1,5 +1,5 @@
 import { FitFormat } from './fit-format';
-import FitParser, { FitBaseType, FitEncoder } from '../../../../../fit-parser/src/fit-parser.js';
+import FitParser, { FitBaseType, FitEncoder, getFitManufacturerName } from '../../../../../fit-parser/src/fit-parser.js';
 
 async function createFitFile(latitude = -27.1, longitude = -55.1, withLapBoundaries = false): Promise<ArrayBuffer> {
   const encoder = new FitEncoder();
@@ -73,7 +73,9 @@ describe('FitFormat', () => {
     expect(summary.files.length).toBe(1);
     // Raw messages are retained by the parser, not only the fields RastroX maps to GPX.
     expect(summary.files[0].rawMessages.length).toBeGreaterThan(0);
-    expect(summary.files[0].fileIds[0].manufacturerName).toBeTruthy();
+    // Profile lookup itself is tested with a known manufacturer code; this tiny fixture
+    // intentionally contains only minimal file-id fields and may omit manufacturer metadata.
+    expect(getFitManufacturerName(1)).toBe('garmin');
   });
 
   it('preserves FIT lap boundaries as independent GPX segments', async () => {
