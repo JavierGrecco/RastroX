@@ -344,6 +344,30 @@ def apply_fit_parser_browser_adaptation() -> None:
     )
 
 
+def replace_between_once(path: str, start_marker: str, end_marker: str, replacement: str, applied_marker: str) -> None:
+    file_path = UPSTREAM / path
+    if not file_path.is_file():
+        raise SystemExit(f"Falta el archivo esperado: {file_path}")
+    content = file_path.read_text(encoding="utf-8")
+    start_count = content.count(start_marker)
+    end_count = content.count(end_marker)
+    if start_count == 1 and end_count == 1:
+        start = content.index(start_marker)
+        end = content.index(end_marker, start + len(start_marker))
+        if end < start:
+            raise SystemExit(f"Marcadores invertidos al personalizar {file_path}")
+        file_path.write_text(content[:start] + replacement + content[end:], encoding="utf-8")
+        print(f"Bloque local-only actualizado: {path}")
+        return
+    if start_count == 0 and applied_marker in content:
+        print(f"Bloque local-only ya aplicado: {path}")
+        return
+    raise SystemExit(
+        f"Conflicto al modificar bloque en {file_path}: "
+        f"inicio={start_count}, fin={end_count}, marcador aplicado={applied_marker in content}."
+    )
+
+
 def insert_before_once(relative_path: str, anchor: str, marker: str, insertion: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
@@ -671,6 +695,382 @@ def main() -> None:
           <ion-icon slot="start" name="location"></ion-icon>
           <ion-label>{{i18n.texts.pages.rastrox_destinations.title}}</ion-label>
         </ion-item>
+""",
+    )
+
+    # RastroX is local-only: no connectivity probes, API calls or remote tile downloads.
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        "import { INetworkService, PingResponse, sameOsmDataVersions } from './network.interface';",
+        "import { INetworkService, PingResponse } from './network.interface';",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        "import { HttpClientService } from '../http/http-client.service';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        "import { HttpMethod, TrailenceHttpRequest } from '../http/http-request';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        "import { environment } from '@env/environment';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        "import { HttpService } from '../http/http.service';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        "  private destroyed = false;\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        """  constructor(private readonly http: HttpClientService, httpService: HttpService) {
+    this._server$ = new BehaviorSubject<PingResponse | null>(null);
+    this._internet$ = new BehaviorSubject<boolean>(false);
+    this.updateStatus(true);
+    globalThis.addEventListener('online', () => this.updateStatus(false));
+    globalThis.addEventListener('offline', () => this.updateStatus(false));
+    if ((globalThis as any).navigator.connection) {
+      (globalThis as any).navigator.connection.addEventListener('change', () => this.updateStatus(false));
+    }
+    this._server$.subscribe(connected => logger.info('Server reachable', connected));
+    this._internet$.subscribe(connected => logger.info('Network connection', connected));
+    httpService.addResponseInterceptor(response => {
+      if (response.status === 0 && response.request.url.startsWith(environment.apiBaseUrl)) {
+        if (this._server$.value) {
+          this._server$.next(null);
+          this.checkServerConnection(++this.count, 1);
+        }
+      }
+      return response;
+    });
+  }""",
+        """  constructor() {
+    this._server$ = new BehaviorSubject<PingResponse | null>(null);
+    this._internet$ = new BehaviorSubject<boolean>(false);
+    logger.info('RastroX local-only mode: network probes and server APIs are disabled.');
+    this._server$.next(null);
+    this._internet$.next(false);
+  }""",
+    )
+    replace_once(
+        "src/app/services/network/network.service.ts",
+        """  ngOnDestroy(): void {
+    this.destroyed = true;
+  }""",
+        """  ngOnDestroy(): void {
+    // No polling, timers or online listeners are registered in local-only mode.
+  }""",
+    )
+    replace_between_once(
+        "src/app/services/network/network.service.ts",
+        "  private count = 0;",
+        "\n\n}",
+        "  // Network status intentionally remains false; RastroX does not contact remote servers.\n",
+        "Network status intentionally remains false",
+    )
+
+    # Local file import only. Do not offer URL import or post-import source/elevation lookups.
+    replace_once(
+        "src/app/services/functions/import.ts",
+        """export async function openImportTrailsDialog(injector: Injector, collection: TrailCollection) {
+  if (!injector.get(FetchSourceService).canImportFromUrl) {
+    openImportTrailsFileDialog(injector, collection);
+    return;
+  }
+  const module = await import('../../components/import-popup/import-popup.component');
+  const modal = await injector.get(ModalController).create({
+    component: module.ImportPopupComponent,
+    componentProps: {
+      collection,
+    },
+    backdropDismiss: true,
+  });
+  await modal.present();
+}""",
+        """export async function openImportTrailsDialog(injector: Injector, collection: TrailCollection) {
+  openImportTrailsFileDialog(injector, collection);
+}""",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        """export function finishImport(injector: Injector, imported: {trailUuid: string, tags: string[][], source?: string}[], collection: TrailCollection): Promise<any> {
+  if (imported.length === 0) return Promise.resolve(true);
+  return importTags(injector, imported, collection)
+  .then(() => importFromSources(injector, imported))
+  .then(() => proposeElevationDownload(injector, imported, collection));
+}""",
+        """export function finishImport(injector: Injector, imported: {trailUuid: string, tags: string[][], source?: string}[], collection: TrailCollection): Promise<any> {
+  if (imported.length === 0) return Promise.resolve(true);
+  return importTags(injector, imported, collection);
+}""",
+    )
+
+    # Never fetch remote map tiles. Display cached tiles only, with parent-tile fallback.
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "import { first } from 'rxjs';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "import { BinaryContent } from '@trailence/utils/binary-content';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "import { filterDefined } from '@trailence/utils/rxjs/filter-defined';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "import { getLogger } from '@trailence/utils/console';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "const logger = getLogger('map-tiles-layer-offline');\n\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "export function handleMapOffline(name: string, displayName: string, tiles: L.TileLayer, getTileUrl: (layer: L.TileLayer, coords: L.Coords, crs?: L.CRS) => string, network: NetworkService, offlineMap: OfflineMapService, i18n: I18nService): L.TileLayer {\n",
+        "export function handleMapOffline(name: string, displayName: string, tiles: L.TileLayer, getTileUrl: (layer: L.TileLayer, coords: L.Coords, crs?: L.CRS) => string, network: NetworkService, offlineMap: OfflineMapService, i18n: I18nService): L.TileLayer {\n  void displayName;\n  void getTileUrl;\n  void network;\n  void i18n;\n",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "const loadOffline = (img: any, trial: number, originalSrc: string) => {",
+        "const loadOffline = (img: any) => {",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        """          } else {
+            network.internet$.pipe(
+              filterDefined(),
+              first()
+            ).subscribe(() => {
+              if (!img.parentElement) return;
+              img._loaded = true;
+              img.onerror = undefined;
+              img.onload = undefined;
+              img.src = '';
+              cancelFallback(img);
+              img.classList.add('map-tile-loading');
+              img.classList.remove('map-tile-error');
+              setTimeout(() => {
+                img.onerror = function() {
+                  if (!network.internet)
+                    loadOffline(img, 1, originalSrc);
+                  else if (trial < 3)
+                    loadOffline(img, trial + 1, originalSrc);
+                  else {
+                    img.classList.add('map-tile-error');
+                    img.classList.remove('map-tile-loading');
+                    done(new Error('Cannot load tile'), img);
+                  }
+                };
+                img.onload = function() {
+                  img.classList.remove('map-tile-loading');
+                  done(undefined, img);
+                };
+                img.src = originalSrc;
+              }, 0);
+            });
+            if (!img._loaded)
+              fallbackTile(img, coords, tiles, done);
+          }""",
+        """          } else {
+            // Try a lower zoom tile from the local cache only. No URL fallback is allowed.
+            fallbackTile(img, coords, tiles, done);
+          }""",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        """    const url = getTileUrl(tiles, coords, this._map ? this._map.options.crs : undefined);
+    fetch(url)
+    .then(r => {
+      if (r.ok) {
+        return r.blob()
+        .then(async blob => {
+          const b64 = await new BinaryContent(blob).toBase64();
+          return 'data:' + blob.type + ';base64,' + b64;
+        })
+        .then(u => {
+          img.src = u;
+          img.classList.remove('map-tile-loading');
+          done(undefined, img);
+        });
+      }
+      if (r.status === 404) {
+        logger.warn('Tile not found', url);
+        const svg = '<svg width="800px" height="800px" viewBox="0 0 1920 1920" xmlns="http://www.w3.org/2000/svg">'
+          + '<text x="960" y="650" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="100px">'
+          + i18n.texts.mapNotAvailable
+          + '</text>'
+          + '<text x="960" y="800" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="100px">'
+          + displayName
+          + '</text>'
+          + '</svg>';
+        img.src = 'data:image/svg+xml;base64,' + btoa(svg);
+        img.classList.remove('map-tile-loading');
+        img.classList.add('map-tile-not-available');
+        done(undefined, img);
+        return;
+      }
+      if (!(img as any)._offlineLoaded) {
+        loadOffline(img, 1, url);
+      }
+      return undefined;
+    })
+    .catch(_ => {
+      logger.error('Cannot fetch tile', url);
+      img.onload = () => {
+        img.classList.remove('map-tile-loading');
+        done(undefined, img);
+      };
+      img.onerror = e => {
+        if (!(img as any)._offlineLoaded) {
+          loadOffline(img, 1, url);
+        }
+      };
+      img.crossOrigin = 'anonymous';
+      img.src = url;
+    });
+    return img;""",
+        """    loadOffline(img);
+    return img;""",
+    )
+    replace_once(
+        "src/app/services/map/map-tiles-layer-offline.ts",
+        "function cancelFallback(img: any) {\n  if (img.fallback) {\n    img.classList.remove('map-tile-fallback', 'map-tile-fallback-' + img._scale);\n    img.style.width = '';\n    img.style.height = '';\n    img.style.marginTop = '';\n    img.style.marginLeft = '';\n    img.style.clip = '';\n    img.fallback = false;\n    img.classList.remove('map-tile-fallback');\n  }\n}\n",
+        "",
+    )
+
+    # Disable downloading new offline-map tiles; only already-cached local tiles remain available.
+    replace_once(
+        "src/app/services/map/map-layers.service.ts",
+        "import { from, Observable } from 'rxjs';",
+        "import { Observable } from 'rxjs';",
+    )
+    replace_once(
+        "src/app/services/map/map-layers.service.ts",
+        "import { HttpService } from '../http/http.service';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-layers.service.ts",
+        "import { HttpClient } from '@angular/common/http';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/map/map-layers.service.ts",
+        """public getBlob(layer: MapLayer, url: string): Observable<Blob> {
+    switch (layer.downloadType) {
+      case 'native':
+        return this.injector.get(HttpService).getBlob(url);
+      case 'angular':
+        return this.injector.get(HttpClient).get(url, {responseType: 'blob'});
+      case 'fetch':
+        return from(fetch(url).then(r => r.blob()));
+    }
+  }""",
+        """public getBlob(_layer: MapLayer, _url: string): Observable<Blob> {
+    return new Observable(subscriber => {
+      subscriber.error(new Error('RastroX local-only mode: downloading new map tiles is disabled.'));
+    });
+  }""",
+    )
+
+    # Block every external fetch and remote API in the browser, even if an upstream feature is re-enabled later.
+    replace_once(
+        "src/main.ts",
+        "import { provideHttpClient, withXhr } from '@angular/common/http';",
+        "import { HttpInterceptorFn, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';\nimport { Observable } from 'rxjs';",
+    )
+    insert_before_once(
+        "src/main.ts",
+        "const logger = getLogger('main');",
+        "const logger = getLogger('main');",
+        """const RASTROX_LOCAL_ONLY_MESSAGE = 'RastroX local-only mode blocked a network request.';
+function isAllowedLocalRequest(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl, globalThis.location.href);
+    const apiPath = url.pathname === '/api' || url.pathname.startsWith('/api/');
+    return url.origin === globalThis.location.origin && !apiPath;
+  } catch {
+    return false;
+  }
+}
+
+const originalFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!isAllowedLocalRequest(rawUrl)) {
+    return Promise.reject(new TypeError(RASTROX_LOCAL_ONLY_MESSAGE));
+  }
+  return originalFetch(input, init);
+};
+
+const rastroxLocalOnlyInterceptor: HttpInterceptorFn = (request, next) => {
+  if (!isAllowedLocalRequest(request.url)) {
+    return new Observable(subscriber => subscriber.error(new Error(RASTROX_LOCAL_ONLY_MESSAGE)));
+  }
+  return next(request);
+};
+
+if (globalThis.navigator.serviceWorker) {
+  void globalThis.navigator.serviceWorker.getRegistrations()
+    .then(registrations => Promise.all(registrations.map(registration => registration.unregister())));
+}
+
+""",
+    )
+    replace_once(
+        "src/main.ts",
+        "provideHttpClient(withXhr()),",
+        "provideHttpClient(withXhr(), withInterceptors([rastroxLocalOnlyInterceptor])),",
+    )
+    replace_once(
+        "src/main.ts",
+        "enabled: environment.serviceWorker,",
+        "enabled: false,",
+    )
+
+    # Native Capacitor HTTP bypasses browser interceptors, so block HTTP(S) requests before CapacitorHttp.request.
+    replace_once(
+        "capacitor/services/http/http-client.service.ts",
+        """    return new Observable(subscriber => {
+      const headers = {...request.headers};""",
+        """    return new Observable(subscriber => {
+      let requestUrl: URL;
+      try {
+        requestUrl = new URL(request.url, window.location.href);
+      } catch (error) {
+        subscriber.next(this.toErrorResponse(request, error));
+        subscriber.complete();
+        return;
+      }
+      if (requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:') {
+        subscriber.next(this.toErrorResponse(request, new Error('RastroX local-only mode blocks network requests.')));
+        subscriber.complete();
+        return;
+      }
+      const headers = {...request.headers};""",
+    )
+
+    # Add a strict Content Security Policy as a second line of defense for images, sockets, frames and styles.
+    insert_before_once(
+        "src/index.html",
+        "  <meta charset=\"utf-8\"/>",
+        "  <meta charset=\"utf-8\"/>",
+        """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
 """,
     )
 
