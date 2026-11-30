@@ -126,6 +126,17 @@ case "$COMMAND" in
     init_upstream
     apply_patches
     install_dependencies
+
+    # Run the complete vendored FIT parser project's own profile/type/unit checks.
+    cd "$FIT_PARSER_DIR"
+    if [[ ! -d node_modules ]]; then
+      npm ci --no-audit --ignore-scripts
+    fi
+    npm run codegen:check
+    npm run type-check
+    npm test -- --run
+
+    # Run Trailence/RastroX web application tests, including FIT import integration.
     cd "$UPSTREAM_DIR"
     npm run test-ci -- --browsers=ChromeHeadless
     ;;
