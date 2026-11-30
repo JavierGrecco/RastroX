@@ -71,6 +71,9 @@ describe('FitFormat', () => {
     const summary = JSON.parse(doc.getElementsByTagNameNS(extNs, 'fit_summary')[0].textContent ?? '{}');
     expect(summary.format).toBe('FIT');
     expect(summary.files.length).toBe(1);
+    // Raw messages are retained by the parser, not only the fields RastroX maps to GPX.
+    expect(summary.files[0].rawMessages.length).toBeGreaterThan(0);
+    expect(summary.files[0].fileIds[0].manufacturerName).toBeTruthy();
   });
 
   it('preserves FIT lap boundaries as independent GPX segments', async () => {
