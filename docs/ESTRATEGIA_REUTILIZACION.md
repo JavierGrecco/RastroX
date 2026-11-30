@@ -51,13 +51,13 @@ Esto mantiene la versión base fija y nuestras modificaciones dentro del reposit
 
 ## Offline y ausencia de servidor propio
 
-Trailence dispone de un modo de prueba anónimo que crea una sesión local y no solicita una cuenta al usuario. El almacenamiento de sus bibliotecas se basa en IndexedDB/local files. El servicio de sincronización de tracks no sincroniza cuentas anónimas con el backend.
+Trailence dispone de un modo anónimo local. RastroX lo inicia automáticamente en web y Android cuando no existe una sesión local guardada. La biblioteca se guarda en IndexedDB/archivos locales y no requiere una cuenta para grabar, importar o consultar recorridos.
 
-RastroX ajusta Android para iniciar automáticamente ese modo local cuando no hay una sesión guardada. Una cuenta registrada no es necesaria para grabar y consultar recorridos locales.
+RastroX desactiva el ping de conectividad, el acceso al backend, la sincronización periódica y manual, la importación por URL y el enriquecimiento posterior de metadatos/elevaciones. El cliente HTTP web y nativo rechaza solicitudes de red, `fetch` solo permite recursos locales, y una política CSP limita conexiones, imágenes, fuentes y otros recursos al origen local.
 
-Los mapas offline se descargan previamente por regiones y se guardan en caché local. La descarga inicial requiere conexión y utiliza los proveedores y condiciones de mapa configurados por el upstream. La visualización de zonas previamente descargadas debe funcionar sin red y será parte obligatoria de nuestras pruebas de modo avión.
+Los mapas solo se muestran desde mosaicos ya presentes en la caché local. La descarga de regiones o mosaicos nuevos está deshabilitada en la aplicación. El almacenamiento de tracks, fotografías, colecciones y destinos, junto con la lectura y conversión GPX/TCX/KML/KMZ/FIT, se realiza localmente.
 
-No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio a la primera versión. La lectura de GPX/TCX/KML/KMZ/FIT, la conversión entre formatos y el almacenamiento de datos se ejecutan localmente. Los mapas offline deben descargarse previamente; la cartografía nueva, geocodificación y recursos externos siguen dependiendo de sus proveedores y no forman parte del flujo local de importación.
+No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio. La ejecución normal de RastroX no depende de un servidor ni consulta proveedores externos. La preparación inicial del entorno de desarrollo y la instalación de las herramientas de compilación son tareas de construcción, no llamadas realizadas por la aplicación al procesar datos.
 
 ## Componentes que no reimplementaremos
 
