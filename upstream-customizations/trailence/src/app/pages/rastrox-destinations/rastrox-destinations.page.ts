@@ -27,7 +27,8 @@ class SavedDestinationMapElement implements MapElement {
 
   constructor(destination: SavedDestination) {
     const position: L.LatLngTuple = [destination.latitude, destination.longitude];
-    this.marker = L.marker(position, {title: destination.name}).bindTooltip(destination.name);
+    const markerTitle = destination.category === 'fishing' ? '🎣 ' + destination.name : destination.name;
+    this.marker = L.marker(position, {title: markerTitle}).bindTooltip(markerTitle);
     this.bounds = L.latLngBounds(position, position);
   }
 
@@ -237,6 +238,11 @@ export class RastroxDestinationsPage {
         this.formError = text.import_done.replace('{{1}}', String(count));
       },
     ));
+  }
+
+  destinationCategoryLabel(category: SavedDestinationCategory | undefined): string {
+    const key = 'category_' + (category ?? 'general');
+    return this.i18n.texts.pages.rastrox_destinations[key] ?? this.i18n.texts.pages.rastrox_destinations.category_general;
   }
 
   goToDestination(destination: SavedDestination): void {
