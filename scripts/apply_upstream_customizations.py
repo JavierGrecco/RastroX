@@ -1118,6 +1118,60 @@ if (globalThis.navigator.serviceWorker) {
         "",
     )
 
+    # Local persistence remains enabled, but no store is ever polled or synchronized with a server.
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        "const AUTO_UPDATE_FROM_SERVER_EVERY = 30 * 60 * 1000;\\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        """    // launch update from server every AUTO_UPDATE_FROM_SERVER_EVERY
+    injector.get(NgZone).runOutsideAngular(() => {
+      setInterval(() => {
+        logger.info('trigger updates from server interval');
+        for (const store of this._stores.value) {
+          store.syncFromServer();
+        }
+      }, AUTO_UPDATE_FROM_SERVER_EVERY);
+    });
+
+""",
+        "",
+    )
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        """  public syncNow(): void {
+    this.storeInterface.syncNowRequestedAt = Date.now();
+    this.storeInterface.syncPaused = 0;
+    for (const s of this._stores.value) {
+      s.resetErrors();
+      s.lastSync = 0;
+      if (s.syncTimeout) clearTimeout(s.syncTimeout);
+      s.syncTimeout = undefined;
+      s.syncTimeoutDate = 0;
+      s.syncFromServer();
+    }
+  }""",
+        """  public syncNow(): void {
+    logger.info('RastroX local-only mode: remote store synchronization is disabled.');
+  }""",
+    )
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        """  public triggerStoreSync(name: string): void {
+    const store = this._stores.value.find(s => s.name === name);
+    if (store) {
+      store.lastSync = 0;
+      store.syncAgain = true;
+      store.fireSyncStatus();
+    }
+  }""",
+        """  public triggerStoreSync(name: string): void {
+    logger.info('RastroX local-only mode: ignored remote sync trigger', name);
+  }""",
+    )
+
     install_translations()
     install_import_descriptions()
 
