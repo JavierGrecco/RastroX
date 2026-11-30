@@ -375,15 +375,22 @@ def replace_between_once(path: str, start_marker: str, end_marker: str, replacem
         raise SystemExit(f"Falta el archivo esperado: {file_path}")
     content = file_path.read_text(encoding="utf-8")
     start_count = content.count(start_marker)
-    end_count = content.count(end_marker)
-    if start_count == 1 and end_count == 1:
-        start = content.index(start_marker)
-        end = content.index(end_marker, start + len(start_marker))
-        if end < start:
-            raise SystemExit(f"Marcadores invertidos al personalizar {file_path}")
-        file_path.write_text(content[:start] + replacement + content[end:], encoding="utf-8")
-        print(f"Bloque local-only actualizado: {path}")
-        return
+    if end_marker == "__EOF__":
+        if start_count == 1:
+            start = content.index(start_marker)
+            file_path.write_text(content[:start] + replacement, encoding="utf-8")
+            print(f"Bloque local-only actualizado hasta EOF: {path}")
+            return
+    else:
+        end_count = content.count(end_marker)
+        if start_count == 1 and end_count == 1:
+            start = content.index(start_marker)
+            end = content.index(end_marker, start + len(start_marker))
+            if end < start:
+                raise SystemExit(f"Marcadores invertidos al personalizar {file_path}")
+            file_path.write_text(content[:start] + replacement + content[end:], encoding="utf-8")
+            print(f"Bloque local-only actualizado: {path}")
+            return
     if start_count == 0 and applied_marker in content:
         print(f"Bloque local-only ya aplicado: {path}")
         return
@@ -1098,8 +1105,8 @@ if (globalThis.navigator.serviceWorker) {
     replace_between_once(
         "src/app/services/functions/import.ts",
         "function importFromSources(",
-        "function importGpxTrail(",
-        "// Remote source metadata and server elevation enrichment are intentionally disabled in RastroX.\n\n",
+        "__EOF__",
+        "// Remote source metadata and server elevation enrichment are intentionally disabled in RastroX.\n",
         "Remote source metadata and server elevation enrichment are intentionally disabled",
     )
     replace_once(
