@@ -66,7 +66,11 @@
               <ion-icon name="location" slot="start" color="primary"></ion-icon>
               <ion-label>
                 <h2>{{destination.name}}</h2>
+                <p class="destination-category">{{destinationCategoryLabel(destination.category)}}</p>
                 <p>{{destination.latitude}}, {{destination.longitude}}</p>
+                @if (destination.fishingDetails?.species) {
+                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
+                }
                 @if (destination.description) {
                   <p>{{destination.description}}</p>
                 }
@@ -116,6 +120,39 @@
         autoGrow="true"
         rows="2"
       ></ion-textarea>
+      <ion-select
+        label="{{i18n.texts.pages.rastrox_destinations.category}}"
+        labelPlacement="stacked"
+        interface="popover"
+        [(ngModel)]="category"
+      >
+        @for (categoryOption of destinationCategories; track categoryOption) {
+          <ion-select-option [value]="categoryOption">{{destinationCategoryLabel(categoryOption)}}</ion-select-option>
+        }
+      </ion-select>
+      @if (category === 'fishing') {
+        <div class="fishing-details-heading">{{i18n.texts.pages.rastrox_destinations.fishing_details_title}}</div>
+        <ion-input
+          label="{{i18n.texts.pages.rastrox_destinations.fishing_species}}"
+          labelPlacement="stacked"
+          [(ngModel)]="fishingSpecies"
+          maxlength="300"
+        ></ion-input>
+        <ion-input
+          label="{{i18n.texts.pages.rastrox_destinations.fishing_bait}}"
+          labelPlacement="stacked"
+          [(ngModel)]="fishingBait"
+          maxlength="300"
+        ></ion-input>
+        <ion-textarea
+          label="{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}"
+          labelPlacement="stacked"
+          [(ngModel)]="fishingConditions"
+          autoGrow="true"
+          rows="2"
+          maxlength="2000"
+        ></ion-textarea>
+      }
       <div class="coordinates-grid">
         <ion-input
           type="number"
