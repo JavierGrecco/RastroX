@@ -23,7 +23,7 @@ export class RastroxImportMapPackTool extends MapTool {
         (_state, results, errors) => {
           const toastController = injector.get(ToastController);
           let message: string;
-          let color: string;
+          let color: 'danger' | 'success';
           if (errors.length > 0) {
             const detail = errors[0] instanceof Error ? errors[0].message : String(errors[0]);
             message = 'No se pudo importar el mapa: ' + detail;
