@@ -1206,6 +1206,25 @@ if (globalThis.navigator.serviceWorker) {
   }""",
     )
 
+    # Enforce the offline contract at Android manifest-merger level.
+    # A remove directive also strips the permission if a native plugin declares it.
+    for manifest_path in [
+        "android/app/src/main/AndroidManifest.xml",
+        "android/environments/fdroid/app/src/main/AndroidManifest.xml",
+        "android/environments/playstore/app/src/main/AndroidManifest.xml",
+        "android/environments/appgallery/app/src/main/AndroidManifest.xml",
+    ]:
+        replace_once(
+            manifest_path,
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">',
+        )
+        replace_once(
+            manifest_path,
+            '    <uses-permission android:name="android.permission.INTERNET" />',
+            '    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />',
+        )
+
     install_translations()
     install_import_descriptions()
 
