@@ -12,9 +12,9 @@ function safeFishingDetails(value: unknown): FishingSpotDetails | undefined {
       ? candidate.trim().slice(0, max)
       : undefined;
   const result = {
-    species: clean(details.species, 300),
-    bait: clean(details.bait, 300),
-    conditions: clean(details.conditions, 2000),
+    species: clean(details['species'], 300),
+    bait: clean(details['bait'], 300),
+    conditions: clean(details['conditions'], 2000),
   };
   return Object.values(result).some(Boolean) ? result : undefined;
 }
