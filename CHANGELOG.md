@@ -12,6 +12,8 @@
 - Se agregan pruebas automatizadas y documentación de las métricas todavía no representadas por GPX.
 
 ## Adopción de base completa
+- Se incorpora importación de paquetes de mapas offline XYZ/TMS desde ZIP con manifiesto, validación de coordenadas y escritura incremental en la caché local.
+- Se agrega un generador local de paquetes de mapas que no necesita conexión.
 
 - Se integra el repositorio completo Trailence v2.3.3 como submódulo Git reproducible en upstream/trailence-front/.
 - Se fija el commit upstream y se agrega un sistema de parches versionados para personalizaciones RastroX.
