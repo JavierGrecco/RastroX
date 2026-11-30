@@ -33,6 +33,31 @@ describe('evaluateRouteDifficulty', () => {
     expect(assessment?.level).toBe('very_difficult');
   });
 
+  it('does not bridge missing elevation samples when measuring sustained grade', () => {
+    const assessment = evaluateRouteDifficulty(TrailActivity.HIKING, {
+      distanceMeters: 90,
+      ascentMeters: 30,
+      descentMeters: 0,
+      segments: [{
+        points: [
+          {distanceFromPreviousMeters: 0},
+          {distanceFromPreviousMeters: 15, elevationFromPreviousMeters: 15},
+          {distanceFromPreviousMeters: 15, elevationFromPreviousMeters: undefined},
+          {distanceFromPreviousMeters: 15, elevationFromPreviousMeters: 15},
+        ],
+      }],
+    });
+    expect(assessment?.maxUphillGradePercent).toBeUndefined();
+  });
+
+  it('measures a sustained gradient on a contiguous segment', () => {
+    const assessment = evaluateRouteDifficulty(TrailActivity.HIKING, {
+      distanceMeters: 60,
+      segments: [sampleSegment([100, 106, 112, 118, 124, 130, 136])],
+    });
+    expect(assessment?.maxUphillGradePercent).toBeCloseTo(60, 1);
+  });
+
   it('uses a different profile for road cycling and mountain biking', () => {
     const input = {
       distanceMeters: 30000,
