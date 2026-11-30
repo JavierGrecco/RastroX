@@ -18,8 +18,9 @@ RastroX utiliza `fit-file-parser@6.2.10`, una biblioteca JavaScript/TypeScript c
 - Se trasladan altitud y timestamps cuando están disponibles.
 - Los puntos de curso FIT se conservan como waypoints.
 - Se aceptan archivos FIT de tipo actividad o curso; otros tipos se rechazan.
-- Cuando hay timestamps coincidentes con el inicio de vueltas, se mantienen como segmentos separados.
 - No se crean posiciones, elevaciones ni horarios a partir de promedios o datos de resumen.
+
+El aviso de licencia MIT del parser se conserva en `upstream-customizations/trailence/src/assets/licenses/fit-file-parser.MIT.txt` y se copia a los recursos de la aplicación durante la inicialización.
 
 El modelo GPX actual no conserva todavía todas las métricas FIT (por ejemplo, frecuencia cardíaca, cadencia, potencia, temperatura o datos de sensores del fabricante). La exportación continúa siendo GPX.
 
