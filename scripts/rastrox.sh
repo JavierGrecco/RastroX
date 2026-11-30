@@ -104,9 +104,24 @@ build_debug() {
   chmod +x gradlew
   ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
+  # Verify the packaged APK, not just the source manifests, has no network permission.
+  local apk_path="$UPSTREAM_DIR/android/app/build/outputs/apk/debug/app-debug.apk"
+  local aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+  if [[ ! -x "$aapt" ]]; then
+    echo "No se encontró aapt en Android build-tools 36.0.0." >&2
+    exit 1
+  fi
+  local apk_permissions
+  apk_permissions="$("$aapt" dump permissions "$apk_path")"
+  if grep -Fq "android.permission.INTERNET" <<< "$apk_permissions"; then
+    echo "El APK declara android.permission.INTERNET; se rechaza el build local-only." >&2
+    exit 1
+  fi
+  echo "Verificado: el APK no declara android.permission.INTERNET."
+
   echo
   echo "APK generado:"
-  echo "$UPSTREAM_DIR/android/app/build/outputs/apk/debug/app-debug.apk"
+  echo "$apk_path"
 }
 
 COMMAND="${1:-help}"
