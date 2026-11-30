@@ -356,6 +356,11 @@ def apply_fit_parser_browser_adaptation() -> None:
 }""",
     )
 
+    replace_once_in(binary, "FIT.types.fit_base_type", "FIT.types['fit_base_type']", expected=3)
+    replace_once_in(binary, "FIT.types.local_device_type", "FIT.types['local_device_type']")
+    replace_once_in(binary, "FIT.types.ble_device_type", "FIT.types['ble_device_type']")
+    replace_once_in(binary, "FIT.types.antplus_device_type", "FIT.types['antplus_device_type']")
+
     parser = FIT_PARSER / "src" / "fit-parser.ts"
     replace_once_in(parser, "import type { Buffer } from 'buffer'\n", "")
     replace_once_in(parser, "ArrayBuffer | Buffer<ArrayBuffer>", "ArrayBuffer", expected=4)
