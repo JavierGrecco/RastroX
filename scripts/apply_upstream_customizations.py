@@ -501,7 +501,7 @@ def main() -> None:
     insert_before_once(
         "src/app/services/functions/import.ts",
         "function importGpxTrail(",
-        "convertFitIfNeeded(file)",
+        "async function convertFitIfNeeded",
         """async function convertFitIfNeeded(file: ArrayBuffer): Promise<ArrayBuffer> {
   return FitFormat.isFit(file) ? FitFormat.convertToGpx(file) : file;
 }
