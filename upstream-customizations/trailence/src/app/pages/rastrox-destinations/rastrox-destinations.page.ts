@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injector, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
-import { AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonTitle, IonToolbar } from '@ionic/angular';
+import { AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonTitle, IonToolbar, IonSelect, IonSelectOption } from '@ionic/angular';
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '@trailence/components/header/header.component';
@@ -9,7 +9,7 @@ import { MapElement } from '@trailence/components/map/map-element';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 import { I18nService } from '@trailence/services/i18n/i18n.service';
 import { FileService } from '@trailence/services/file/file.service';
-import { SavedDestination, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
+import { SavedDestination, SavedDestinationCategory, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
 import {
   isValidCoordinates,
   parseDestinationsGeoJson,
@@ -55,7 +55,7 @@ class SavedDestinationMapElement implements MapElement {
     HeaderComponent,
     MapComponent,
     IonContent, IonButton, IonButtons, IonIcon, IonInput, IonItem, IonLabel,
-    IonList, IonModal, IonTextarea, IonHeader, IonToolbar, IonTitle, IonFooter,
+    IonList, IonModal, IonTextarea, IonHeader, IonToolbar, IonTitle, IonFooter, IonSelect, IonSelectOption,
   ],
 })
 export class RastroxDestinationsPage {
@@ -72,6 +72,14 @@ export class RastroxDestinationsPage {
   public editing?: SavedDestination;
   public name = '';
   public description = '';
+  public category: SavedDestinationCategory = 'general';
+  public fishingSpecies = '';
+  public fishingBait = '';
+  public fishingConditions = '';
+
+  public readonly destinationCategories: SavedDestinationCategory[] = [
+    'general', 'waterfall', 'fishing', 'boat-access', 'trailhead', 'viewpoint', 'camp', 'water-source',
+  ];
   public latitude = '';
   public longitude = '';
   private source: SavedDestination['source'] = 'manual';
@@ -110,6 +118,10 @@ export class RastroxDestinationsPage {
     this.editing = destination;
     this.name = destination?.name ?? '';
     this.description = destination?.description ?? '';
+    this.category = destination?.category ?? 'general';
+    this.fishingSpecies = destination?.fishingDetails?.species ?? '';
+    this.fishingBait = destination?.fishingDetails?.bait ?? '';
+    this.fishingConditions = destination?.fishingDetails?.conditions ?? '';
     this.latitude = latitude === undefined ? '' : String(latitude);
     this.longitude = longitude === undefined ? '' : String(longitude);
     this.source = source;
@@ -145,6 +157,12 @@ export class RastroxDestinationsPage {
       createdAt: this.editing?.createdAt ?? now,
       updatedAt: now,
       source: this.source,
+      category: this.category,
+      fishingDetails: this.category === 'fishing' ? {
+        species: this.fishingSpecies.trim() || undefined,
+        bait: this.fishingBait.trim() || undefined,
+        conditions: this.fishingConditions.trim() || undefined,
+      } : undefined,
     };
 
     this.saving = true;
