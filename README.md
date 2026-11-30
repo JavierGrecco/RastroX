@@ -40,17 +40,17 @@ Las adaptaciones propias se guardan como parches versionados en patches/trailenc
 
 Primera adaptación:
 - Identidad Android RastroX y package ID propio.
-- Modo local anónimo como inicio predeterminado en la app Android, sin formulario de registro.
-- Conservación del inicio de sesión normal en la aplicación web del upstream.
+- Sesión anónima local como inicio predeterminado en web y Android, sin registro ni autenticación de servidor.
+- Bloqueo de API remotas, sincronización, consultas de conectividad y descargas externas durante la ejecución.
 - Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
 
 ## Funciones reutilizadas del upstream
 
 - Grabación GPS y seguimiento de tracks.
-- Mapas offline mediante descarga previa de regiones y caché local.
+- Visualización de mapas que ya estén guardados en la caché local; RastroX no descarga mosaicos nuevos.
 - Importación GPX, TCX, KML, KMZ y FIT; exportación GPX. FIT conserva segmentos por vuelta, puntos de curso, métricas deportivas y datos de desarrollador.
 - Waypoints, edición de recorridos y perfiles de elevación.
-- Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
+- Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
 
@@ -58,17 +58,19 @@ Primera adaptación:
 
 La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La exportación e importación portable de destinos está disponible mediante archivos GeoJSON estándar. Se pueden transferir entre teléfonos o equipos sin servidor. Los enlaces cortos sin coordenadas embebidas aún deben abrirse para copiar las coordenadas. Ver `docs/DESTINOS_GUARDADOS.md`.
 
-## Objetivo sin servidor propio
+## Ejecución local sin llamadas externas
 
-RastroX inicia por defecto una sesión local anónima en Android. En ese modo la aplicación guarda sus datos localmente y no sincroniza los tracks con el backend de Trailence. No desplegamos trailence-back ni mantenemos un servidor propio.
+RastroX inicia una sesión anónima local tanto en web como en Android. Los recorridos, colecciones, fotos y destinos permanecen en almacenamiento local. Se desactivan las comprobaciones de conectividad, el ping al backend, la sincronización periódica, la importación desde URL, el enriquecimiento remoto de fuentes y la consulta de elevaciones a proveedores externos.
 
-Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recursos externos) siguen necesitando conexión con sus proveedores. Los mapas previamente descargados y los datos locales se utilizan offline.
+La capa HTTP, `fetch`, la política CSP y el cliente HTTP nativo bloquean las solicitudes a APIs y servicios externos. Los mapas se muestran únicamente desde mosaicos que ya estén en la caché local; la descarga de mapas nuevos está deshabilitada dentro de RastroX. El flujo de importación GPX/TCX/KML/KMZ/FIT se ejecuta en el dispositivo.
+
+La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario.
 
 ## Qué desarrollaremos nosotros
 
 Solo las diferencias que no estén suficientemente resueltas por el upstream:
 - Resolver enlaces cortos compartidos de mapas que requieran abrir la URL.
-- Ampliar la preservación de datos deportivos (frecuencia cardíaca, cadencia y potencia) y la exportación a formatos de intercambio. GPX, TCX, KML, KMZ y FIT ya se pueden importar desde archivos o ZIP.
+- Ampliar la visualización y exportación de métricas deportivas preservadas desde FIT. GPX, TCX, KML, KMZ y FIT se pueden importar desde archivos o ZIP.
 - Respaldo portable y restauración de la biblioteca completa.
 - Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
 
