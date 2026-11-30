@@ -1,4 +1,4 @@
-import FitParser, { getFitManufacturerName, getFitSportName, type ParsedFit } from '../../../../../fit-parser/src/fit-parser.js';
+import FitParser, { getFitGarminProductDisplayName, getFitManufacturerName, getFitSportName, getFitSubSportName, type ParsedFit } from '../../../../../fit-parser/src/fit-parser.js';
 
 /**
  * Converts FIT activity/course files to GPX 1.1 for Trailence's existing
@@ -56,8 +56,13 @@ export class FitFormat {
         fileIds: (parsed.file_ids ?? []).map(item => ({
           ...item,
           manufacturerName: getFitManufacturerName(item.manufacturer),
+          productDisplayName: getFitGarminProductDisplayName(item.product),
         })),
-        sessions: (parsed.sessions ?? []).map(({laps: _laps, ...session}) => session),
+        sessions: (parsed.sessions ?? []).map(({laps: _laps, ...session}) => ({
+          ...session,
+          sportName: getFitSportName(session.sport),
+          subSportName: getFitSubSportName(session.sub_sport),
+        })),
         laps: (parsed.laps ?? []).map(({records: _records, lengths: _lengths, ...lap}) => lap),
         events: parsed.events ?? [],
         sports: parsed.sports ?? [],
@@ -109,6 +114,7 @@ export class FitFormat {
         speedUnit: 'm/s',
         temperatureUnit: 'celsius',
         includeRawDeveloperFields: true,
+        includeRawMessages: true,
         includeUnmappedMessages: true,
       }).parseFilesAsync(file);
     } catch (error) {
