@@ -199,9 +199,13 @@ export function evaluateRouteDifficulty(
     if (grades.downhill !== undefined) score += Math.round(scoreBand(grades.downhill, [8, 12, 18]) * 0.5);
   }
 
-  const level: RouteDifficultyLevel = score <= 2 ? 'easy'
+  let level: RouteDifficultyLevel = score <= 2 ? 'easy'
     : score <= 4 ? 'moderate'
       : score <= 7 ? 'difficult' : 'very_difficult';
+
+  // Missing elevation must never produce a reassuring "easy" result.
+  // The caller still receives the partial flag and can explain the missing data.
+  if (!hasElevation && level === 'easy') level = 'moderate';
 
   return {...base, level, score, explanation: 'land'};
 }
