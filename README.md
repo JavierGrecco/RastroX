@@ -86,4 +86,4 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 ## Licencias
 
-Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Las dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. `fit-file-parser@6.2.10` se incorpora bajo licencia MIT; su aviso se conserva en `upstream-customizations/trailence/src/assets/licenses/fit-file-parser.MIT.txt` y se copia a los recursos de la aplicación durante la inicialización. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
