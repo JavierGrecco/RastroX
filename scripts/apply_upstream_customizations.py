@@ -264,8 +264,22 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
 
     content = path.read_text(encoding="utf-8")
     before_count = content.count(before)
-    after_count = content.count(after)
 
+    # Empty replacement means deterministic deletion (used for network imports).
+    if after == "":
+        if before_count == 1:
+            path.write_text(content.replace(before, "", 1), encoding="utf-8")
+            print(f"Personalizado: {relative_path}")
+            return
+        if before_count == 0:
+            print(f"Ya personalizado: {relative_path}")
+            return
+        raise SystemExit(
+            f"Conflicto de personalización en {relative_path}: "
+            f"texto original={before_count}. No se modificó el archivo."
+        )
+
+    after_count = content.count(after)
     if before_count == 1 and after_count == 0:
         path.write_text(content.replace(before, after, 1), encoding="utf-8")
         print(f"Personalizado: {relative_path}")
@@ -288,6 +302,17 @@ def replace_once_in(path: Path, before: str, after: str, expected: int = 1) -> N
         raise SystemExit(f"Falta el archivo esperado: {path}")
     content = path.read_text(encoding="utf-8")
     before_count = content.count(before)
+    if after == "":
+        if before_count == expected:
+            path.write_text(content.replace(before, ""), encoding="utf-8")
+            print(f"Adaptación local FIT: {path.relative_to(ROOT)}")
+            return
+        if before_count == 0:
+            print(f"Adaptación FIT ya aplicada: {path.relative_to(ROOT)}")
+            return
+        raise SystemExit(
+            f"Conflicto al adaptar FIT en {path}: texto original={before_count}, esperado={expected}."
+        )
     after_count = content.count(after)
     if before_count == expected and after_count == 0:
         path.write_text(content.replace(before, after), encoding="utf-8")
