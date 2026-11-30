@@ -314,11 +314,11 @@ def replace_once_in(path: Path, before: str, after: str, expected: int = 1) -> N
             f"Conflicto al adaptar FIT en {path}: texto original={before_count}, esperado={expected}."
         )
     after_count = content.count(after)
-    if before_count == expected and after_count == 0:
+    if before_count == expected:
         path.write_text(content.replace(before, after), encoding="utf-8")
         print(f"Adaptación local FIT: {path.relative_to(ROOT)}")
         return
-    if before_count == 0 and after_count == expected:
+    if before_count == 0 and after_count >= expected:
         print(f"Adaptación FIT ya aplicada: {path.relative_to(ROOT)}")
         return
     raise SystemExit(
