@@ -444,6 +444,194 @@ def install_custom_files() -> None:
         print(f"Archivo RastroX instalado: {relative}")
 
 
+ACTIVITY_TRANSLATIONS = {
+    "en": {
+        "motorcycling": "Motorcycling",
+        "driving": "Driving",
+        "four-wheel-drive": "4x4 off-road driving",
+        "kayak": "Kayaking",
+        "fishing": "Fishing",
+    },
+    "es": {
+        "motorcycling": "Motociclismo",
+        "driving": "Conducción",
+        "four-wheel-drive": "Conducción 4x4",
+        "kayak": "Kayak",
+        "fishing": "Pesca",
+    },
+    "de": {
+        "motorcycling": "Motorradfahren",
+        "driving": "Autofahren",
+        "four-wheel-drive": "Geländewagen 4x4",
+        "kayak": "Kajak",
+        "fishing": "Angeln",
+    },
+    "fr": {
+        "motorcycling": "Moto",
+        "driving": "Conduite automobile",
+        "four-wheel-drive": "Conduite tout-terrain 4x4",
+        "kayak": "Kayak",
+        "fishing": "Pêche",
+    },
+    "it": {
+        "motorcycling": "Motociclismo",
+        "driving": "Guida in auto",
+        "four-wheel-drive": "Fuoristrada 4x4",
+        "kayak": "Kayak",
+        "fishing": "Pesca",
+    },
+    "pt": {
+        "motorcycling": "Motociclismo",
+        "driving": "Condução automóvel",
+        "four-wheel-drive": "Condução 4x4 fora de estrada",
+        "kayak": "Caiaque",
+        "fishing": "Pesca",
+    },
+}
+
+ACTIVITY_GROUP_TRANSLATIONS = {
+    "en": "Motorized",
+    "es": "Motorizadas",
+    "de": "Motorisiert",
+    "fr": "Motorisés",
+    "it": "Motorizzati",
+    "pt": "Motorizados",
+}
+
+ROUTE_DIFFICULTY_TRANSLATIONS = {
+    "en": {
+        "title": "Route difficulty",
+        "easy": "Easy",
+        "moderate": "Moderate",
+        "difficult": "Difficult",
+        "very_difficult": "Very difficult",
+        "not_assessed": "Not assessed",
+        "ascent_per_km": "ascent/km",
+        "max_uphill": "max uphill",
+        "max_downhill": "max downhill",
+        "partial_note": "Elevation data is incomplete; this estimate is based mainly on distance.",
+        "advisory": "Indicative estimate from route length and elevation, not a safety rating.",
+        "vehicle": "Slope alone cannot rate this drive. Road surface, track grade, access, obstacles and current condition are needed.",
+        "water": "Land elevation does not describe water difficulty. Waterway class, flow, rapids, obstacles and portages are needed.",
+        "technical": "Technical grade, snow, equipment and current conditions are not included in this estimate.",
+        "missing_data": "There is not enough route data to assess difficulty.",
+    },
+    "es": {
+        "title": "Dificultad del recorrido",
+        "easy": "Fácil",
+        "moderate": "Moderado",
+        "difficult": "Difícil",
+        "very_difficult": "Muy difícil",
+        "not_assessed": "Sin evaluar",
+        "ascent_per_km": "ascenso/km",
+        "max_uphill": "máx. subida",
+        "max_downhill": "máx. bajada",
+        "partial_note": "Faltan datos de altitud; esta estimación se basa principalmente en la distancia.",
+        "advisory": "Estimación orientativa basada en distancia y desnivel; no es una calificación de seguridad.",
+        "vehicle": "La pendiente por sí sola no permite evaluar una salida en vehículo. Faltan superficie, tipo y estado del camino, accesos y obstáculos.",
+        "water": "El desnivel terrestre no describe la dificultad en el agua. Se necesitan tipo de curso de agua, caudal, rápidos, obstáculos y portajes.",
+        "technical": "Esta estimación no contempla grado técnico, nieve, equipamiento ni condiciones actuales.",
+        "missing_data": "No hay suficientes datos del recorrido para evaluar su dificultad.",
+    },
+    "de": {
+        "title": "Routenschwierigkeit",
+        "easy": "Leicht",
+        "moderate": "Mittel",
+        "difficult": "Schwierig",
+        "very_difficult": "Sehr schwierig",
+        "not_assessed": "Nicht bewertet",
+        "ascent_per_km": "Anstieg/km",
+        "max_uphill": "max. Anstieg",
+        "max_downhill": "max. Gefälle",
+        "partial_note": "Höhendaten sind unvollständig; die Schätzung basiert hauptsächlich auf der Entfernung.",
+        "advisory": "Unverbindliche Schätzung aus Strecke und Höhenmetern, keine Sicherheitsbewertung.",
+        "vehicle": "Die Steigung allein bewertet keine Fahrt. Untergrund, Wegklasse, Zufahrt, Hindernisse und aktueller Zustand fehlen.",
+        "water": "Landhöhe beschreibt keine Schwierigkeit auf dem Wasser. Gewässertyp, Strömung, Stromschnellen, Hindernisse und Umtragestellen fehlen.",
+        "technical": "Technischer Schwierigkeitsgrad, Schnee, Ausrüstung und aktuelle Bedingungen sind nicht berücksichtigt.",
+        "missing_data": "Es liegen nicht genügend Routendaten für eine Bewertung vor.",
+    },
+    "fr": {
+        "title": "Difficulté du parcours",
+        "easy": "Facile",
+        "moderate": "Modéré",
+        "difficult": "Difficile",
+        "very_difficult": "Très difficile",
+        "not_assessed": "Non évalué",
+        "ascent_per_km": "montée/km",
+        "max_uphill": "montée max.",
+        "max_downhill": "descente max.",
+        "partial_note": "Les données d’altitude sont incomplètes ; l’estimation repose surtout sur la distance.",
+        "advisory": "Estimation indicative basée sur la distance et le dénivelé, pas une évaluation de sécurité.",
+        "vehicle": "La pente seule ne permet pas d’évaluer un trajet motorisé. Il faut connaître le revêtement, le type et l’état du chemin, les accès et les obstacles.",
+        "water": "Le relief terrestre ne décrit pas la difficulté sur l’eau. Il faut connaître le cours d’eau, le débit, les rapides, les obstacles et les portages.",
+        "technical": "Le niveau technique, la neige, l’équipement et les conditions actuelles ne sont pas pris en compte.",
+        "missing_data": "Les données du parcours sont insuffisantes pour évaluer sa difficulté.",
+    },
+    "it": {
+        "title": "Difficoltà del percorso",
+        "easy": "Facile",
+        "moderate": "Moderata",
+        "difficult": "Difficile",
+        "very_difficult": "Molto difficile",
+        "not_assessed": "Non valutata",
+        "ascent_per_km": "salita/km",
+        "max_uphill": "salita max.",
+        "max_downhill": "discesa max.",
+        "partial_note": "I dati altimetrici sono incompleti; la stima si basa soprattutto sulla distanza.",
+        "advisory": "Stima indicativa basata su distanza e dislivello, non è una valutazione di sicurezza.",
+        "vehicle": "La sola pendenza non valuta un percorso motorizzato. Servono fondo, tipo e stato della strada, accessi e ostacoli.",
+        "water": "Il dislivello terrestre non descrive la difficoltà in acqua. Servono tipo di corso d’acqua, portata, rapide, ostacoli e trasbordi.",
+        "technical": "Grado tecnico, neve, attrezzatura e condizioni attuali non sono inclusi nella stima.",
+        "missing_data": "I dati del percorso non sono sufficienti per valutarne la difficoltà.",
+    },
+    "pt": {
+        "title": "Dificuldade do percurso",
+        "easy": "Fácil",
+        "moderate": "Moderado",
+        "difficult": "Difícil",
+        "very_difficult": "Muito difícil",
+        "not_assessed": "Não avaliado",
+        "ascent_per_km": "subida/km",
+        "max_uphill": "subida máx.",
+        "max_downhill": "descida máx.",
+        "partial_note": "Os dados de altitude estão incompletos; a estimativa baseia-se sobretudo na distância.",
+        "advisory": "Estimativa indicativa baseada na distância e no desnível, não é uma avaliação de segurança.",
+        "vehicle": "A inclinação, por si só, não avalia um percurso motorizado. São necessários piso, tipo e estado do caminho, acessos e obstáculos.",
+        "water": "O desnível terrestre não descreve a dificuldade na água. São necessários tipo de curso de água, caudal, rápidos, obstáculos e portagens.",
+        "technical": "O grau técnico, neve, equipamento e condições atuais não estão incluídos nesta estimativa.",
+        "missing_data": "Não existem dados suficientes do percurso para avaliar a dificuldade.",
+    },
+}
+
+
+def install_activity_and_difficulty_translations() -> None:
+    for lang in ("en", "es", "de", "fr", "it", "pt"):
+        path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        activity = data.setdefault("activity", {})
+        groups = data.setdefault("activities_groups", {})
+        pages = data.setdefault("pages", {})
+        difficulty = pages.setdefault("rastrox_route_difficulty", {})
+
+        for key, value in ACTIVITY_TRANSLATIONS[lang].items():
+            if key in activity and activity[key] != value:
+                raise SystemExit(f"Conflicto de traducción de actividad en {lang}: {key}")
+            activity[key] = value
+
+        group_label = ACTIVITY_GROUP_TRANSLATIONS[lang]
+        if "motorized" in groups and groups["motorized"] != group_label:
+            raise SystemExit(f"Conflicto de grupo de actividad en {lang}: motorized")
+        groups["motorized"] = group_label
+
+        for key, value in ROUTE_DIFFICULTY_TRANSLATIONS[lang].items():
+            if key in difficulty and difficulty[key] != value:
+                raise SystemExit(f"Conflicto de traducción de dificultad en {lang}: {key}")
+            difficulty[key] = value
+
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Traducciones de actividades y dificultad instaladas: {lang}")
+
+
 def install_translations() -> None:
     for lang, base_texts in TRANSLATIONS.items():
         page_texts = {**base_texts, **PORTABILITY_TRANSLATIONS[lang]}
@@ -1386,6 +1574,7 @@ if (globalThis.navigator.serviceWorker) {
     )
 
     install_translations()
+    install_activity_and_difficulty_translations()
     install_import_descriptions()
 
 
