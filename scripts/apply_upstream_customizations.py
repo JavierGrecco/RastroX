@@ -494,6 +494,49 @@ def main() -> None:
       }""",
     )
 
+    # Expand activity types while keeping Trailence's activity picker, filters and labels.
+    replace_once(
+        "src/app/model/dto/trail-activity.ts",
+        "  CANOE = 'canoe',\n  VIA_FERRATA = 'via-ferrata',",
+        "  CANOE = 'canoe',\n  KAYAK = 'kayak',\n  FISHING = 'fishing',\n  MOTORCYCLING = 'motorcycling',\n  DRIVING = 'driving',\n  FOUR_WHEEL_DRIVE = 'four-wheel-drive',\n  VIA_FERRATA = 'via-ferrata',",
+    )
+    replace_once(
+        "src/app/model/dto/trail-activity.ts",
+        "  WATER = 'water',\n  OTHERS = 'others',",
+        "  WATER = 'water',\n  MOTORIZED = 'motorized',\n  OTHERS = 'others',",
+    )
+    replace_once(
+        "src/app/model/dto/trail-activity.ts",
+        "      TrailActivity.CANOE,\n      TrailActivity.BOAT,",
+        "      TrailActivity.CANOE,\n      TrailActivity.KAYAK,\n      TrailActivity.BOAT,\n      TrailActivity.FISHING,",
+    )
+    replace_once(
+        "src/app/model/dto/trail-activity.ts",
+        """  }, {
+    key: TrailActivityGroup.OTHERS,
+    activities: [""",
+        """  }, {
+    key: TrailActivityGroup.MOTORIZED,
+    activities: [
+      TrailActivity.MOTORCYCLING,
+      TrailActivity.DRIVING,
+      TrailActivity.FOUR_WHEEL_DRIVE,
+    ]
+  }, {
+    key: TrailActivityGroup.OTHERS,
+    activities: [""",
+    )
+    replace_once(
+        "src/app/model/dto/trail-activity.ts",
+        "    case TrailActivity.CANOE: return 'kayak';",
+        "    case TrailActivity.CANOE: return 'kayak';\n    case TrailActivity.KAYAK: return 'kayak';\n    case TrailActivity.FISHING: return 'water';\n    case TrailActivity.MOTORCYCLING: return 'bicycle';\n    case TrailActivity.DRIVING: return 'car';\n    case TrailActivity.FOUR_WHEEL_DRIVE: return 'car';",
+    )
+    replace_once(
+        "src/app/model/dto/trail-activity.ts",
+        "    case TrailActivityGroup.WATER: return 'water';",
+        "    case TrailActivityGroup.WATER: return 'water';\n    case TrailActivityGroup.MOTORIZED: return 'car';",
+    )
+
     apply_fit_parser_browser_adaptation()
     install_custom_files()
 
