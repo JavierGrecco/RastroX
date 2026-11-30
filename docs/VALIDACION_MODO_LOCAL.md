@@ -17,9 +17,11 @@ Este documento separa la validación automática de CI de las pruebas que requie
 ## Validación automática
 
 - [x] El bootstrap inicializa Trailence y FIT Parser en sus commits fijados.
-- [x] El customizer aplica las adaptaciones locales de navegador y red.
-- [x] La suite web incluye pruebas FIT de CRC, coordenadas, altitud, timestamps, vueltas, métricas deportivas y archivos concatenados.
-- [ ] La compilación del APK Android termina correctamente.
+- [x] El customizer aplica las adaptaciones locales de navegador y red, y elimina el permiso Android `INTERNET`.
+- [x] La suite propia del parser FIT valida perfil generado, tipos y mensajes binarios.
+- [x] La suite web de RastroX incluye pruebas FIT de CRC, coordenadas, altitud, timestamps, vueltas, métricas deportivas y archivos concatenados.
+- [x] La compilación del APK Android termina correctamente y se publica como artefacto de CI.
+- [x] El APK empaquetado se inspecciona con `aapt` y no declara `android.permission.INTERNET`.
 - [ ] El APK resultante se instala y se abre en un dispositivo físico.
 
 El estado actualizado de las pruebas automáticas se publica en [GitHub Actions](https://github.com/JavierGrecco/RastroX/actions).
