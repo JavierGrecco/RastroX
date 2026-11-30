@@ -1362,6 +1362,29 @@ if (globalThis.navigator.serviceWorker) {
         "new RastroxImportMapPackTool().toMenuItem(() => this.getToolContext())",
     )
 
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "import { TrackOsmStatsComponent } from './osm-stats/track-osm-stats.component';",
+        "import { TrackOsmStatsComponent } from './osm-stats/track-osm-stats.component';\nimport { RastroxRouteDifficultyComponent } from './rastrox-route-difficulty.component';",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "        TrackOsmStatsComponent,\n",
+        "        TrackOsmStatsComponent,\n        RastroxRouteDifficultyComponent,\n",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.html",
+        """          </div>
+          @if (trail1 && !trail2) {
+            <div class="trail-dates">""",
+        """          </div>
+          @if (trail1 && !trail2 && trail1.activity && tracks[0]) {
+            <app-rastrox-route-difficulty [track]="tracks[0]" [activity]="trail1.activity"></app-rastrox-route-difficulty>
+          }
+          @if (trail1 && !trail2) {
+            <div class="trail-dates">""",
+    )
+
     install_translations()
     install_import_descriptions()
 
