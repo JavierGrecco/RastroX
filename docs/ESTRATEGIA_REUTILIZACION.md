@@ -21,6 +21,17 @@ El orden de decisión es:
 
 El upstream contiene el proyecto Ionic/Angular, Android/Capacitor, código nativo, recursos, servicios GPS, grabación, mapas offline, importación GPX, estadísticas, perfiles de elevación, waypoints, edición, fotos, colecciones, pruebas y scripts de build.
 
+## Parser de actividades FIT
+
+- Proyecto completo: https://github.com/jimmykane/fit-parser
+- Ruta local: `upstream/fit-parser/`
+- Commit fijado: `5c3f60d87b24ef2978daa888c8632b9f6ff5f9b8`
+- Licencia: MIT, conservada en el submódulo y en los recursos legales de la aplicación.
+
+Se incorpora el repositorio completo, no un paquete npm aislado: parser, perfil estático de mensajes/campos, tablas de enumeraciones, decoder, encoder, lector raw estricto, generación de tipos, documentación, ejemplos y suite de pruebas. RastroX importa el código fuente local desde el submódulo. La adaptación mantenida por RastroX limita la entrada a `ArrayBuffer` y usa `TextDecoder`, de modo que el código de navegador no necesita la dependencia Node `buffer`.
+
+Para importar FIT se aprovechan el perfil de fabricantes/deportes, sesiones, vueltas, registros, zonas, splits, campos de desarrollador y mensajes sin mapear. Las métricas deportivas se guardan en el modelo local de puntos y los resúmenes de actividad en el recorrido; las extensiones RastroX las preservan al exportar/reimportar GPX. El procesamiento de FIT no envía contenido ni metadatos a ningún servidor.
+
 ## Cómo se integra el código completo
 
 La integración disponible de GitHub permite administrar el puntero Git del upstream y mantener una copia completa y reproducible al inicializar submódulos recursivamente. No permite importar árboles Git/blob de un repositorio ajeno directamente a nuestro objeto Git: GitHub rechaza esos objetos como blobs no válidos. Por eso usamos el mecanismo Git estándar de submódulos en vez de simular una copia incompleta de cientos de archivos y recursos.
@@ -46,7 +57,7 @@ RastroX ajusta Android para iniciar automáticamente ese modo local cuando no ha
 
 Los mapas offline se descargan previamente por regiones y se guardan en caché local. La descarga inicial requiere conexión y utiliza los proveedores y condiciones de mapa configurados por el upstream. La visualización de zonas previamente descargadas debe funcionar sin red y será parte obligatoria de nuestras pruebas de modo avión.
 
-No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio a la primera versión. Algunas funciones externas de búsqueda o recursos públicos pueden seguir necesitando Internet, pero no son necesarias para consultar lo almacenado localmente.
+No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio a la primera versión. La lectura de GPX/TCX/KML/KMZ/FIT, la conversión entre formatos y el almacenamiento de datos se ejecutan localmente. Los mapas offline deben descargarse previamente; la cartografía nueva, geocodificación y recursos externos siguen dependiendo de sus proveedores y no forman parte del flujo local de importación.
 
 ## Componentes que no reimplementaremos
 
