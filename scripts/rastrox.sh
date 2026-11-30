@@ -48,21 +48,30 @@ init_upstream() {
 }
 
 apply_patches() {
-  for patch_file in "$PATCH_DIR"/*.patch; do
-    [[ -f "$patch_file" ]] || continue
-    if git -C "$UPSTREAM_DIR" apply --check "$patch_file" >/dev/null 2>&1; then
-      git -C "$UPSTREAM_DIR" apply "$patch_file"
-      echo "Aplicado: $(basename "$patch_file")"
-    elif git -C "$UPSTREAM_DIR" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
-      echo "Ya aplicado: $(basename "$patch_file")"
-    else
-      echo "Diagnóstico de aplicación de parche:" >&2
-      git -C "$UPSTREAM_DIR" apply --check --verbose "$patch_file" || true
-      echo "El parche no coincide con el upstream fijado: $patch_file" >&2
-      echo "No se modificó automáticamente el código. Revisar conflictos." >&2
-      exit 1
-    fi
-  done
+  # The customizer creates this RastroX-only service after the branding patch
+  # has been applied. It remains as a stable marker for subsequent commands in
+  # the same checkout, because later customizations legitimately change lines
+  # that the original patch would otherwise use for reverse-checking.
+  local customization_marker="$UPSTREAM_DIR/src/app/services/rastrox/saved-destinations.service.ts"
+  if [[ -f "$customization_marker" ]]; then
+    echo "Parches RastroX ya aplicados; se omite la reaplicación."
+  else
+    for patch_file in "$PATCH_DIR"/*.patch; do
+      [[ -f "$patch_file" ]] || continue
+      if git -C "$UPSTREAM_DIR" apply --check "$patch_file" >/dev/null 2>&1; then
+        git -C "$UPSTREAM_DIR" apply "$patch_file"
+        echo "Aplicado: $(basename "$patch_file")"
+      elif git -C "$UPSTREAM_DIR" apply --reverse --check "$patch_file" >/dev/null 2>&1; then
+        echo "Ya aplicado: $(basename "$patch_file")"
+      else
+        echo "Diagnóstico de aplicación de parche:" >&2
+        git -C "$UPSTREAM_DIR" apply --check --verbose "$patch_file" || true
+        echo "El parche no coincide con el upstream fijado: $patch_file" >&2
+        echo "No se modificó automáticamente el código. Revisar conflictos." >&2
+        exit 1
+      fi
+    done
+  fi
   python3 "$ROOT_DIR/scripts/apply_upstream_customizations.py"
 }
 
