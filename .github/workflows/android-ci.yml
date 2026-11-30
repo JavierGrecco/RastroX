@@ -46,6 +46,14 @@ jobs:
       - name: Initialize complete upstream and apply RastroX customizations
         run: ./scripts/rastrox.sh bootstrap
 
+      - name: Validate complete local FIT parser project
+        working-directory: upstream/fit-parser
+        run: |
+          npm ci --no-audit --ignore-scripts
+          npm run codegen:check
+          npm run type-check
+          npm test -- --run
+
       - name: Run upstream unit tests
         working-directory: upstream/trailence-front
         env:
