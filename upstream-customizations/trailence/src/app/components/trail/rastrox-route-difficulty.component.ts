@@ -20,13 +20,13 @@ import { evaluateRouteDifficulty, RouteDifficultyAssessment } from '@trailence/s
             <span>+ {{result.ascentMeters === undefined ? '—' : i18n.elevationToString(result.ascentMeters)}}</span>
             <span>− {{result.descentMeters === undefined ? '—' : i18n.elevationToString(result.descentMeters)}}</span>
             @if (result.ascentPerKm !== undefined) {
-              <span>{{result.ascentPerKm | number:'1.0-0'}} m/km {{i18n.texts.pages.rastrox_route_difficulty.ascent_per_km}}</span>
+              <span>{{result.ascentPerKm.toFixed(0)}} m/km {{i18n.texts.pages.rastrox_route_difficulty.ascent_per_km}}</span>
             }
             @if (result.maxUphillGradePercent !== undefined) {
-              <span>{{result.maxUphillGradePercent | number:'1.0-1'}}% {{i18n.texts.pages.rastrox_route_difficulty.max_uphill}}</span>
+              <span>{{result.maxUphillGradePercent.toFixed(1)}}% {{i18n.texts.pages.rastrox_route_difficulty.max_uphill}}</span>
             }
             @if (result.maxDownhillGradePercent !== undefined) {
-              <span>{{result.maxDownhillGradePercent | number:'1.0-1'}}% {{i18n.texts.pages.rastrox_route_difficulty.max_downhill}}</span>
+              <span>{{result.maxDownhillGradePercent.toFixed(1)}}% {{i18n.texts.pages.rastrox_route_difficulty.max_downhill}}</span>
             }
           </div>
           @if (result.partial) {
