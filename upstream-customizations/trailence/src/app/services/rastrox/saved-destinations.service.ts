@@ -19,6 +19,18 @@ export interface FishingSpotDetails {
   conditions?: string;
 }
 
+export interface FishingSpotVisit {
+  id: string;
+  visitedAt: number;
+  species?: string;
+  bait?: string;
+  waterLevel?: string;
+  conditions?: string;
+  catchCount?: number;
+  largestCatchCm?: number;
+  notes?: string;
+}
+
 export interface SavedDestination {
   id: string;
   name: string;
@@ -31,6 +43,7 @@ export interface SavedDestination {
   /** Optional to keep older local records readable. */
   category?: SavedDestinationCategory;
   fishingDetails?: FishingSpotDetails;
+  fishingVisits?: FishingSpotVisit[];
 }
 
 @Injectable({ providedIn: 'root' })
