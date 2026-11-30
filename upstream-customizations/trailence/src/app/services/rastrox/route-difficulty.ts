@@ -178,7 +178,7 @@ export function evaluateRouteDifficulty(
   if (FOOT_ACTIVITIES.has(activity)) {
     const distanceThresholds: readonly [number, number, number] =
       activity === TrailActivity.RUNNING || activity === TrailActivity.TRAIL_RUNNING
-        ? [5, 12, 22] : [5, 10, 18];
+        ? [5, 12, 22] : [4, 8, 18];
     score += scoreBand(distanceKm, distanceThresholds);
     if (ascentPerKm !== undefined) score += scoreBand(ascentPerKm, [10, 25, 50]);
     if (descentPerKm !== undefined) score += Math.round(scoreBand(descentPerKm, [15, 35, 65]) * 0.5);
