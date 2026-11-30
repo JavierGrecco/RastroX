@@ -48,7 +48,7 @@ Primera adaptación:
 
 - Grabación GPS y seguimiento de tracks.
 - Mapas offline mediante descarga previa de regiones y caché local.
-- Importación GPX y TCX; exportación GPX.
+- Importación GPX, TCX, KML y KMZ; exportación GPX.
 - Waypoints, edición de recorridos y perfiles de elevación.
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
 - Servicio Android para funciones de geolocalización en segundo plano.
@@ -68,7 +68,7 @@ Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recur
 
 Solo las diferencias que no estén suficientemente resueltas por el upstream:
 - Resolver enlaces cortos compartidos de mapas que requieran abrir la URL.
-- Incorporar KML/KMZ/FIT a la biblioteca de recorridos. GPX y TCX ya se pueden importar desde archivos o ZIP.
+- Incorporar FIT y ampliar la preservación de metadatos en los formatos de intercambio. GPX, TCX, KML y KMZ ya se pueden importar desde archivos o ZIP.
 - Respaldo portable y restauración de la biblioteca completa.
 - Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
 

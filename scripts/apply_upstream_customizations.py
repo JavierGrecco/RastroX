@@ -235,12 +235,12 @@ PORTABILITY_TRANSLATIONS = {
 
 
 IMPORT_DESCRIPTIONS = {
-    "en": "Import GPX or TCX files",
-    "es": "Importar archivos GPX o TCX",
-    "de": "GPX- und TCX-Dateien importieren",
-    "fr": "Importer des fichiers GPX ou TCX",
-    "it": "Importare file GPX o TCX",
-    "pt": "Importar ficheiros GPX ou TCX",
+    "en": "Import GPX, TCX, KML or KMZ files",
+    "es": "Importar archivos GPX, TCX, KML o KMZ",
+    "de": "GPX-, TCX-, KML- oder KMZ-Dateien importieren",
+    "fr": "Importer des fichiers GPX, TCX, KML ou KMZ",
+    "it": "Importare file GPX, TCX, KML o KMZ",
+    "pt": "Importar ficheiros GPX, TCX, KML ou KMZ",
 }
 
 
@@ -379,6 +379,14 @@ def main() -> None:
     insert_before_once(
         "src/app/services/functions/import.ts",
         "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';",
+        "import { KmlFormat } from '@trailence/utils/formats/kml-format';",
+        """import { KmlFormat } from '@trailence/utils/formats/kml-format';
+""",
+    )
+
+    insert_before_once(
+        "src/app/services/functions/import.ts",
+        "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';",
         "import { TcxFormat } from '@trailence/utils/formats/tcx-format';",
         """import { TcxFormat } from '@trailence/utils/formats/tcx-format';
 """,
@@ -402,6 +410,14 @@ def main() -> None:
         extensions: ['tcx']
       },
       {
+        mime: 'application/vnd.google-earth.kml+xml',
+        extensions: ['kml']
+      },
+      {
+        mime: 'application/vnd.google-earth.kmz',
+        extensions: ['kmz']
+      },
+      {
         mime: 'application/zip',
 """,
     )
@@ -409,13 +425,19 @@ def main() -> None:
     replace_once(
         "src/app/services/functions/import.ts",
         "const gpxFiles = zip.filter((path, entry) => !entry.dir && entry.name.toLowerCase().endsWith('.gpx'));",
-        "const gpxFiles = zip.filter((path, entry) => !entry.dir && /\\.(gpx|tcx)$/i.test(entry.name));",
+        """let gpxFiles = zip.filter((path, entry) => !entry.dir && /\\.(gpx|tcx|kml)$/i.test(entry.name));
+            if (filename.toLowerCase().endsWith('.kmz')) {
+              const kmlFiles = gpxFiles.filter(entry => entry.name.toLowerCase().endsWith('.kml'));
+              const mainKml = kmlFiles.find(entry => entry.name.toLowerCase().split('/').at(-1) === 'doc.kml') ?? kmlFiles[0];
+              gpxFiles = mainKml ? [mainKml] : [];
+            }
+""",
     )
 
     replace_once(
         "src/app/services/functions/import.ts",
         "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
-        "    const importFile = TcxFormat.isTcx(file) ? TcxFormat.convertToGpx(file) : file;\n    const imported = GpxFormat.importGpx(importFile, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
+        "    const importFile = TcxFormat.isTcx(file) ? TcxFormat.convertToGpx(file) : KmlFormat.isKml(file) ? KmlFormat.convertToGpx(file) : file;\n    const imported = GpxFormat.importGpx(importFile, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
     )
 
     replace_once(
