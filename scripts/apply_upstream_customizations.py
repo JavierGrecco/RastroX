@@ -234,6 +234,28 @@ PORTABILITY_TRANSLATIONS = {
 
 
 
+IMPORT_DESCRIPTIONS = {
+    "en": "Import GPX or TCX files",
+    "es": "Importar archivos GPX o TCX",
+    "de": "GPX- und TCX-Dateien importieren",
+    "fr": "Importer des fichiers GPX ou TCX",
+    "it": "Importare file GPX o TCX",
+    "pt": "Importar ficheiros GPX ou TCX",
+}
+
+
+def install_import_descriptions() -> None:
+    for lang, description in IMPORT_DESCRIPTIONS.items():
+        path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        tools = data.setdefault("tools", {})
+        if tools.get("import_gpx_description") == description:
+            continue
+        tools["import_gpx_description"] = description
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Descripción de importación GPX/TCX actualizada: {lang}")
+
+
 def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
@@ -354,6 +376,48 @@ def main() -> None:
 
     install_custom_files()
 
+    insert_before_once(
+        "src/app/services/functions/import.ts",
+        "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';",
+        "import { TcxFormat } from '@trailence/utils/formats/tcx-format';",
+        """import { TcxFormat } from '@trailence/utils/formats/tcx-format';
+""",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        """      {
+        mime: 'application/gpx+xml',
+        extensions: ['gpx']
+      },
+      {
+        mime: 'application/zip',
+""",
+        """      {
+        mime: 'application/gpx+xml',
+        extensions: ['gpx']
+      },
+      {
+        mime: 'application/vnd.garmin.tcx+xml',
+        extensions: ['tcx']
+      },
+      {
+        mime: 'application/zip',
+""",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "const gpxFiles = zip.filter((path, entry) => !entry.dir && entry.name.toLowerCase().endsWith('.gpx'));",
+        "const gpxFiles = zip.filter((path, entry) => !entry.dir && /\\.(gpx|tcx)$/i.test(entry.name));",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
+        "    const importFile = TcxFormat.isTcx(file) ? TcxFormat.convertToGpx(file) : file;\n    const imported = GpxFormat.importGpx(importFile, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
+    )
+
     replace_once(
         "src/app/routes/parts/app.routes.ts",
         """  {
@@ -384,6 +448,7 @@ def main() -> None:
     )
 
     install_translations()
+    install_import_descriptions()
 
 
 if __name__ == "__main__":
