@@ -282,7 +282,6 @@ def install_fit_parser_dependency() -> None:
         print(f"package-lock.json actualizado con fit-file-parser@{FIT_PARSER_VERSION}")
 
 def replace_once(relative_path: str, before: str, after: str) -> None:
-def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
         raise SystemExit(f"Falta el archivo upstream esperado: {path}")
