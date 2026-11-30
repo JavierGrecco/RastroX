@@ -55,7 +55,7 @@ apply_patches() {
 
 install_dependencies() {
   cd "$UPSTREAM_DIR"
-  if [[ ! -d node_modules ]]; then
+  if [[ ! -d node_modules || ! -d node_modules/fit-file-parser ]]; then
     npm ci --no-audit --ignore-scripts
   fi
   npm run postinstall

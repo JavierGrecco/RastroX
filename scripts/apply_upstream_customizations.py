@@ -4,9 +4,11 @@
 from pathlib import Path
 import json
 import shutil
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = ROOT / "upstream" / "trailence-front"
+FIT_PARSER_VERSION = "6.2.10"
 CUSTOM_FILES = ROOT / "upstream-customizations" / "trailence"
 
 TRANSLATIONS = {
@@ -235,12 +237,12 @@ PORTABILITY_TRANSLATIONS = {
 
 
 IMPORT_DESCRIPTIONS = {
-    "en": "Import GPX, TCX, KML or KMZ files",
-    "es": "Importar archivos GPX, TCX, KML o KMZ",
-    "de": "GPX-, TCX-, KML- oder KMZ-Dateien importieren",
-    "fr": "Importer des fichiers GPX, TCX, KML ou KMZ",
-    "it": "Importare file GPX, TCX, KML o KMZ",
-    "pt": "Importar ficheiros GPX, TCX, KML ou KMZ",
+    "en": "Import GPX, TCX, KML, KMZ or FIT files",
+    "es": "Importar archivos GPX, TCX, KML, KMZ o FIT",
+    "de": "GPX-, TCX-, KML-, KMZ- oder FIT-Dateien importieren",
+    "fr": "Importer des fichiers GPX, TCX, KML, KMZ ou FIT",
+    "it": "Importare file GPX, TCX, KML, KMZ o FIT",
+    "pt": "Importar ficheiros GPX, TCX, KML, KMZ ou FIT",
 }
 
 
@@ -256,6 +258,30 @@ def install_import_descriptions() -> None:
         print(f"Descripción de importación GPX/TCX actualizada: {lang}")
 
 
+def install_fit_parser_dependency() -> None:
+    package_path = UPSTREAM / "package.json"
+    lock_path = UPSTREAM / "package-lock.json"
+    package = json.loads(package_path.read_text(encoding="utf-8"))
+    dependencies = package.setdefault("dependencies", {})
+    changed = dependencies.get("fit-file-parser") != FIT_PARSER_VERSION
+    if changed:
+        dependencies["fit-file-parser"] = FIT_PARSER_VERSION
+        package_path.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Dependencia FIT fijada: fit-file-parser@{FIT_PARSER_VERSION}")
+
+    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {}
+    root_dependencies = lock.get("packages", {}).get("", {}).get("dependencies", {})
+    package_entry = lock.get("packages", {}).get("node_modules/fit-file-parser", {})
+    lock_ready = (root_dependencies.get("fit-file-parser") == FIT_PARSER_VERSION and package_entry.get("version") == FIT_PARSER_VERSION)
+    if changed or not lock_ready:
+        subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=UPSTREAM, check=True)
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        resolved = lock.get("packages", {}).get("node_modules/fit-file-parser", {}).get("version")
+        if resolved != FIT_PARSER_VERSION:
+            raise SystemExit(f"No se pudo fijar fit-file-parser@{FIT_PARSER_VERSION} en package-lock.json")
+        print(f"package-lock.json actualizado con fit-file-parser@{FIT_PARSER_VERSION}")
+
+def replace_once(relative_path: str, before: str, after: str) -> None:
 def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
@@ -375,6 +401,15 @@ def main() -> None:
     )
 
     install_custom_files()
+    install_fit_parser_dependency()
+
+    insert_before_once(
+        "src/app/services/functions/import.ts",
+        "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';",
+        "import { FitFormat } from '@trailence/utils/formats/fit-format';",
+        """import { FitFormat } from '@trailence/utils/formats/fit-format';
+""",
+    )
 
     insert_before_once(
         "src/app/services/functions/import.ts",
@@ -418,6 +453,10 @@ def main() -> None:
         extensions: ['kmz']
       },
       {
+        mime: 'application/octet-stream',
+        extensions: ['fit']
+      },
+      {
         mime: 'application/zip',
 """,
     )
@@ -425,7 +464,7 @@ def main() -> None:
     replace_once(
         "src/app/services/functions/import.ts",
         "const gpxFiles = zip.filter((path, entry) => !entry.dir && entry.name.toLowerCase().endsWith('.gpx'));",
-        """let gpxFiles = zip.filter((path, entry) => !entry.dir && /\\.(gpx|tcx|kml)$/i.test(entry.name));
+        """let gpxFiles = zip.filter((path, entry) => !entry.dir && /\\.(gpx|tcx|kml|fit)$/i.test(entry.name));
             if (filename.toLowerCase().endsWith('.kmz')) {
               const kmlFiles = gpxFiles.filter(entry => entry.name.toLowerCase().endsWith('.kml'));
               const mainKml = kmlFiles.find(entry => entry.name.toLowerCase().split('/').at(-1) === 'doc.kml') ?? kmlFiles[0];
@@ -434,6 +473,47 @@ def main() -> None:
 """,
     )
 
+    replace_once(
+        "src/app/services/functions/import.ts",
+        """                  const r = importGpx(injector, arraybuffer, collection.getContentOwner(), collection.uuid, zip, TrailSourceType.FILE_IMPORT, filename + '/' + gpxFile.name, Date.now());
+                  for (const rt of r) allDone.push(rt.allDone.catch(() => null)); // NOSONAR
+                  void Promise.all(r.map(rt => rt.allDone)).then(() => { // NOSONAR
+                    progress.subTitle = '' + (index + 1 + previousZipEntries + entryIndex + 1) + '/' + (nbFiles + zipEntries);
+                    progress.addWorkDone(1);
+                  });
+                  return Promise.all(r.map(rt => rt.imported));""",
+        """                  return convertFitIfNeeded(arraybuffer).then(importFile => {
+                    const r = importGpx(injector, importFile, collection.getContentOwner(), collection.uuid, zip, TrailSourceType.FILE_IMPORT, filename + '/' + gpxFile.name, Date.now());
+                    for (const rt of r) allDone.push(rt.allDone.catch(() => null)); // NOSONAR
+                    void Promise.all(r.map(rt => rt.allDone)).then(() => { // NOSONAR
+                      progress.subTitle = '' + (index + 1 + previousZipEntries + entryIndex + 1) + '/' + (nbFiles + zipEntries);
+                      progress.addWorkDone(1);
+                    });
+                    return Promise.all(r.map(rt => rt.imported));
+                  });""",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "      return Promise.all(importGpx(injector, file, collection.getContentOwner(), collection.uuid, undefined, TrailSourceType.FILE_IMPORT, filename, Date.now()).map(i => i.allDone))",
+        "      return convertFitIfNeeded(file).then(importFile => Promise.all(importGpx(injector, importFile, collection.getContentOwner(), collection.uuid, undefined, TrailSourceType.FILE_IMPORT, filename, Date.now()).map(i => i.allDone)))",
+    )
+
+    insert_before_once(
+        "src/app/services/functions/import.ts",
+        "function importGpxTrail(",
+        "convertFitIfNeeded(file)",
+        """async function convertFitIfNeeded(file: ArrayBuffer): Promise<ArrayBuffer> {
+  return FitFormat.isFit(file) ? FitFormat.convertToGpx(file) : file;
+}
+
+
+""",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
     replace_once(
         "src/app/services/functions/import.ts",
         "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",

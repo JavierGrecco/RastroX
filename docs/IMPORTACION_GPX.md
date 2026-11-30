@@ -1,4 +1,4 @@
-# Importación de recorridos GPX, TCX, KML y KMZ
+# Importación de recorridos GPX, TCX, KML, KMZ y FIT
 
 ## Formatos disponibles
 
@@ -6,9 +6,22 @@
 - **TCX:** importación de archivos `.tcx` y de archivos ZIP que los contengan.
 - **KML:** importación de archivos `.kml` sueltos o incluidos en ZIP.
 - **KMZ:** importación de paquetes comprimidos; RastroX busca primero `doc.kml` y, si no existe, utiliza el primer KML del paquete.
-- **FIT:** pendiente de incorporar.
+- **FIT:** importación de actividades y cursos desde archivos `.fit` sueltos o dentro de ZIP.
 
 La importación admite varios archivos en una misma selección. El procesamiento se realiza en el dispositivo y no requiere un servidor propio.
+
+## Conversión FIT
+
+RastroX utiliza `fit-file-parser@6.2.10`, una biblioteca JavaScript/TypeScript con licencia MIT. Se decodifica en el dispositivo desde el `ArrayBuffer` del archivo y se exige validación estricta de estructura y CRC antes de aceptar el contenido.
+
+- Los registros con coordenadas GPS válidas se convierten en puntos del recorrido.
+- Se trasladan altitud y timestamps cuando están disponibles.
+- Los puntos de curso FIT se conservan como waypoints.
+- Se aceptan archivos FIT de tipo actividad o curso; otros tipos se rechazan.
+- Cuando hay timestamps coincidentes con el inicio de vueltas, se mantienen como segmentos separados.
+- No se crean posiciones, elevaciones ni horarios a partir de promedios o datos de resumen.
+
+El modelo GPX actual no conserva todavía todas las métricas FIT (por ejemplo, frecuencia cardíaca, cadencia, potencia, temperatura o datos de sensores del fabricante). La exportación continúa siendo GPX.
 
 ## Conversión de TCX
 
@@ -33,14 +46,12 @@ El importador reconoce documentos KML y los convierte en memoria para reutilizar
 
 En archivos KMZ se extrae el KML en memoria con el lector ZIP ya utilizado por la aplicación. No se envían los archivos a ningún servicio externo.
 
-## Validación y límites
+## Validación y límites generales
 
-- Se valida XML y el elemento raíz esperado (`TrainingCenterDatabase` o `kml`).
+- Se valida XML y el elemento raíz esperado en TCX/KML.
 - Se rechazan declaraciones DTD y ENTITY.
+- FIT exige cabecera válida, integridad CRC y mensajes decodificables.
 - Se descartan coordenadas ausentes, no numéricas o fuera de rango.
-- TCX específico de sensores (por ejemplo, frecuencia cardíaca y cadencia) no se incorpora todavía al modelo de recorrido.
-- KML/KMZ no conserva todavía estilos, iconos, overlays, imágenes adjuntas ni todas las extensiones específicas.
-- FIT todavía no está habilitado.
 - Un enlace web de Wikiloc no se descarga automáticamente. Hay que descargar un archivo de recorrido compatible y abrirlo/compartirlo con RastroX.
 
 La exportación de recorridos continúa siendo GPX.
