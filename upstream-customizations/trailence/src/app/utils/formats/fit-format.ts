@@ -26,7 +26,7 @@ export class FitFormat {
       parsed = await new FitParser({
         force: false,
         strict: true,
-        mode: 'list',
+        mode: 'both',
         lengthUnit: 'm',
         speedUnit: 'm/s',
       }).parseAsync(file);
@@ -63,34 +63,50 @@ export class FitFormat {
       ? 'Actividad FIT - ' + sportNames.join(' / ')
       : fileType === 'course' ? 'Recorrido FIT' : 'Actividad FIT';
 
-    const records = (parsed.records ?? []).filter(record => {
+    const allRecords = parsed.records ?? [];
+    const isValidGpsRecord = (record: NonNullable<ParsedFit['records']>[number]): boolean => {
       const lat = record.position_lat;
       const lon = record.position_long;
       return typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
         typeof lon === 'number' && Number.isFinite(lon) && lon >= -180 && lon <= 180;
-    });
+    };
+    const records = allRecords.filter(isValidGpsRecord);
 
-    if (records.length > 0) {
+    // "both" mode maps every record into its FIT lap while retaining the flat
+    // record list. Use lap boundaries only when the parser accounted for every
+    // raw record; otherwise fall back to one segment rather than lose points.
+    const lapRecords = (parsed.laps ?? []).map(lap => lap.records ?? []);
+    const mappedRecordCount = lapRecords.reduce((count, lap) => count + lap.length, 0);
+    const lapSegments = lapRecords
+      .map(lap => lap.filter(isValidGpsRecord))
+      .filter(segment => segment.length > 0);
+    const recordSegments = mappedRecordCount === allRecords.length && lapSegments.length > 0
+      ? lapSegments
+      : records.length > 0 ? [records] : [];
+
+    if (recordSegments.length > 0) {
       const track = output.createElementNS(this.GPX_NS, 'trk');
       appendText(track, 'name', trackName);
-      const segment = output.createElementNS(this.GPX_NS, 'trkseg');
 
-      for (const record of records) {
-        const point = output.createElementNS(this.GPX_NS, 'trkpt');
-        point.setAttribute('lat', String(record.position_lat));
-        point.setAttribute('lon', String(record.position_long));
+      for (const segmentRecords of recordSegments) {
+        const segment = output.createElementNS(this.GPX_NS, 'trkseg');
+        for (const record of segmentRecords) {
+          const point = output.createElementNS(this.GPX_NS, 'trkpt');
+          point.setAttribute('lat', String(record.position_lat));
+          point.setAttribute('lon', String(record.position_long));
 
-        const altitude = record.enhanced_altitude ?? record.altitude;
-        if (typeof altitude === 'number' && Number.isFinite(altitude)) {
-          appendText(point, 'ele', String(altitude));
+          const altitude = record.enhanced_altitude ?? record.altitude;
+          if (typeof altitude === 'number' && Number.isFinite(altitude)) {
+            appendText(point, 'ele', String(altitude));
+          }
+          if (record.timestamp instanceof Date && Number.isFinite(record.timestamp.getTime())) {
+            appendText(point, 'time', record.timestamp.toISOString());
+          }
+          segment.appendChild(point);
         }
-        if (record.timestamp instanceof Date && Number.isFinite(record.timestamp.getTime())) {
-          appendText(point, 'time', record.timestamp.toISOString());
-        }
-        segment.appendChild(point);
+        track.appendChild(segment);
       }
 
-      track.appendChild(segment);
       root.appendChild(track);
     }
 
