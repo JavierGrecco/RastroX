@@ -1074,6 +1074,50 @@ if (globalThis.navigator.serviceWorker) {
 """,
     )
 
+    # Remove the unused post-import remote source metadata and elevation lookup workflows entirely.
+    replace_between_once(
+        "src/app/services/functions/import.ts",
+        "function importFromSources(",
+        "function importGpxTrail(",
+        "// Remote source metadata and server elevation enrichment are intentionally disabled in RastroX.\n\n",
+        "Remote source metadata and server elevation enrichment are intentionally disabled",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { combineLatest, firstValueFrom, of, switchMap } from 'rxjs';",
+        "import { firstValueFrom } from 'rxjs';",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { ModalController, AlertController } from '@ionic/angular';",
+        "import { ModalController } from '@ionic/angular';",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { FetchSourceService } from '../fetch-source/fetch-source.service';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { firstTimeout } from '@trailence/utils/rxjs/first-timeout';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { Trail } from '@trailence/model/trail';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { Track } from '@trailence/model/track';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { GeoService } from '../geolocation/geo.service';\n",
+        "",
+    )
+
     install_translations()
     install_import_descriptions()
 
