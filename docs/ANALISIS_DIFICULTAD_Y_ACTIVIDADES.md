@@ -48,6 +48,8 @@ La libreta de destinos permite clasificar un punto como lugar general, salto o c
 
 En un punto de pesca se guardan, además de coordenadas y nombre, especies, carnada/señuelo y observaciones sobre agua, clima y pique. Se conserva en almacenamiento local y GeoJSON, y los archivos antiguos sin categoría se importan como lugar general.
 
-La próxima ampliación útil es asociar visitas independientes a un punto: fecha/hora, nivel del río, clima, señuelo utilizado, especie, tamaño y cantidad. Esto permite volver al lugar y comparar condiciones sin convertirlo en una red social ni enviar información a un servidor.
+**Historial de visitas ya incorporado:** cada salida puede registrar fecha/hora, especie, carnada o señuelo, nivel del agua, condiciones, cantidad de capturas, tamaño de la mayor captura y notas. Los registros se incluyen en GeoJSON y se validan al importar; la cantidad de visitas por lugar está limitada para evitar archivos abusivos. Todavía no se consultan datos meteorológicos o hidrológicos externos, ni se infieren niveles del río.
+
+La siguiente evolución útil será añadir filtros y comparativas entre visitas (por especie, señuelo, nivel del río y temporada), sin convertir la libreta en una red social ni enviar datos a un servidor.
 
 **Privacidad:** los puntos de pesca pueden ser sensibles. La exportación/compartición debe ser explícita y advertir que el GeoJSON incluye coordenadas exactas.
