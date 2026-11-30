@@ -71,6 +71,12 @@
                 @if (destination.fishingDetails?.species) {
                   <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
                 }
+                @if (destination.fishingDetails?.bait) {
+                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_bait}}: {{destination.fishingDetails.bait}}</p>
+                }
+                @if (destination.fishingDetails?.conditions) {
+                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}: {{destination.fishingDetails.conditions}}</p>
+                }
                 @if (destination.description) {
                   <p>{{destination.description}}</p>
                 }
