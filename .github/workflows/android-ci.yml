@@ -54,6 +54,12 @@ jobs:
           npm run type-check
           npm test -- --run
 
+      - name: Validate complete BRouter routing engine
+        working-directory: upstream/brouter
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon test
+
       - name: Run upstream unit tests
         working-directory: upstream/trailence-front
         env:

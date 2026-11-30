@@ -47,8 +47,8 @@ No se deben crear paquetes offline a partir de descargas masivas de tile.openstr
 
 Copernicus DEM GLO-30/GLO-90 ofrece cobertura mundial y licencia gratuita con condiciones de atribución. Es un candidato adecuado para generar un modelo local de elevación para Argentina/Brasil, calcular perfiles y completar GPX sin altitud. No se debe usar una llamada web durante el análisis: el DEM se prepara al crear el paquete regional.
 
-Atribución requerida por Copernicus DEM:
-© DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA.
+Atribución requerida para productos derivados de Copernicus WorldDEM-30:
+© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. Si el DEM se modifica, la atribución debe indicar que fue producido usando Copernicus WorldDEM-30. Confirmar el texto aplicable al producto/instancia exactos antes de redistribuir cada paquete.
 
 Fuente: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
 
@@ -101,8 +101,8 @@ Para Misiones y los ríos Paraná, Uruguay e Iguazú, no debe inferirse navegabi
 
 ## Decisión de integración
 
-- **BRouter:** candidato principal para incorporar como proyecto completo (MIT), con motor Java, perfiles y segmentos .rd5 regionales. La integración todavía está en evaluación; el código y datos de ruteo no están dentro del APK principal.
-- **Copernicus DEM:** incorporar como datos regionales procesados, no como una API online.
+- **BRouter:** el repositorio completo ya está incorporado en `upstream/brouter/`, fijado a `v1.7.10` (`4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, MIT) y validado en CI con su Gradle Wrapper. Es integración de fuente, no integración runtime: el APK aún no invoca el motor y todavía faltan el plugin Capacitor y los segmentos `.rd5` regionales.
+- **Copernicus DEM:** incorporar como datos regionales procesados, no como una API online; GLO-90 es la vía inicial más predecible si no se dispone de autorización para GLO-30 Public.
 - **OpenSeaMap:** capa temática opcional con sus licencias y límites, no carta oficial.
 - **Mapsforge:** el prototipo Kotlin ya lo explora, pero no es el renderer del APK principal; estudiar integración con el mapa activo.
 - **Wikiloc:** fuente de descubrimiento y archivos GPX obtenidos por el usuario, nunca scraping masivo.

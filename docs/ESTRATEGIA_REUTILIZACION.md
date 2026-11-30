@@ -32,6 +32,18 @@ Se incorpora el repositorio completo, no un paquete npm aislado: parser, perfil 
 
 Para importar FIT se aprovechan el perfil de fabricantes/deportes, sesiones, vueltas, registros, zonas, splits, campos de desarrollador y mensajes sin mapear. Las métricas deportivas se guardan en el modelo local de puntos y los resúmenes de actividad en el recorrido; las extensiones RastroX las preservan al exportar/reimportar GPX. El procesamiento de FIT no envía contenido ni metadatos a ningún servidor.
 
+## Motor de rutas BRouter
+
+- Proyecto: https://github.com/abrensch/brouter
+- Ruta local: `upstream/brouter/`
+- Versión fijada: `v1.7.10`
+- Commit: `4d2639af77ea5ed9c30d3e400764eb6f9e8522da`
+- Licencia: MIT; el aviso original se conserva y se instala también en los recursos legales de la app.
+
+Se mantiene el repositorio íntegro como submódulo, incluidos los módulos runtime Java, herramientas de creación de segmentos, servidor, app Android upstream, perfiles, documentación y pruebas. La CI ejecuta su suite Java con el Gradle Wrapper propio de BRouter. No se incorpora la aplicación Android independiente ni se modifica el wrapper Gradle que compila Trailence.
+
+Los módulos necesarios para el motor embebido son `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions` y `brouter-codec`. `brouter-map-creator` se reserva para preparar los segmentos `.rd5` fuera del teléfono. BRouter no se considera una función visible del APK hasta que exista un plugin Capacitor local, perfiles RastroX, datos regionales y pruebas de rutas reales.
+
 ## Cómo se integra el código completo
 
 La integración disponible de GitHub permite administrar el puntero Git del upstream y mantener una copia completa y reproducible al inicializar submódulos recursivamente. No permite importar árboles Git/blob de un repositorio ajeno directamente a nuestro objeto Git: GitHub rechaza esos objetos como blobs no válidos. Por eso usamos el mecanismo Git estándar de submódulos en vez de simular una copia incompleta de cientos de archivos y recursos.

@@ -27,19 +27,26 @@ Todavía falta explotar mejor el proyecto:
 
 La integración de fuente del proyecto es completa; no todas sus capacidades están todavía visibles como funciones de producto.
 
-## BRouter: candidato para navegación local
+## BRouter: fuente completa incorporada y validada; runtime pendiente
 
-BRouter es un motor Java/Android de ruteo OSM offline con conciencia de elevación y licencia MIT. Aporta motor, perfiles de coste y un formato regional de segmentos .rd5. El repositorio debe integrarse como un todo, pero no alcanza con añadir el submódulo: el motor runtime necesita brouter-core, mapaccess, util, expressions y codec; la generación regional de segmentos usa map-creator y herramientas de preparación.
+- Proyecto: https://github.com/abrensch/brouter
+- Ruta: `upstream/brouter/`
+- Versión fijada: `v1.7.10`
+- Commit fijado: `4d2639af77ea5ed9c30d3e400764eb6f9e8522da`
+- Licencia: MIT; se conserva el `LICENSE` original y se copia el aviso a los recursos legales de RastroX.
 
-La decisión arquitectónica propuesta:
-1. integrar el repositorio completo como submódulo fijado;
-2. compilar los módulos runtime dentro de Android;
-3. exponer el cálculo mediante un plugin Capacitor local;
-4. generar segmentos para Misiones y el sur de Brasil desde PBF regionales;
-5. empaquetar perfiles diferenciados (trekking, carretera, gravel, MTB, moto/automóvil donde proceda);
-6. almacenar las rutas resultantes en el mismo modelo de recorridos.
+El submódulo contiene el repositorio completo: `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions`, `brouter-codec`, `brouter-map-creator`, `brouter-server`, la app Android upstream, documentación, perfiles y pruebas. La CI ejecuta `./gradlew --no-daemon test` usando el Gradle Wrapper de BRouter. Al no crear `local.properties` dentro del submódulo, esa validación compila y prueba los módulos Java sin incluir la app Android independiente de BRouter.
 
-El perfil river.brf del proyecto no debe confundirse con un perfil de kayak certificado: la evaluación acuática necesita obstáculos, rápidos, caudal y datos locales. BRouter tampoco sustituye una carta náutica.
+**Límite actual:** BRouter está integrado como fuente reproducible y sus módulos Java se validan, pero todavía no está conectado al APK RastroX ni calcula rutas en la interfaz. Tampoco están generados los segmentos regionales `.rd5`. No se debe presentar la navegación offline como función disponible hasta completar ambos elementos.
+
+Siguiente integración funcional:
+1. exponer los módulos runtime (`core`, `mapaccess`, `util`, `expressions`, `codec`) mediante una capa Java/Android local y un plugin Capacitor;
+2. mantener perfiles RastroX independientes para trekking, bici de ruta, gravel, MTB y motorizados, con restricciones explícitas por modalidad;
+3. producir segmentos `.rd5` desde PBF OSM regionales mediante `map-creator`, versionados como paquetes externos de datos y no dentro del APK;
+4. importar y verificar dichos paquetes de forma local, incluyendo región, fecha, fuente y atribución;
+5. devolver geometría y métricas al modelo Trailence para edición, análisis y exportación.
+
+El perfil `river.brf` de BRouter no es una certificación de seguridad acuática: kayak y navegación requieren obstáculos, rápidos, caudal, profundidad y datos locales verificados. BRouter tampoco sustituye una carta náutica.
 
 ## Otras posibilidades
 

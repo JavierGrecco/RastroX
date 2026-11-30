@@ -1,6 +1,6 @@
 # RastroX
 
-Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, acompañado por el proyecto completo FIT Parser como submódulos versionados. Las funciones reutilizadas se ejecutan desde código local y se adaptan mediante personalizaciones determinísticas.
+Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, acompañado por FIT Parser y BRouter como submódulos versionados. Las funciones reutilizadas se ejecutan desde código local y se adaptan mediante personalizaciones determinísticas.
 
 ## El proyecto completo está integrado
 
@@ -18,7 +18,7 @@ cd RastroX
 ./scripts/rastrox.sh bootstrap
 ~~~
 
-El script inicializa ambos submódulos si clonaste RastroX sin `--recurse-submodules`. El parser FIT se importa desde su fuente TypeScript local; no existe una dependencia npm de FIT ni una llamada a un servidor durante la importación.
+El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local; BRouter se valida desde su repositorio completo y se mantiene fijado a una versión estable. El motor BRouter todavía no está invocado por el APK: falta el puente nativo y el paquete regional `.rd5`.
 
 ## Ejecutar y modificar
 
@@ -30,7 +30,7 @@ Instalá Node.js 24, JDK 21 y Android SDK 36. Luego:
 ./scripts/rastrox.sh build-debug
 ~~~
 
-El comando `test` ejecuta también la validación de perfil, TypeScript y suite unitaria del parser FIT completo, además de las pruebas de la aplicación. Sus dependencias npm se instalan dentro del submódulo solo para desarrollo/pruebas; RastroX sigue importando el código FIT directamente desde ese submódulo y no incluye el paquete npm como dependencia de ejecución.
+El comando `test` ejecuta la validación de perfil, TypeScript y suite unitaria de FIT Parser, las pruebas del motor BRouter y las pruebas de la aplicación. Sus dependencias npm se instalan dentro del submódulo solo para desarrollo/pruebas; RastroX sigue importando el código FIT directamente desde ese submódulo y no incluye el paquete npm como dependencia de ejecución.
 
 El APK queda en:
 
@@ -45,6 +45,10 @@ Primera adaptación:
 - Sesión anónima local como inicio predeterminado en web y Android, sin registro ni autenticación de servidor.
 - Bloqueo de API remotas, sincronización, consultas de conectividad y descargas externas durante la ejecución.
 - Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
+
+## Motor de rutas BRouter (fuente integrada)
+
+El repositorio completo `abrensch/brouter` está fijado a la versión `v1.7.10`, commit `4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, bajo licencia MIT. La CI ejecuta sus pruebas Java usando su propio Gradle Wrapper, por separado del build Android de Trailence. Esto incorpora y valida el código fuente, pero **no significa que el APK ya calcule rutas BRouter**: para eso faltan el puente Android/Capacitor, perfiles RastroX y segmentos regionales `.rd5`.
 
 ## Funciones reutilizadas del upstream
 
@@ -94,6 +98,7 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 - upstream/trailence-front/: aplicación base completa, fijada por submódulo.
 - upstream/fit-parser/: parser FIT completo (perfil, decoder, encoder, lector raw, ejemplos, pruebas y documentación), fijado por submódulo.
+- upstream/brouter/: motor de rutas offline completo (core, mapaccess, util, expressions, codec, map creator, servidor, perfiles y pruebas), fijado por submódulo.
 - patches/trailence/: personalizaciones aplicables al upstream.
 - scripts/rastrox.sh: inicialización, dependencias, pruebas y compilación Android.
 - app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
@@ -105,4 +110,4 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 ## Licencias
 
-Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. El proyecto completo `jimmykane/fit-parser` se incorpora como submódulo MIT con su `LICENSE` original; el aviso también se copia a los recursos de la aplicación. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Los proyectos completos `jimmykane/fit-parser` y `abrensch/brouter` se incorporan como submódulos MIT con sus `LICENSE` originales; ambos avisos se copian a los recursos de la aplicación. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
