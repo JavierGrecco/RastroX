@@ -3,6 +3,22 @@ import { Observable, merge, of, switchMap, map, firstValueFrom } from 'rxjs';
 import { Db } from '../database/storage/db';
 import { DbTable } from '../database/storage/db-table';
 
+export type SavedDestinationCategory =
+  | 'general'
+  | 'waterfall'
+  | 'fishing'
+  | 'boat-access'
+  | 'trailhead'
+  | 'viewpoint'
+  | 'camp'
+  | 'water-source';
+
+export interface FishingSpotDetails {
+  species?: string;
+  bait?: string;
+  conditions?: string;
+}
+
 export interface SavedDestination {
   id: string;
   name: string;
@@ -12,6 +28,9 @@ export interface SavedDestination {
   createdAt: number;
   updatedAt: number;
   source: 'map' | 'gps' | 'shared-link' | 'manual';
+  /** Optional to keep older local records readable. */
+  category?: SavedDestinationCategory;
+  fishingDetails?: FishingSpotDetails;
 }
 
 @Injectable({ providedIn: 'root' })
