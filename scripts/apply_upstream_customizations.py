@@ -355,6 +355,46 @@ def main() -> None:
     install_custom_files()
 
     replace_once(
+        "src/app/services/functions/import.ts",
+        "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';",
+        "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';\nimport { TcxFormat } from '@trailence/utils/formats/tcx-format';",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        """      {
+        mime: 'application/gpx+xml',
+        extensions: ['gpx']
+      },
+      {
+        mime: 'application/zip',
+""",
+        """      {
+        mime: 'application/gpx+xml',
+        extensions: ['gpx']
+      },
+      {
+        mime: 'application/vnd.garmin.tcx+xml',
+        extensions: ['tcx']
+      },
+      {
+        mime: 'application/zip',
+""",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "const gpxFiles = zip.filter((path, entry) => !entry.dir && entry.name.toLowerCase().endsWith('.gpx'));",
+        "const gpxFiles = zip.filter((path, entry) => !entry.dir && /\\.(gpx|tcx)$/i.test(entry.name));",
+    )
+
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "    const imported = GpxFormat.importGpx(file, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
+        "    const importFile = TcxFormat.isTcx(file) ? TcxFormat.convertToGpx(file) : file;\n    const imported = GpxFormat.importGpx(importFile, owner, collectionUuid, injector.get(PreferencesService), injector.get(OfflineMapService), injector.get(WorkerService), injector.get(TrackComputedDataCacheService), injector.get(NetworkService), sourceType, source, sourceDate);",
+    )
+
+    replace_once(
         "src/app/routes/parts/app.routes.ts",
         """  {
     path: 'stats',
