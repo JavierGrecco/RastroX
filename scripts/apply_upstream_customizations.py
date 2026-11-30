@@ -1153,7 +1153,7 @@ if (globalThis.navigator.serviceWorker) {
     # Local persistence remains enabled, but no store is ever polled or synchronized with a server.
     replace_once(
         "src/app/services/database/store/store.service.ts",
-        "const AUTO_UPDATE_FROM_SERVER_EVERY = 30 * 60 * 1000;\\n",
+        "const AUTO_UPDATE_FROM_SERVER_EVERY = 30 * 60 * 1000;\n",
         "",
     )
     replace_once(
