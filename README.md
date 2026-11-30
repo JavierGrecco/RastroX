@@ -64,7 +64,7 @@ RastroX inicia una sesión anónima local tanto en web como en Android. Los reco
 
 La capa HTTP, `fetch`, la política CSP y el cliente HTTP nativo bloquean las solicitudes a APIs y servicios externos. Los mapas se muestran únicamente desde mosaicos que ya estén en la caché local; la descarga de mapas nuevos está deshabilitada dentro de RastroX. El flujo de importación GPX/TCX/KML/KMZ/FIT se ejecuta en el dispositivo.
 
-La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario.
+La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario. La lista de pruebas funcionales en modo avión está en `docs/VALIDACION_MODO_LOCAL.md`.
 
 ## Qué desarrollaremos nosotros
 
