@@ -69,6 +69,19 @@ La capa HTTP, `fetch`, la política CSP y el cliente HTTP nativo bloquean las so
 
 La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario. La lista de pruebas funcionales en modo avión está en `docs/VALIDACION_MODO_LOCAL.md`.
 
+## Actividades outdoor y lugares especiales
+
+- Evaluación orientativa de dificultad por actividad usando ascenso, descenso y pendientes (caminata, trekking, running y ciclismo).
+- Actividades de kayak, pesca, motociclismo, conducción y 4x4 en el selector.
+- Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones.
+- Importación local de paquetes de mapas raster XYZ/TMS desde ZIP.
+
+Documentación:
+- `docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md`
+- `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
+- `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
+- `docs/PAQUETES_MAPAS_OFFLINE.md`
+
 ## Qué desarrollaremos nosotros
 
 Solo las diferencias que no estén suficientemente resueltas por el upstream:
