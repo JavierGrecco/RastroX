@@ -37,6 +37,8 @@ export class FitFormat {
         typeof value === 'string' ||
         typeof value === 'boolean' ||
         Array.isArray(value) ||
+        ArrayBuffer.isView(value) ||
+        value instanceof ArrayBuffer ||
         (typeof value === 'object' && value.constructor === Object)
       ) {
         metrics[key] = value;
@@ -70,7 +72,24 @@ export class FitFormat {
         developerDataIds: parsed.developer_data_ids ?? [],
         fieldDescriptions: parsed.field_descriptions ?? [],
         rawDeveloperFields: parsed.raw_developer_fields ?? [],
+        rawMessages: parsed.raw_messages ?? [],
         unmappedMessages: parsed.unmapped_messages ?? [],
+        // Preserve other recognized FIT message families without duplicating records,
+        // sessions, laps, events or the course points already represented above.
+        otherMessages: (() => {
+          const {
+            record: _records,
+            session: _sessions,
+            lap: _laps,
+            event: _events,
+            course_point: _coursePoints,
+            file_id: _fileIds,
+            developer_data_id: _developerDataIds,
+            field_description: _fieldDescriptions,
+            ...messages
+          } = parsed.messages ?? {};
+          return messages;
+        })(),
         hrv: parsed.hrv ?? [],
         deviceInfos: parsed.device_infos ?? [],
       })),
