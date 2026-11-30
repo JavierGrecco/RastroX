@@ -73,7 +73,7 @@ La instalación de herramientas de compilación sigue requiriendo preparar el en
 
 - Evaluación orientativa de dificultad por actividad usando ascenso, descenso y pendientes (caminata, trekking, running y ciclismo).
 - Actividades de kayak, pesca, motociclismo, conducción y 4x4 en el selector.
-- Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones.
+- Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones, además de un historial local de visitas y capturas exportable en GeoJSON.
 - Importación local de paquetes de mapas raster XYZ/TMS desde ZIP.
 
 Documentación:
