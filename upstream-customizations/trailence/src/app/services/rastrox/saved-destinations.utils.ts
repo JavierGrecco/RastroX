@@ -1,4 +1,23 @@
-import type { SavedDestination } from './saved-destinations.service';
+import type { FishingSpotDetails, SavedDestination, SavedDestinationCategory } from './saved-destinations.service';
+
+const DESTINATION_CATEGORIES: readonly SavedDestinationCategory[] = [
+  'general', 'waterfall', 'fishing', 'boat-access', 'trailhead', 'viewpoint', 'camp', 'water-source',
+];
+
+function safeFishingDetails(value: unknown): FishingSpotDetails | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const details = value as Record<string, unknown>;
+  const clean = (candidate: unknown, max: number): string | undefined =>
+    typeof candidate === 'string' && candidate.trim().length > 0
+      ? candidate.trim().slice(0, max)
+      : undefined;
+  const result = {
+    species: clean(details.species, 300),
+    bait: clean(details.bait, 300),
+    conditions: clean(details.conditions, 2000),
+  };
+  return Object.values(result).some(Boolean) ? result : undefined;
+}
 
 export interface Coordinates {
   latitude: number;
@@ -83,6 +102,8 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
         createdAt: destination.createdAt,
         updatedAt: destination.updatedAt,
         source: destination.source,
+        category: destination.category ?? 'general',
+        fishingDetails: destination.category === 'fishing' ? safeFishingDetails(destination.fishingDetails) : undefined,
       },
     })),
   }, null, 2);
@@ -136,6 +157,10 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
     }
 
     const description = typeof properties.description === 'string' ? properties.description : '';
+    const category = DESTINATION_CATEGORIES.includes(properties.category)
+      ? properties.category as SavedDestinationCategory
+      : 'general';
+    const fishingDetails = category === 'fishing' ? safeFishingDetails(properties.fishingDetails) : undefined;
     if (description.length > 10000) {
       throw new Error('Description is too long in GeoJSON feature ' + (index + 1) + '.');
     }
@@ -149,6 +174,8 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       createdAt: now,
       updatedAt: now,
       source: 'manual' as const,
+      category,
+      fishingDetails,
     };
   });
 }
