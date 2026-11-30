@@ -49,13 +49,13 @@ Primera adaptación:
 ## Funciones reutilizadas del upstream
 
 - Grabación GPS y seguimiento de tracks.
-- Visualización de mapas que ya estén guardados en la caché local; RastroX no descarga mosaicos nuevos.
+- Visualización de mapas guardados en caché e importación de paquetes offline XYZ/TMS desde ZIP. RastroX no descarga mosaicos nuevos.
 - Importación GPX, TCX, KML, KMZ y FIT; exportación GPX. FIT conserva segmentos por vuelta, puntos de curso, métricas deportivas y datos de desarrollador.
 - Waypoints, edición de recorridos y perfiles de elevación.
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
-- El APK Android no declara permiso `INTERNET`; la política de red se aplica también al nivel del sistema operativo.
+- El APK Android no declara permiso `INTERNET`; la política de red se aplica también al nivel del sistema operativo. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
 
 ## Destinos guardados
 
