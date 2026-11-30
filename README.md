@@ -30,6 +30,8 @@ Instalá Node.js 24, JDK 21 y Android SDK 36. Luego:
 ./scripts/rastrox.sh build-debug
 ~~~
 
+El comando `test` ejecuta también la validación de perfil, TypeScript y suite unitaria del parser FIT completo, además de las pruebas de la aplicación. Sus dependencias npm se instalan dentro del submódulo solo para desarrollo/pruebas; RastroX sigue importando el código FIT directamente desde ese submódulo y no incluye el paquete npm como dependencia de ejecución.
+
 El APK queda en:
 
 upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
