@@ -376,10 +376,11 @@ def main() -> None:
 
     install_custom_files()
 
-    replace_once(
+    insert_before_once(
         "src/app/services/functions/import.ts",
         "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';",
-        "import { GpxFormat, ImportedTrail } from '@trailence/utils/formats/gpx-format';\nimport { TcxFormat } from '@trailence/utils/formats/tcx-format';",
+        "import { TcxFormat } from '@trailence/utils/formats/tcx-format';",
+        "import { TcxFormat } from '@trailence/utils/formats/tcx-format';\\n",
     )
 
     replace_once(
