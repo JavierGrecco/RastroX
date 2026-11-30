@@ -1,7 +1,7 @@
 import { FitFormat } from './fit-format';
+import FitParser, { FitBaseType, FitEncoder } from '../../../../../fit-parser/src/fit-parser.js';
 
 async function createFitFile(latitude = -27.1, longitude = -55.1, withLapBoundaries = false): Promise<ArrayBuffer> {
-  const { FitBaseType, FitEncoder } = await import('fit-file-parser');
   const encoder = new FitEncoder();
   const start = FitEncoder.toFitTimestamp(new Date('2025-06-01T10:00:00.000Z'));
   encoder.writeMessage(0, [
@@ -18,6 +18,11 @@ async function createFitFile(latitude = -27.1, longitude = -55.1, withLapBoundar
       {number: 0, size: 4, baseType: FitBaseType.Sint32, value: semicircles(lat)},
       {number: 1, size: 4, baseType: FitBaseType.Sint32, value: semicircles(lon)},
       {number: 2, size: 2, baseType: FitBaseType.Uint16, value: (altitude + 500) * 5},
+      {number: 3, size: 1, baseType: FitBaseType.Uint8, value: 155},
+      {number: 4, size: 1, baseType: FitBaseType.Uint8, value: 82},
+      {number: 6, size: 2, baseType: FitBaseType.Uint16, value: 3200},
+      {number: 7, size: 2, baseType: FitBaseType.Uint16, value: 245},
+      {number: 13, size: 1, baseType: FitBaseType.Sint8, value: 18},
     ]);
   };
   if (withLapBoundaries) {
@@ -57,11 +62,19 @@ describe('FitFormat', () => {
     expect(Number(points[0].getAttribute('lon'))).toBeCloseTo(-55.1, 5);
     expect(points[0].getElementsByTagNameNS(gpxNs, 'ele')[0].textContent).toBe('245');
     expect(points[0].getElementsByTagNameNS(gpxNs, 'time')[0].textContent).toBe('2025-06-01T10:00:00.000Z');
+    const extNs = 'https://trailence.org/schemas/gpx_extension/1';
+    const metrics = JSON.parse(doc.getElementsByTagNameNS(extNs, 'fit_metrics')[0].textContent ?? '{}');
+    expect(metrics.heart_rate).toBe(155);
+    expect(metrics.cadence).toBe(82);
+    expect(metrics.power).toBe(245);
+    expect(metrics.temperature).toBe(18);
+    const summary = JSON.parse(doc.getElementsByTagNameNS(extNs, 'fit_summary')[0].textContent ?? '{}');
+    expect(summary.format).toBe('FIT');
+    expect(summary.files.length).toBe(1);
   });
 
   it('preserves FIT lap boundaries as independent GPX segments', async () => {
     const file = await createFitFile(-27.1, -55.1, true);
-    const {default: FitParser} = await import('fit-file-parser');
     const parsed = await new FitParser({mode: 'both', force: false, strict: true}).parseAsync(file);
 
     expect(parsed.laps?.map(lap => lap.records?.length)).toEqual([2, 2]);
