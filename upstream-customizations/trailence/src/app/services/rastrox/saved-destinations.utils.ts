@@ -25,24 +25,25 @@ function safeFishingVisits(value: unknown): FishingSpotVisit[] | undefined {
   for (const item of value.slice(0, 1000)) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const candidate = item as Record<string, unknown>;
-    const visitedAt = typeof candidate.visitedAt === 'number' && Number.isFinite(candidate.visitedAt) && candidate.visitedAt > 0
-      ? candidate.visitedAt : undefined;
+    const visitedAt = typeof candidate['visitedAt'] === 'number' && Number.isFinite(candidate['visitedAt']) && candidate['visitedAt'] > 0
+      ? candidate['visitedAt'] : undefined;
     if (visitedAt === undefined) continue;
     const clean = (field: unknown, max: number): string | undefined =>
       typeof field === 'string' && field.trim().length > 0 ? field.trim().slice(0, max) : undefined;
-    const boundedNumber = (field: unknown, max: number): number | undefined =>
-      typeof field === 'number' && Number.isFinite(field) && field >= 0 && field <= max ? field : undefined;
+    const boundedNumber = (field: unknown, max: number, integerOnly = false): number | undefined =>
+      typeof field === 'number' && Number.isFinite(field) && field >= 0 && field <= max &&
+      (!integerOnly || Number.isInteger(field)) ? field : undefined;
     visits.push({
-      id: typeof candidate.id === 'string' && candidate.id.trim()
-        ? candidate.id.trim().slice(0, 80) : createDestinationId(),
+      id: typeof candidate['id'] === 'string' && candidate['id'].trim()
+        ? candidate['id'].trim().slice(0, 80) : createDestinationId(),
       visitedAt,
-      species: clean(candidate.species, 300),
-      bait: clean(candidate.bait, 300),
-      waterLevel: clean(candidate.waterLevel, 300),
-      conditions: clean(candidate.conditions, 2000),
-      catchCount: boundedNumber(candidate.catchCount, 5000),
-      largestCatchCm: boundedNumber(candidate.largestCatchCm, 2000),
-      notes: clean(candidate.notes, 4000),
+      species: clean(candidate['species'], 300),
+      bait: clean(candidate['bait'], 300),
+      waterLevel: clean(candidate['waterLevel'], 300),
+      conditions: clean(candidate['conditions'], 2000),
+      catchCount: boundedNumber(candidate['catchCount'], 5000, true),
+      largestCatchCm: boundedNumber(candidate['largestCatchCm'], 2000),
+      notes: clean(candidate['notes'], 4000),
     });
   }
   return visits.length > 0 ? visits : undefined;
