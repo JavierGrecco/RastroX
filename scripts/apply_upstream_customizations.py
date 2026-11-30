@@ -4,11 +4,10 @@
 from pathlib import Path
 import json
 import shutil
-import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = ROOT / "upstream" / "trailence-front"
-FIT_PARSER_VERSION = "6.2.10"
+FIT_PARSER = ROOT / "upstream" / "fit-parser"
 CUSTOM_FILES = ROOT / "upstream-customizations" / "trailence"
 
 TRANSLATIONS = {
@@ -258,29 +257,6 @@ def install_import_descriptions() -> None:
         print(f"Descripción de importación GPX/TCX/KML/KMZ/FIT actualizada: {lang}")
 
 
-def install_fit_parser_dependency() -> None:
-    package_path = UPSTREAM / "package.json"
-    lock_path = UPSTREAM / "package-lock.json"
-    package = json.loads(package_path.read_text(encoding="utf-8"))
-    dependencies = package.setdefault("dependencies", {})
-    changed = dependencies.get("fit-file-parser") != FIT_PARSER_VERSION
-    if changed:
-        dependencies["fit-file-parser"] = FIT_PARSER_VERSION
-        package_path.write_text(json.dumps(package, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"Dependencia FIT fijada: fit-file-parser@{FIT_PARSER_VERSION}")
-
-    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {}
-    root_dependencies = lock.get("packages", {}).get("", {}).get("dependencies", {})
-    package_entry = lock.get("packages", {}).get("node_modules/fit-file-parser", {})
-    lock_ready = (root_dependencies.get("fit-file-parser") == FIT_PARSER_VERSION and package_entry.get("version") == FIT_PARSER_VERSION)
-    if changed or not lock_ready:
-        subprocess.run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=UPSTREAM, check=True)
-        lock = json.loads(lock_path.read_text(encoding="utf-8"))
-        resolved = lock.get("packages", {}).get("node_modules/fit-file-parser", {}).get("version")
-        if resolved != FIT_PARSER_VERSION:
-            raise SystemExit(f"No se pudo fijar fit-file-parser@{FIT_PARSER_VERSION} en package-lock.json")
-        print(f"package-lock.json actualizado con fit-file-parser@{FIT_PARSER_VERSION}")
-
 def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
@@ -305,6 +281,67 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
         "No se modificó el archivo."
     )
 
+
+
+def replace_once_in(path: Path, before: str, after: str, expected: int = 1) -> None:
+    if not path.is_file():
+        raise SystemExit(f"Falta el archivo esperado: {path}")
+    content = path.read_text(encoding="utf-8")
+    before_count = content.count(before)
+    after_count = content.count(after)
+    if before_count == expected and after_count == 0:
+        path.write_text(content.replace(before, after), encoding="utf-8")
+        print(f"Adaptación local FIT: {path.relative_to(ROOT)}")
+        return
+    if before_count == 0 and after_count == expected:
+        print(f"Adaptación FIT ya aplicada: {path.relative_to(ROOT)}")
+        return
+    raise SystemExit(
+        f"Conflicto al adaptar FIT en {path}: "
+        f"texto original={before_count}, texto RastroX={after_count}, esperado={expected}."
+    )
+
+
+def apply_fit_parser_browser_adaptation() -> None:
+    if not (FIT_PARSER / "src" / "fit-parser.ts").is_file():
+        raise SystemExit("Falta el submódulo completo upstream/fit-parser.")
+
+    binary = FIT_PARSER / "src" / "binary.ts"
+    replace_once_in(binary, "import { Buffer } from 'buffer'\n", "")
+    replace_once_in(
+        binary,
+        "return Buffer.from(temp).toString('utf-8')",
+        "return new TextDecoder('utf-8').decode(new Uint8Array(temp))",
+    )
+    replace_once_in(
+        binary,
+        """export function getArrayBuffer(buffer: ArrayBuffer | Buffer): ArrayBuffer {
+  if (buffer instanceof ArrayBuffer) {
+    return buffer
+  }
+  const ab = new ArrayBuffer(buffer.length)
+  const view = new Uint8Array(ab)
+  for (let i = 0; i < buffer.length; ++i) {
+    view[i] = buffer[i]
+  }
+  return ab
+}""",
+        """export function getArrayBuffer(buffer: ArrayBuffer): ArrayBuffer {
+  return buffer
+}""",
+    )
+
+    parser = FIT_PARSER / "src" / "fit-parser.ts"
+    replace_once_in(parser, "import type { Buffer } from 'buffer'\n", "")
+    replace_once_in(parser, "ArrayBuffer | Buffer<ArrayBuffer>", "ArrayBuffer", expected=4)
+    replace_once_in(
+        parser,
+        """const blob = content instanceof ArrayBuffer
+      ? new Uint8Array(content)
+      : new Uint8Array(content.buffer, content.byteOffset, content.byteLength)""",
+        "const blob = new Uint8Array(content)",
+        expected=2,
+    )
 
 
 def insert_before_once(relative_path: str, anchor: str, marker: str, insertion: str) -> None:
@@ -399,8 +436,100 @@ def main() -> None:
       }""",
     )
 
+    apply_fit_parser_browser_adaptation()
     install_custom_files()
-    install_fit_parser_dependency()
+
+    # Store FIT sensor measurements in Trailence's local point DTO/model.
+    replace_once("src/app/model/point-descriptor.ts",
+                 "  speed?: number;\n",
+                 "  speed?: number;\n  sportMetrics?: Record<string, unknown>;\n")
+    replace_once("src/app/model/point-descriptor.ts",
+                 "    speed: p.speed,\n",
+                 "    speed: p.speed,\n    sportMetrics: p.sportMetrics ? {...p.sportMetrics} : undefined,\n")
+    replace_once("src/app/model/point-descriptor.ts",
+                 "    p1.speed === p2.speed;",
+                 "    p1.speed === p2.speed &&\n    JSON.stringify(p1.sportMetrics ?? {}) === JSON.stringify(p2.sportMetrics ?? {});")
+    replace_once("src/app/model/dto/point.ts",
+                 "    s?: number;\n",
+                 "    s?: number;\n    m?: Record<string, unknown>;\n")
+    replace_once("src/app/model/point-dto-mapper.ts",
+                 "      speed: this.toValue(dto.s, previous?.speed, SPEED_FACTOR),\n",
+                 "      speed: this.toValue(dto.s, previous?.speed, SPEED_FACTOR),\n      sportMetrics: dto.m === undefined ? previous?.sportMetrics : dto.m,\n")
+    replace_once("src/app/model/point-dto-mapper.ts",
+                 "      s: point.speed === undefined ? undefined : Math.round(point.speed * SPEED_FACTOR),\n",
+                 "      s: point.speed === undefined ? undefined : Math.round(point.speed * SPEED_FACTOR),\n      m: point.sportMetrics,\n")
+    replace_once("src/app/model/point-dto-mapper.ts",
+                 "    dto.s = this.diff(point.speed, previous.speed, SPEED_FACTOR)\n",
+                 "    dto.s = this.diff(point.speed, previous.speed, SPEED_FACTOR)\n    if (JSON.stringify(point.sportMetrics ?? {}) !== JSON.stringify(previous.sportMetrics ?? {})) dto.m = point.sportMetrics ?? {}\n")
+
+    # Store FIT activity/lap/zone/developer metadata in the local trail DTO.
+    replace_once("src/app/model/dto/trail.ts",
+                 "  publicationData?: {[key: string]: any};\n",
+                 "  publicationData?: {[key: string]: any};\n  fitSummary?: Record<string, unknown>;\n")
+    replace_once("src/app/model/trail.ts",
+                 "  public publicationData?: {[key: string]: any};\n",
+                 "  public publicationData?: {[key: string]: any};\n  public fitSummary?: Record<string, unknown>;\n")
+    replace_once("src/app/model/trail.ts",
+                 "    this.publicationData = dto.publicationData ?? undefined;\n",
+                 "    this.publicationData = dto.publicationData ?? undefined;\n    this.fitSummary = dto.fitSummary as Record<string, unknown> | undefined;\n")
+    replace_once("src/app/model/trail.ts",
+                 "      publicationData: this.publicationData,\n",
+                 "      publicationData: this.publicationData,\n      fitSummary: this.fitSummary,\n")
+
+    # Preserve RastroX FIT-specific GPX extensions when importing/exporting tracks.
+    replace_once("src/app/utils/formats/gpx-format-raw.ts",
+                 "        const location = XmlUtils.getChildText(extensions, 'location');",
+                 """        const fitSummaryNode = XmlUtils.getChild(extensions, 'fit_summary');
+        if (fitSummaryNode?.textContent) {
+          try {
+            const value = JSON.parse(fitSummaryNode.textContent);
+            if (value && typeof value === 'object' && !Array.isArray(value)) trailDto.fitSummary = value;
+          } catch { /* Ignore malformed optional RastroX FIT metadata. */ }
+        }
+        const location = XmlUtils.getChildText(extensions, 'location');""")
+    replace_once("src/app/utils/formats/gpx-format-raw.ts",
+                 "    let heading = undefined;\n    let speed = undefined;",
+                 "    let heading = undefined;\n    let speed = undefined;\n    let sportMetrics: Record<string, unknown> | undefined;")
+    replace_once("src/app/utils/formats/gpx-format-raw.ts",
+                 "        speed = speedNode ? TypeUtils.toFloat(speedNode.textContent) : undefined;\n      }",
+                 """        speed = speedNode ? TypeUtils.toFloat(speedNode.textContent) : undefined;
+        const fitMetricsNode = XmlUtils.getChild(extensions, 'fit_metrics');
+        if (fitMetricsNode?.textContent) {
+          try {
+            const value = JSON.parse(fitMetricsNode.textContent);
+            if (value && typeof value === 'object' && !Array.isArray(value)) sportMetrics = value;
+          } catch { /* Ignore malformed optional RastroX point metrics. */ }
+        }
+      }""")
+    replace_once("src/app/utils/formats/gpx-format-raw.ts",
+                 "    return { pos: {lat, lng}, ele: elevation, time: time?.getTime(), posAccuracy: hdop, eleAccuracy: vdop, heading, speed };",
+                 "    return { pos: {lat, lng}, ele: elevation, time: time?.getTime(), posAccuracy: hdop, eleAccuracy: vdop, heading, speed, sportMetrics };")
+    replace_once("src/app/utils/formats/gpx-format.ts",
+                 "photos.length > 0 || trail.activity?.length || trail.sourceType",
+                 "photos.length > 0 || trail.activity?.length || trail.sourceType || trail.fitSummary")
+    replace_once("src/app/utils/formats/gpx-format.ts",
+                 """        if (trail.activity?.length) {
+          gpx += '<ext:activity>' + XmlUtils.escapeHtml(trail.activity) + '</ext:activity>';
+        }""",
+                 """        if (trail.activity?.length) {
+          gpx += '<ext:activity>' + XmlUtils.escapeHtml(trail.activity) + '</ext:activity>';
+        }
+        if (trail.fitSummary) {
+          gpx += '<ext:fit_summary>' + XmlUtils.escapeHtml(JSON.stringify(trail.fitSummary)) + '</ext:fit_summary>';
+        }""")
+    replace_once("src/app/utils/formats/gpx-format.ts",
+                 "    if (pt.heading !== undefined || pt.speed !== undefined) {",
+                 "    if (pt.heading !== undefined || pt.speed !== undefined || pt.sportMetrics) {")
+    replace_once("src/app/utils/formats/gpx-format.ts",
+                 """      if (pt.speed) {
+        gpx += '<ext:speed>' + pt.speed.toFixed(2) + '</ext:speed>';
+      }""",
+                 """      if (pt.speed) {
+        gpx += '<ext:speed>' + pt.speed.toFixed(2) + '</ext:speed>';
+      }
+      if (pt.sportMetrics) {
+        gpx += '<ext:fit_metrics>' + XmlUtils.escapeHtml(JSON.stringify(pt.sportMetrics)) + '</ext:fit_metrics>';
+      }""")
 
     insert_before_once(
         "src/app/services/functions/import.ts",
