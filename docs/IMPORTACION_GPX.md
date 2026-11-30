@@ -1,10 +1,12 @@
-# Importación de recorridos GPX y TCX
+# Importación de recorridos GPX, TCX, KML y KMZ
 
 ## Formatos disponibles
 
 - **GPX:** importación y exportación.
 - **TCX:** importación de archivos `.tcx` y de archivos ZIP que los contengan.
-- **KML/KMZ/FIT:** pendientes de incorporar.
+- **KML:** importación de archivos `.kml` sueltos o incluidos en ZIP.
+- **KMZ:** importación de paquetes comprimidos; RastroX busca primero `doc.kml` y, si no existe, utiliza el primer KML del paquete.
+- **FIT:** pendiente de incorporar.
 
 La importación admite varios archivos en una misma selección. El procesamiento se realiza en el dispositivo y no requiere un servidor propio.
 
@@ -17,19 +19,28 @@ El importador reconoce el elemento raíz `TrainingCenterDatabase` y transforma e
 - Si el TCX contiene `Courses` en lugar de actividades, se importa el track del curso y sus puntos de curso como waypoints.
 - Se trasladan coordenadas GPS, altitud y fecha/hora de cada punto.
 - Se descartan puntos con coordenadas ausentes, no numéricas o fuera de los rangos WGS84.
-- Si no queda ningún punto GPS válido, el archivo se rechaza.
 
-Los datos TCX específicos de sensores (por ejemplo, frecuencia cardíaca o cadencia) no se convierten todavía al modelo de recorrido. La conversión no inventa esos valores ni distancias. La exportación sigue siendo GPX.
+## Conversión de KML/KMZ
 
-## Validación
+El importador reconoce documentos KML y los convierte en memoria para reutilizar el flujo de recorridos existente:
 
-- Se valida el XML y el tipo de documento.
+- `LineString` se convierte en segmentos; sus coordenadas KML `longitud,latitud[,altitud]` se validan contra rangos WGS84.
+- Varias líneas de un mismo `Placemark` se mantienen como segmentos separados y no se conectan entre sí.
+- Los `Point` se conservan como waypoints con nombre, descripción y altitud cuando están disponibles.
+- Los tracks de la extensión Google `gx:Track` importan coordenadas, altitud y marcas de tiempo emparejadas.
+- Un KML que solo contiene puntos crea un recorrido sin geometría lineal y mantiene esos elementos como waypoints; no se inventan tramos ni distancias.
+- Las geometrías de polígonos y el estilo visual KML no se convierten en tracks.
+
+En archivos KMZ se extrae el KML en memoria con el lector ZIP ya utilizado por la aplicación. No se envían los archivos a ningún servicio externo.
+
+## Validación y límites
+
+- Se valida XML y el elemento raíz esperado (`TrainingCenterDatabase` o `kml`).
 - Se rechazan declaraciones DTD y ENTITY.
-- Se rechazan archivos TCX sin recorridos con puntos GPS utilizables.
-- Los nombres y espacios de nombres XML de TCX se manejan por nombre local, no por un prefijo fijo.
+- Se descartan coordenadas ausentes, no numéricas o fuera de rango.
+- TCX específico de sensores (por ejemplo, frecuencia cardíaca y cadencia) no se incorpora todavía al modelo de recorrido.
+- KML/KMZ no conserva todavía estilos, iconos, overlays, imágenes adjuntas ni todas las extensiones específicas.
+- FIT todavía no está habilitado.
+- Un enlace web de Wikiloc no se descarga automáticamente. Hay que descargar un archivo de recorrido compatible y abrirlo/compartirlo con RastroX.
 
-## Limitaciones
-
-- Un enlace web de Wikiloc no se descarga automáticamente como archivo de ruta. Para importar un recorrido de esa plataforma hay que descargar el archivo compatible y abrirlo/compartirlo con RastroX.
-- KML, KMZ y FIT todavía no están habilitados.
-- La conversión TCX importa los campos de recorrido enumerados arriba; los metadatos o extensiones que no estén en ese modelo no se conservan como campos editables.
+La exportación de recorridos continúa siendo GPX.
