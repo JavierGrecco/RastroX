@@ -3,8 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 UPSTREAM_DIR="$ROOT_DIR/upstream/trailence-front"
+FIT_PARSER_DIR="$ROOT_DIR/upstream/fit-parser"
 PATCH_DIR="$ROOT_DIR/patches/trailence"
 PINNED_COMMIT="ca67c521de2914621f392951598c6a471ecf99e3"
+PINNED_FIT_PARSER_COMMIT="5c3f60d87b24ef2978daa888c8632b9f6ff5f9b8"
 
 usage() {
   cat <<'EOF'
@@ -32,6 +34,17 @@ init_upstream() {
     echo "Revisar y actualizar el pin antes de compilar." >&2
     exit 1
   fi
+
+  if [[ ! -f "$FIT_PARSER_DIR/src/fit-parser.ts" ]]; then
+    echo "No se pudo inicializar upstream/fit-parser." >&2
+    exit 1
+  fi
+  actual_fit_parser="$(git -C "$FIT_PARSER_DIR" rev-parse HEAD)"
+  if [[ "$actual_fit_parser" != "$PINNED_FIT_PARSER_COMMIT" ]]; then
+    echo "Versión FIT parser inesperada: $actual_fit_parser (esperada: $PINNED_FIT_PARSER_COMMIT)." >&2
+    echo "Revisar y actualizar el pin antes de compilar." >&2
+    exit 1
+  fi
 }
 
 apply_patches() {
@@ -55,7 +68,7 @@ apply_patches() {
 
 install_dependencies() {
   cd "$UPSTREAM_DIR"
-  if [[ ! -d node_modules || ! -d node_modules/fit-file-parser ]]; then
+  if [[ ! -d node_modules ]]; then
     npm ci --no-audit --ignore-scripts
   fi
   npm run postinstall
@@ -113,6 +126,7 @@ case "$COMMAND" in
   status)
     init_upstream
     echo "Commit upstream: $(git -C "$UPSTREAM_DIR" rev-parse HEAD)"
+    echo "Commit FIT parser: $(git -C "$FIT_PARSER_DIR" rev-parse HEAD)"
     echo "Directorio: $UPSTREAM_DIR"
     git -C "$UPSTREAM_DIR" status --short
     ;;
