@@ -234,6 +234,28 @@ PORTABILITY_TRANSLATIONS = {
 
 
 
+IMPORT_DESCRIPTIONS = {
+    "en": "Import GPX or TCX files",
+    "es": "Importar archivos GPX o TCX",
+    "de": "GPX- und TCX-Dateien importieren",
+    "fr": "Importer des fichiers GPX ou TCX",
+    "it": "Importare file GPX o TCX",
+    "pt": "Importar ficheiros GPX ou TCX",
+}
+
+
+def install_import_descriptions() -> None:
+    for lang, description in IMPORT_DESCRIPTIONS.items():
+        path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        tools = data.setdefault("tools", {})
+        if tools.get("import_gpx_description") == description:
+            continue
+        tools["import_gpx_description"] = description
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        print(f"Descripción de importación GPX/TCX actualizada: {lang}")
+
+
 def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
     if not path.is_file():
@@ -424,6 +446,7 @@ def main() -> None:
     )
 
     install_translations()
+    install_import_descriptions()
 
 
 if __name__ == "__main__":
