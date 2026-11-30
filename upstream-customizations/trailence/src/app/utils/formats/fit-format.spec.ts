@@ -17,7 +17,7 @@ async function createFitFile(latitude = -27.1, longitude = -55.1): Promise<Array
       {number: 253, size: 4, baseType: FitBaseType.Uint32, value: timestamp},
       {number: 0, size: 4, baseType: FitBaseType.Sint32, value: semicircles(lat)},
       {number: 1, size: 4, baseType: FitBaseType.Sint32, value: semicircles(lon)},
-      {number: 2, size: 2, baseType: FitBaseType.Uint16, value: altitude * 5 + 500},
+      {number: 2, size: 2, baseType: FitBaseType.Uint16, value: (altitude + 500) * 5},
     ]);
   };
   writeRecord(start, latitude, longitude, 245);
