@@ -1,4 +1,4 @@
-import type { FishingSpotDetails, SavedDestination, SavedDestinationCategory } from './saved-destinations.service';
+import type { FishingSpotDetails, FishingSpotVisit, SavedDestination, SavedDestinationCategory } from './saved-destinations.service';
 
 const DESTINATION_CATEGORIES: readonly SavedDestinationCategory[] = [
   'general', 'waterfall', 'fishing', 'boat-access', 'trailhead', 'viewpoint', 'camp', 'water-source',
@@ -17,6 +17,35 @@ function safeFishingDetails(value: unknown): FishingSpotDetails | undefined {
     conditions: clean(details['conditions'], 2000),
   };
   return Object.values(result).some(Boolean) ? result : undefined;
+}
+
+function safeFishingVisits(value: unknown): FishingSpotVisit[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const visits: FishingSpotVisit[] = [];
+  for (const item of value.slice(0, 1000)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const candidate = item as Record<string, unknown>;
+    const visitedAt = typeof candidate.visitedAt === 'number' && Number.isFinite(candidate.visitedAt) && candidate.visitedAt > 0
+      ? candidate.visitedAt : undefined;
+    if (visitedAt === undefined) continue;
+    const clean = (field: unknown, max: number): string | undefined =>
+      typeof field === 'string' && field.trim().length > 0 ? field.trim().slice(0, max) : undefined;
+    const boundedNumber = (field: unknown, max: number): number | undefined =>
+      typeof field === 'number' && Number.isFinite(field) && field >= 0 && field <= max ? field : undefined;
+    visits.push({
+      id: typeof candidate.id === 'string' && candidate.id.trim()
+        ? candidate.id.trim().slice(0, 80) : createDestinationId(),
+      visitedAt,
+      species: clean(candidate.species, 300),
+      bait: clean(candidate.bait, 300),
+      waterLevel: clean(candidate.waterLevel, 300),
+      conditions: clean(candidate.conditions, 2000),
+      catchCount: boundedNumber(candidate.catchCount, 5000),
+      largestCatchCm: boundedNumber(candidate.largestCatchCm, 2000),
+      notes: clean(candidate.notes, 4000),
+    });
+  }
+  return visits.length > 0 ? visits : undefined;
 }
 
 export interface Coordinates {
@@ -104,6 +133,7 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
         source: destination.source,
         category: destination.category ?? 'general',
         fishingDetails: destination.category === 'fishing' ? safeFishingDetails(destination.fishingDetails) : undefined,
+        fishingVisits: destination.category === 'fishing' ? safeFishingVisits(destination.fishingVisits) : undefined,
       },
     })),
   }, null, 2);
@@ -161,6 +191,7 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       ? properties.category as SavedDestinationCategory
       : 'general';
     const fishingDetails = category === 'fishing' ? safeFishingDetails(properties.fishingDetails) : undefined;
+    const fishingVisits = category === 'fishing' ? safeFishingVisits(properties.fishingVisits) : undefined;
     if (description.length > 10000) {
       throw new Error('Description is too long in GeoJSON feature ' + (index + 1) + '.');
     }
@@ -176,6 +207,7 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       source: 'manual' as const,
       category,
       fishingDetails,
+      fishingVisits,
     };
   });
 }
