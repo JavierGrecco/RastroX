@@ -1,6 +1,6 @@
 # RastroX
 
-Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, integrado como submódulo versionado y personalizado por una serie de parches propios.
+Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, acompañado por el proyecto completo FIT Parser como submódulos versionados. Las funciones reutilizadas se ejecutan desde código local y se adaptan mediante personalizaciones determinísticas.
 
 ## El proyecto completo está integrado
 
@@ -18,7 +18,7 @@ cd RastroX
 ./scripts/rastrox.sh bootstrap
 ~~~
 
-El script también inicializa el submódulo si ya clonaste RastroX sin --recurse-submodules.
+El script inicializa ambos submódulos si clonaste RastroX sin `--recurse-submodules`. El parser FIT se importa desde su fuente TypeScript local; no existe una dependencia npm de FIT ni una llamada a un servidor durante la importación.
 
 ## Ejecutar y modificar
 
@@ -48,7 +48,7 @@ Primera adaptación:
 
 - Grabación GPS y seguimiento de tracks.
 - Mapas offline mediante descarga previa de regiones y caché local.
-- Importación GPX, TCX, KML, KMZ y FIT; exportación GPX.
+- Importación GPX, TCX, KML, KMZ y FIT; exportación GPX. FIT conserva segmentos por vuelta, puntos de curso, métricas deportivas y datos de desarrollador.
 - Waypoints, edición de recorridos y perfiles de elevación.
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
 - Servicio Android para funciones de geolocalización en segundo plano.
@@ -74,7 +74,8 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 ## Estructura
 
-- upstream/trailence-front/: proyecto completo de base, fijado por submódulo.
+- upstream/trailence-front/: aplicación base completa, fijada por submódulo.
+- upstream/fit-parser/: parser FIT completo (perfil, decoder, encoder, lector raw, ejemplos, pruebas y documentación), fijado por submódulo.
 - patches/trailence/: personalizaciones aplicables al upstream.
 - scripts/rastrox.sh: inicialización, dependencias, pruebas y compilación Android.
 - app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
@@ -86,4 +87,4 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 ## Licencias
 
-Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. `fit-file-parser@6.2.10` se incorpora bajo licencia MIT; su aviso se conserva en `upstream-customizations/trailence/src/assets/licenses/fit-file-parser.MIT.txt` y se copia a los recursos de la aplicación durante la inicialización. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. El proyecto completo `jimmykane/fit-parser` se incorpora como submódulo MIT con su `LICENSE` original; el aviso también se copia a los recursos de la aplicación. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
