@@ -9,7 +9,7 @@ import { MapElement } from '@trailence/components/map/map-element';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 import { I18nService } from '@trailence/services/i18n/i18n.service';
 import { FileService } from '@trailence/services/file/file.service';
-import { SavedDestination, SavedDestinationCategory, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
+import { FishingSpotVisit, SavedDestination, SavedDestinationCategory, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
 import {
   isValidCoordinates,
   parseDestinationsGeoJson,
@@ -77,6 +77,18 @@ export class RastroxDestinationsPage {
   public fishingSpecies = '';
   public fishingBait = '';
   public fishingConditions = '';
+
+  public visitEditorOpen = false;
+  public visitSaving = false;
+  public visitDestination?: SavedDestination;
+  public visitDate = '';
+  public visitSpecies = '';
+  public visitBait = '';
+  public visitWaterLevel = '';
+  public visitConditions = '';
+  public visitCatchCount = '';
+  public visitLargestCatchCm = '';
+  public visitNotes = '';
 
   public readonly destinationCategories: SavedDestinationCategory[] = [
     'general', 'waterfall', 'fishing', 'boat-access', 'trailhead', 'viewpoint', 'camp', 'water-source',
@@ -238,6 +250,71 @@ export class RastroxDestinationsPage {
         this.formError = text.import_done.replace('{{1}}', String(count));
       },
     ));
+  }
+
+  recordFishingVisit(destination: SavedDestination): void {
+    this.visitDestination = destination;
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    this.visitDate = now.toISOString().slice(0, 16);
+    this.visitSpecies = destination.fishingDetails?.species ?? '';
+    this.visitBait = destination.fishingDetails?.bait ?? '';
+    this.visitWaterLevel = '';
+    this.visitConditions = destination.fishingDetails?.conditions ?? '';
+    this.visitCatchCount = '';
+    this.visitLargestCatchCm = '';
+    this.visitNotes = '';
+    this.visitEditorOpen = true;
+  }
+
+  closeFishingVisitEditor(): void {
+    this.visitEditorOpen = false;
+    this.visitDestination = undefined;
+  }
+
+  saveFishingVisit(): void {
+    const destination = this.visitDestination;
+    const visitedAt = new Date(this.visitDate).getTime();
+    const catchCount = this.visitCatchCount.trim() ? Number(this.visitCatchCount) : undefined;
+    const largestCatchCm = this.visitLargestCatchCm.trim() ? Number(this.visitLargestCatchCm) : undefined;
+    if (!destination || !Number.isFinite(visitedAt) || visitedAt <= 0 ||
+        (catchCount !== undefined && (!Number.isInteger(catchCount) || catchCount < 0 || catchCount > 5000)) ||
+        (largestCatchCm !== undefined && (!Number.isFinite(largestCatchCm) || largestCatchCm < 0 || largestCatchCm > 2000))) {
+      this.formError = this.i18n.texts.pages.rastrox_destinations.visit_invalid;
+      return;
+    }
+
+    const visit: FishingSpotVisit = {
+      id: this.newId(),
+      visitedAt,
+      species: this.visitSpecies.trim() || undefined,
+      bait: this.visitBait.trim() || undefined,
+      waterLevel: this.visitWaterLevel.trim() || undefined,
+      conditions: this.visitConditions.trim() || undefined,
+      catchCount,
+      largestCatchCm,
+      notes: this.visitNotes.trim() || undefined,
+    };
+    this.visitSaving = true;
+    this.destinations.save({
+      ...destination,
+      fishingVisits: [...(destination.fishingVisits ?? []), visit],
+      updatedAt: Date.now(),
+    }).subscribe({
+      next: () => {
+        this.visitSaving = false;
+        this.closeFishingVisitEditor();
+        this.formError = this.i18n.texts.pages.rastrox_destinations.visit_saved;
+      },
+      error: () => {
+        this.visitSaving = false;
+        this.formError = this.i18n.texts.pages.rastrox_destinations.save_error;
+      },
+    });
+  }
+
+  formatVisitDate(timestamp: number): string {
+    return new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(timestamp));
   }
 
   destinationCategoryLabel(category: SavedDestinationCategory | undefined): string {
