@@ -252,7 +252,7 @@ def install_import_descriptions() -> None:
         if tools.get("import_gpx_description") == description:
             continue
         tools["import_gpx_description"] = description
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Descripción de importación GPX/TCX actualizada: {lang}")
 
 
