@@ -78,6 +78,42 @@ describe('RastroX saved destinations utilities', () => {
     expect(imported[0].id).not.toBe('old-id');
   });
 
+  it('round-trips fishing spot category and visit notes through GeoJSON', () => {
+    const destination: SavedDestination = {
+      id: 'fishing-spot',
+      name: 'Arroyo favorito',
+      description: 'Mucho pique al atardecer',
+      latitude: -27.5,
+      longitude: -55.2,
+      createdAt: 1700000000000,
+      updatedAt: 1700000001000,
+      source: 'map',
+      category: 'fishing',
+      fishingDetails: {
+        species: 'Dorado, tararira',
+        bait: 'Señuelo artificial',
+        conditions: 'Agua baja, corriente moderada; mejor al atardecer.',
+      },
+    };
+    const restored = parseDestinationsGeoJson(serializeDestinationsGeoJson([destination]));
+    expect(restored[0].category).toBe('fishing');
+    expect(restored[0].fishingDetails).toEqual(destination.fishingDetails);
+  });
+
+  it('defaults old GeoJSON destinations without a category to general', () => {
+    const legacy = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        geometry: {type: 'Point', coordinates: [-55.2, -27.5]},
+        properties: {name: 'Lugar antiguo', description: 'Sin categoría'},
+      }],
+    };
+    const restored = parseDestinationsGeoJson(JSON.stringify(legacy));
+    expect(restored[0].category).toBe('general');
+    expect(restored[0].fishingDetails).toBeUndefined();
+  });
+
   it('rejects files over the import size limit', () => {
     expect(() => parseDestinationsGeoJson(' '.repeat(5 * 1024 * 1024 + 1))).toThrowError(/5 MiB/);
   });
