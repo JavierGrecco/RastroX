@@ -36,9 +36,9 @@ describe('evaluateRouteDifficulty', () => {
   it('uses a different profile for road cycling and mountain biking', () => {
     const input = {
       distanceMeters: 30000,
-      ascentMeters: 500,
-      descentMeters: 500,
-      segments: [sampleSegment([100, 104, 108, 112, 116])],
+      ascentMeters: 1050,
+      descentMeters: 1050,
+      segments: [sampleSegment([100, 100.6, 101.2, 101.8, 102.4])],
     };
     const road = evaluateRouteDifficulty(TrailActivity.ROAD_BIKING, input);
     const mountain = evaluateRouteDifficulty(TrailActivity.MOUNTAIN_BIKING, input);
