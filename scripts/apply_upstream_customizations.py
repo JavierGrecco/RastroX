@@ -375,16 +375,16 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
         raise SystemExit(f"Falta el archivo upstream esperado: {path}")
 
     content = path.read_text(encoding="utf-8")
-    before_count = content.count(before)
-    after_count = content.count(after)
-
-    if before_count == 1 and after_count == 0:
-        path.write_text(content.replace(before, after, 1), encoding="utf-8")
-        print(f"Personalizado: {relative_path}")
+    # Some insertions deliberately retain the original anchor as part of
+    # the replacement. Check the complete replacement first to stay idempotent.
+    if after in content:
+        print(f"Ya personalizado: {relative_path}")
         return
 
-    if before_count == 0 and after_count == 1:
-        print(f"Ya personalizado: {relative_path}")
+    before_count = content.count(before)
+    if before_count == 1:
+        path.write_text(content.replace(before, after, 1), encoding="utf-8")
+        print(f"Personalizado: {relative_path}")
         return
 
     raise SystemExit(
@@ -657,7 +657,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
         merged = {**page, **values}
         if merged != page:
             data["pages"]["preferences"] = merged
-            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(f"Traducciones TTS instaladas: {lang}")
 
 
