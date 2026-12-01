@@ -38,6 +38,12 @@ class AndroidNetworkPolicyTests(unittest.TestCase):
         twice = ensure_optional_native_networking(once)
         self.assertEqual(once, twice)
 
+    def test_native_plugin_disables_redirects(self):
+        plugin = (ROOT / "upstream-customizations/trailence/android/app/src/main/java/org/trailence/routing/RastroxTripPlugin.java").read_text(encoding="utf-8")
+        self.assertIn("connection.setInstanceFollowRedirects(false);", plugin)
+        self.assertIn("private void validateRequest(", plugin)
+        self.assertIn("api.deepseek.com", plugin)
+
     def test_fails_closed_when_no_safe_insertion_point_exists(self):
         with self.assertRaises(ValueError):
             ensure_optional_native_networking("<manifest></manifest>")
