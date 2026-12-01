@@ -237,44 +237,75 @@ export class RastroxTripPlanningService {
     alternatives = 3,
   ): Promise<RastroxTripRoute[]> {
     const status = await this.credentialStatus();
-    if (!status.openRouteServiceConfigured) {
-      throw new Error('Para calcular rutas entre países configurá una clave gratuita de HeiGIT / openrouteservice. BRouter permanece disponible offline para las regiones que tengas instaladas.');
+    if (status.openRouteServiceConfigured) {
+      try {
+        const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+          coordinates: [
+            [origin.longitude, origin.latitude],
+            [destination.longitude, destination.latitude],
+          ],
+          instructions: true,
+          elevation: false,
+          alternative_routes: {
+            target_count: Math.max(1, Math.min(3, alternatives)),
+            share_factor: 0.6,
+            weight_factor: 1.4,
+          },
+        }));
+        this.assertSuccess('HeiGIT / openrouteservice', response);
+        const data = JSON.parse(response.body) as {
+          features?: {
+            geometry?: {type: string; coordinates?: number[][]};
+            properties?: {summary?: {distance?: number; duration?: number}; segments?: unknown[]; extras?: unknown};
+          }[];
+        };
+        const routes: RastroxTripRoute[] = (data.features ?? []).flatMap((feature, index) => {
+          const coords = feature.geometry?.coordinates;
+          if (!coords || coords.length < 2) return [];
+          const summary = feature.properties?.summary;
+          return [{
+            id: 'ors-' + (index + 1),
+            label: index === 0 ? 'Ruta principal' : 'Alternativa ' + (index + 1),
+            distanceMeters: Number(summary?.distance ?? 0),
+            durationSeconds: Number(summary?.duration ?? 0),
+            geometry: {type: 'LineString', coordinates: coords},
+            summary: 'Calculada por HeiGIT con datos de OpenStreetMap',
+            source: 'HeiGIT openrouteservice · OpenStreetMap',
+          }];
+        });
+        if (routes.length > 0) return routes;
+      } catch {
+        // Continue to the independent public OSRM demonstration endpoint.
+      }
     }
-    const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
-      coordinates: [
-        [origin.longitude, origin.latitude],
-        [destination.longitude, destination.latitude],
-      ],
-      instructions: true,
-      elevation: false,
-      alternative_routes: {
-        target_count: Math.max(1, Math.min(3, alternatives)),
-        share_factor: 0.6,
-        weight_factor: 1.4,
-      },
-    }));
-    this.assertSuccess('HeiGIT / openrouteservice', response);
+
+    // OSRM public demo fallback: useful for personal low-volume planning,
+    // but not an offline engine or a guaranteed production service.
+    const coordinates = origin.longitude + ',' + origin.latitude + ';' +
+      destination.longitude + ',' + destination.latitude;
+    const path = '/route/v1/driving/' + coordinates +
+      '?alternatives=' + Math.max(1, Math.min(3, alternatives)) +
+      '&overview=full&geometries=geojson&steps=true';
+    const response = await this.request('osrm', path, 'GET');
+    this.assertSuccess('OSRM public demo', response);
     const data = JSON.parse(response.body) as {
-      features?: {
-        geometry?: {type: string; coordinates?: number[][]};
-        properties?: {summary?: {distance?: number; duration?: number}; segments?: unknown[]; extras?: unknown};
-      }[];
+      code?: string;
+      routes?: {distance?: number; duration?: number; geometry?: {type: string; coordinates?: number[][]}}[];
     };
-    const routes: RastroxTripRoute[] = (data.features ?? []).flatMap((feature, index) => {
-      const coords = feature.geometry?.coordinates;
+    const routes: RastroxTripRoute[] = (data.routes ?? []).flatMap((route, index) => {
+      const coords = route.geometry?.coordinates;
       if (!coords || coords.length < 2) return [];
-      const summary = feature.properties?.summary;
       return [{
-        id: 'ors-' + (index + 1),
-        label: index === 0 ? 'Ruta recomendada por el motor' : 'Alternativa ' + (index + 1),
-        distanceMeters: Number(summary?.distance ?? 0),
-        durationSeconds: Number(summary?.duration ?? 0),
+        id: 'osrm-' + (index + 1),
+        label: index === 0 ? 'Ruta principal (OSRM)' : 'Alternativa OSRM ' + (index + 1),
+        distanceMeters: Number(route.distance ?? 0),
+        durationSeconds: Number(route.duration ?? 0),
         geometry: {type: 'LineString', coordinates: coords},
-        summary: 'Ruta calculada por OpenStreetMap/HeiGIT',
-        source: 'HeiGIT openrouteservice · OpenStreetMap',
+        summary: 'Ruta de demostración; comprobar antes de viajar',
+        source: 'OSRM demo · OpenStreetMap',
       }];
     });
-    if (routes.length === 0) throw new Error('El motor no devolvió alternativas de ruta utilizables.');
+    if (routes.length === 0) throw new Error('No se pudo calcular una ruta. Configurá HeiGIT/openrouteservice o reintentá más tarde.');
     return routes;
   }
 
