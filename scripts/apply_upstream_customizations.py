@@ -1930,8 +1930,10 @@ if (globalThis.navigator.serviceWorker) {
   }""",
     )
 
-    # Networking remains opt-in and is available only through the native allowlisted RastroxTripPlugin.
-    # Keep INTERNET permission for that bounded bridge; WebView fetch/XHR and generic HTTP APIs stay blocked.
+    # Keep INTERNET permission for the user-confirmed, fixed-host native trip bridge.
+    # Remove flavor overlays that explicitly strip the permission. Generic WebView
+    # networking, HTTP clients, map downloads and background synchronization stay blocked.
+    from rastrox_android_network import update_android_manifest
     for manifest_path in [
         "android/app/src/main/AndroidManifest.xml",
         "android/environments/fdroid/app/src/main/AndroidManifest.xml",
@@ -1939,12 +1941,10 @@ if (globalThis.navigator.serviceWorker) {
         "android/environments/appgallery/app/src/main/AndroidManifest.xml",
     ]:
         manifest = UPSTREAM / manifest_path
-        if manifest.is_file() and 'android.permission.INTERNET' not in manifest.read_text(encoding="utf-8"):
-            current = manifest.read_text(encoding="utf-8")
-            anchor = '    <!-- Permissions -->'
-            if anchor not in current:
-                raise SystemExit(f"No se pudo habilitar conectividad opt-in en {manifest_path}: falta ancla de permisos.")
-            manifest.write_text(current.replace(anchor, anchor + '\n    <uses-permission android:name="android.permission.INTERNET" />', 1), encoding="utf-8")
+        if manifest.is_file():
+            changed = update_android_manifest(manifest)
+            if changed:
+                print(f"Permiso INTERNET acotado al puente nativo: {manifest_path}")
 
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(
