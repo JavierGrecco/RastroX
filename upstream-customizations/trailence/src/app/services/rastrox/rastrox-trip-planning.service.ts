@@ -43,6 +43,7 @@ export interface RastroxTripSettings {
   models: Partial<Record<RastroxAiProvider, string>>;
   useAiRanking: boolean;
   useWebResearch: boolean;
+  allowPaidFallbacks: boolean;
   maxPois: number;
   searchRadiusMeters: number;
 }
@@ -110,6 +111,7 @@ const DEFAULT_SETTINGS: RastroxTripSettings = {
   },
   useAiRanking: true,
   useWebResearch: true,
+  allowPaidFallbacks: false,
   maxPois: 45,
   searchRadiusMeters: 7000,
 };
@@ -505,6 +507,7 @@ export class RastroxTripPlanningService {
     const credentials = await this.credentialStatus();
     const failures: string[] = [];
     for (const provider of settings.providerOrder) {
+      if (!settings.allowPaidFallbacks && (provider === 'cerebras' || provider === 'deepseek' || provider === 'openai')) continue;
       if (!credentials[PROVIDER_CONFIGURED_FIELD[provider]]) continue;
       const model = (settings.models[provider] ?? '').trim() ||
         (provider === 'openrouter' ? 'openrouter/free' : provider === 'deepseek' ? 'deepseek-flash' : '');
