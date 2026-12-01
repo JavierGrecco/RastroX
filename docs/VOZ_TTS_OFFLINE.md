@@ -35,7 +35,7 @@ Hashes fijados para los paquetes oficiales de sherpa-onnx:
 - Ald: `447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692`
 - Claude: `0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa`
 
-El modelo Laura proviene de [HirCoir/Piper-TTS-Laura](https://huggingface.co/HirCoir/Piper-TTS-Laura), está marcado con licencia CC BY-NC 4.0 y declara `es-419` en su configuración. Su descarga se fija a una revisión inmutable y el archivo ONNX se verifica con SHA-256 `c1415da8e5409734e9b7f1e?` (véase nota de validación más abajo). Laura no debe usarse con fines comerciales. La app exige aceptación explícita antes de descargarla y atribuye el modelo a HirCoir.
+El modelo Laura proviene de [HirCoir/Piper-TTS-Laura](https://huggingface.co/HirCoir/Piper-TTS-Laura), está marcado con licencia CC BY-NC 4.0 y declara `es-419` en su configuración. Su descarga se fija a una revisión inmutable y el archivo ONNX se verifica con SHA-256 `c1415da8e5409734e9be7623d34914461674eb1efc83873d5e6332cb61ed1068` (véase nota de validación más abajo). Laura no debe usarse con fines comerciales. La app exige aceptación explícita antes de descargarla y atribuye el modelo a HirCoir.
 
 **Todavía no puedo certificar el requisito exacto de dos voces masculinas:** Ald está identificado como masculino; Claude queda disponible para escucha, pero no se etiqueta como masculino confirmado hasta validar el audio. No se rellena ese cupo inventando el género del modelo.
 
