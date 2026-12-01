@@ -81,6 +81,14 @@
             <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
           }
         </ion-select>
+        <ion-select label="Mi valoración mínima" labelPlacement="stacked" interface="popover" [(ngModel)]="savedMinimumRating">
+          <ion-select-option value="">Cualquiera</ion-select-option>
+          <ion-select-option value="1">1 estrella o más</ion-select-option>
+          <ion-select-option value="2">2 estrellas o más</ion-select-option>
+          <ion-select-option value="3">3 estrellas o más</ion-select-option>
+          <ion-select-option value="4">4 estrellas o más</ion-select-option>
+          <ion-select-option value="5">5 estrellas</ion-select-option>
+        </ion-select>
         <ion-select label="Tipo de lugar" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCategoryFilter">
           <ion-select-option value="">Todos</ion-select-option>
           @for (value of destinationCategories; track value) {
@@ -111,6 +119,9 @@
                 }
                 @if (destination.access) {
                   <p>{{accessLabel(destination.access)}}</p>
+                }
+                @if (destination.personalRating) {
+                  <p>Mi valoración: {{'★'.repeat(destination.personalRating)}}{{'☆'.repeat(5 - destination.personalRating)}}</p>
                 }
                 @if (destination.fishingDetails?.species) {
                   <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
@@ -271,6 +282,15 @@
         <ion-select-option value="seasonal-or-weather-dependent">Sujeto a clima / nivel del río</ion-select-option>
       </ion-select>
       <ion-input label="URL de la fuente / ficha original" labelPlacement="stacked" [(ngModel)]="sourceUrl" maxlength="2000"></ion-input>
+      <ion-select label="Mi valoración personal" labelPlacement="stacked" interface="popover" [(ngModel)]="personalRating">
+        <ion-select-option value="">Sin valorar</ion-select-option>
+        <ion-select-option value="1">1 · No lo recomendaría</ion-select-option>
+        <ion-select-option value="2">2 · Regular</ion-select-option>
+        <ion-select-option value="3">3 · Bueno</ion-select-option>
+        <ion-select-option value="4">4 · Muy bueno</ion-select-option>
+        <ion-select-option value="5">5 · Excelente</ion-select-option>
+      </ion-select>
+      <ion-textarea label="Mi reseña privada" labelPlacement="stacked" [(ngModel)]="personalReview" maxlength="4000" autoGrow="true" rows="2"></ion-textarea>
       @if (category === 'fishing') {
         <div class="fishing-details-heading">{{i18n.texts.pages.rastrox_destinations.fishing_details_title}}</div>
         <ion-input
