@@ -540,7 +540,6 @@ public class RastroXTtsPlugin extends Plugin {
     private void finishAndroidPlayback(TextToSpeech engine) {
         if (engine == null) return;
         if (activeAndroidTts == engine) activeAndroidTts = null;
-        try { engine.stop(); } catch (Exception ignored) {}
         try { engine.shutdown(); } catch (Exception ignored) {}
     }
 
@@ -558,6 +557,7 @@ public class RastroXTtsPlugin extends Plugin {
         speechGeneration.incrementAndGet();
         stopPlayback();
         stopAndroidPlayback();
+        stopNavigationSpeech();
         call.resolve();
     }
 
