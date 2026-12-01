@@ -39,11 +39,15 @@ Referencia oficial: [Exportar e importar rutas y actividades de Komoot](https://
 
 **No se copian automáticamente** nombres, direcciones, reseñas, puntuaciones, horarios, fotografías ni teselas de Google Maps a la biblioteca offline de RastroX. Tampoco se extraen resultados mediante scraping. Las condiciones de Google Maps Platform restringen el almacenamiento y la reutilización de contenido de Maps fuera de sus servicios. Los Place IDs tienen reglas específicas y podrían utilizarse en una futura integración oficial, pero no sustituyen la necesidad de respetar dichas condiciones.
 
-Los enlaces cortos que no incluyan coordenadas pueden necesitar abrirse primero en Google Maps y compartir/copiar la ubicación. RastroX todavía no resuelve todos los enlaces cortos automáticamente ni importa listas guardadas de Google Maps en lote.
+Para incorporar marcadores propios de **Google My Maps**, abrí el mapa en la web y elegí Menú → Exportar a KML/KMZ; en RastroX seleccioná el KML desde Mis lugares. Actualmente se importan marcadores `Point`, no líneas/áreas ni archivos KMZ. Google Maps también ofrece exportar los datos **Saved** desde Takeout; un archivo GeoJSON con geometrías Point y coordenadas puede importarse, mientras que una lista CSV sin coordenadas no se puede posicionar automáticamente. Los nombres de columnas y el formato de Takeout pueden cambiar, por lo que hay que revisar el archivo antes de incorporarlo.
+
+Los enlaces cortos que no incluyan coordenadas pueden necesitar abrirse primero en Google Maps y compartir/copiar la ubicación. RastroX todavía no resuelve todos los enlaces cortos automáticamente ni importa listas CSV sin coordenadas.
 
 Referencias oficiales:
 - [Google Maps Platform: términos de servicio](https://cloud.google.com/maps-platform/terms)
 - [Políticas de Google Maps Platform](https://developers.google.com/maps/documentation/places/web-service/policies)
+- [Google My Maps: exportar mapas a KML/KMZ](https://support.google.com/mymaps/answer/3109452?hl=es)
+- [Google Maps: exportar listas guardadas mediante Takeout](https://support.google.com/maps/answer/7280933?hl=es)
 - [Place IDs](https://developers.google.com/maps/documentation/places/web-service/place-id)
 
 ## Cómo sumar lugares de Misiones sin depender de una plataforma cerrada
