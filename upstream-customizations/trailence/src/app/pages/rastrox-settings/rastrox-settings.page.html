@@ -60,6 +60,13 @@
       <h2>Control de consumo</h2>
       <ion-item><ion-checkbox [(ngModel)]="settings.useAiRanking" labelPlacement="end">Usar IA para priorizar recomendaciones</ion-checkbox></ion-item>
       <ion-item><ion-checkbox [(ngModel)]="settings.useWebResearch" labelPlacement="end">Usar Tavily para investigar en la web</ion-checkbox></ion-item>
+      <ion-item>
+        <ion-label class="ion-text-wrap">
+          <h3>Permitir proveedores con crédito o de pago</h3>
+          <p>Incluye Cerebras con crédito promocional, DeepSeek y OpenAI. Puede generar cargos cuando se agoten los créditos gratuitos. Desactivado por defecto.</p>
+        </ion-label>
+        <ion-checkbox [(ngModel)]="settings.allowPaidFallbacks"></ion-checkbox>
+      </ion-item>
       <ion-item><ion-label position="stacked">Máximo de lugares por búsqueda (10–100)</ion-label><ion-input type="number" [(ngModel)]="settings.maxPois"></ion-input></ion-item>
       <ion-item><ion-label position="stacked">Radio de búsqueda alrededor de la ruta (metros)</ion-label><ion-input type="number" [(ngModel)]="settings.searchRadiusMeters"></ion-input></ion-item>
     </section>
