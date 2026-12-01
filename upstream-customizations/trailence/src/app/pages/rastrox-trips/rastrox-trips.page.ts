@@ -268,10 +268,14 @@ export class RastroxTripsPage {
       '</desc><link href="https://www.openstreetmap.org/copyright"/></metadata>' +
       '<trk><name>' + this.xml(name) + '</name><type>driving</type><trkseg>' + points +
       '</trkseg></trk></gpx>';
+    // Trailence's importer consumes ArrayBuffer, not a JavaScript string.
+    const encodedGpx = new TextEncoder().encode(gpx);
+    const gpxBuffer = new ArrayBuffer(encodedGpx.byteLength);
+    new Uint8Array(gpxBuffer).set(encodedGpx);
     const imports = importGpx(
       // The import flow registers the resulting GPX in the user's local collection.
       this.injector,
-      gpx,
+      gpxBuffer,
       collection.getContentOwner(),
       collection.uuid,
       undefined,
