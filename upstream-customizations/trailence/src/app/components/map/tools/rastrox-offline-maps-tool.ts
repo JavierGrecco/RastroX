@@ -28,12 +28,12 @@ export class RastroxOfflineMapsTool extends MapTool {
     const alert = await ctx.injector.get(AlertController).create({
       header: 'Preparar mapas sin conexión',
       message: [
-        'Elegí qué necesitás instalar. Son dos tipos de datos independientes:',
+        'La cartografía online de OpenStreetMap requiere Internet y solo carga las teselas que estás viendo.',
         '',
-        '<b>Cartografía base</b>: permite visualizar el mapa sin Internet.',
-        '<b>Datos de ruteo outdoor</b>: permiten calcular recorridos con BRouter sin Internet, solo en las regiones incluidas.',
+        '<b>Cartografía base offline</b>: importá un paquete de un proveedor que permita expresamente guardarlo y usarlo sin conexión. No generes paquetes offline desde tile.openstreetmap.org.',
+        '<b>Datos de ruteo outdoor</b>: el paquete BRouter permite calcular recorridos sin Internet, solo en las regiones incluidas.',
         '',
-        'Importar uno no instala el otro. RastroX no descarga estos paquetes automáticamente.',
+        'Son datos distintos: instalar BRouter no instala el mapa visual. RastroX no descarga regiones ni hace prefetch de teselas.',
       ].join('<br>'),
       buttons: [
         {text: 'Importar cartografía base', role: 'cartography'},
