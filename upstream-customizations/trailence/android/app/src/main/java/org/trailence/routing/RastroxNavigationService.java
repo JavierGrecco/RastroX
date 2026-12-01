@@ -369,7 +369,7 @@ public class RastroxNavigationService extends Service {
     } else if (guidance.distanceFromRouteMeters < ON_ROUTE_REENTRY_METERS) {
       onRouteFixes++;
       offRouteFixes = 0;
-      if (offRoute && onRouteFixes >= ON_ROUTE_REENTRY_FIXES) {
+      if (offRoute && onRouteFixes >= ON_ROUTE_CONFIRMATION_FIXES) {
         offRoute = false;
         speak("Volviste al recorrido.");
       }
