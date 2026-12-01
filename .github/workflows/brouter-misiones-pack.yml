@@ -20,7 +20,7 @@ on:
       - .github/workflows/brouter-misiones-pack.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-regional-pack:
@@ -46,3 +46,26 @@ jobs:
           path: dist/rastrox-brouter-misiones.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Version regional pack in the repository
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/feature/local-fit-parser'
+        run: |
+          target="data/offline/brouter"
+          mkdir -p "$target"
+          install -m 0644 dist/rastrox-brouter-misiones.zip "$target/rastrox-brouter-misiones.zip"
+          unzip -p dist/rastrox-brouter-misiones.zip rastrox-brouter-pack.json > "$target/rastrox-brouter-pack.json"
+          (cd "$target" && sha256sum rastrox-brouter-misiones.zip > rastrox-brouter-misiones.zip.sha256)
+
+          git add "$target/rastrox-brouter-misiones.zip" \
+            "$target/rastrox-brouter-pack.json" \
+            "$target/rastrox-brouter-misiones.zip.sha256"
+
+          if git diff --cached --quiet; then
+            echo "El paquete versionado ya está actualizado."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: update Misiones BRouter offline pack"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
