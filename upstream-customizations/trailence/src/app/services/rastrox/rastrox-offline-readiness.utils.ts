@@ -102,6 +102,9 @@ export function sampleRouteCoordinates(
     }
   }
 
+  if (distanceMeters < 0.5) {
+    throw new Error('El recorrido no tiene una longitud suficiente para comprobar su cobertura.');
+  }
   return {coordinates: sampled, distanceMeters, truncated};
 }
 
