@@ -1,0 +1,107 @@
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+THEME_FILE = ROOT / "upstream-customizations/trailence/src/style/rastrox-theme.scss"
+APP_SHELL_SCSS = ROOT / "upstream-customizations/trailence/src/app/app.component.scss"
+APP_SHELL_HTML = ROOT / "upstream-customizations/trailence/src/app/app.component.html"
+CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
+
+
+def _hex_rgb(value: str) -> tuple[float, float, float]:
+    value = value.strip()
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        raise AssertionError(f"Expected #RRGGBB color, got {value!r}")
+    return tuple(int(value[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def _luminance(value: str) -> float:
+    channels = _hex_rgb(value)
+    linear = tuple(
+        component / 12.92 if component <= 0.04045
+        else ((component + 0.055) / 1.055) ** 2.4
+        for component in channels
+    )
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(first: str, second: str) -> float:
+    a, b = _luminance(first), _luminance(second)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def _theme_tokens(source: str, theme: str) -> dict[str, str]:
+    match = re.search(rf"\\.{re.escape(theme)}\\s*\\{{([^}}]*)\\}}", source, re.DOTALL)
+    if not match:
+        raise AssertionError(f"Missing .{theme} theme definition")
+    return dict(re.findall(r"--([a-zA-Z0-9-]+)\\s*:\\s*(#[0-9a-fA-F]{6})\\s*;", match.group(1)))
+
+
+class RastroxThemeContrastTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.theme_source = THEME_FILE.read_text(encoding="utf-8")
+        cls.shell_scss = APP_SHELL_SCSS.read_text(encoding="utf-8")
+        cls.shell_html = APP_SHELL_HTML.read_text(encoding="utf-8")
+        cls.customizer = CUSTOMIZER.read_text(encoding="utf-8")
+
+    def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
+        required = {
+            "rastrox-theme-background",
+            "rastrox-theme-foreground",
+            "rastrox-theme-muted-text",
+            "rastrox-theme-surface",
+            "rastrox-theme-surface-text",
+            "rastrox-theme-primary",
+            "rastrox-theme-primary-contrast",
+            "rastrox-state-success-text",
+            "rastrox-state-warning-text",
+            "rastrox-state-danger-text",
+            "rastrox-focus-ring",
+        }
+        for theme in ("light-theme", "intermediate-theme", "dark-theme"):
+            with self.subTest(theme=theme):
+                tokens = _theme_tokens(self.theme_source, theme)
+                missing = required - tokens.keys()
+                self.assertFalse(missing, f"{theme} lacks {sorted(missing)}")
+                pairs = {
+                    "body text": (tokens["rastrox-theme-foreground"], tokens["rastrox-theme-background"]),
+                    "muted text": (tokens["rastrox-theme-muted-text"], tokens["rastrox-theme-background"]),
+                    "surface text": (tokens["rastrox-theme-surface-text"], tokens["rastrox-theme-surface"]),
+                    "primary action": (tokens["rastrox-theme-primary-contrast"], tokens["rastrox-theme-primary"]),
+                    "success status": (tokens["rastrox-state-success-text"], tokens["rastrox-theme-surface"]),
+                    "warning status": (tokens["rastrox-state-warning-text"], tokens["rastrox-theme-surface"]),
+                    "danger status": (tokens["rastrox-state-danger-text"], tokens["rastrox-theme-surface"]),
+                    "keyboard focus": (tokens["rastrox-focus-ring"], tokens["rastrox-theme-surface"]),
+                }
+                for label, (foreground, background) in pairs.items():
+                    self.assertGreaterEqual(
+                        _contrast(foreground, background),
+                        4.5,
+                        f"{theme} {label} contrast is below WCAG AA",
+                    )
+
+    def test_intermediate_theme_has_ionic_surface_tokens(self) -> None:
+        tokens = _theme_tokens(self.theme_source, "intermediate-theme")
+        self.assertEqual(tokens["ion-background-color"], tokens["rastrox-theme-background"])
+        self.assertEqual(tokens["ion-card-background"], tokens["rastrox-theme-surface"])
+        self.assertIn("color-scheme: light", self.theme_source)
+
+    def test_navigation_overlay_uses_theme_tokens_not_fixed_palette_colors(self) -> None:
+        self.assertIn("--rastrox-theme-surface", self.shell_scss)
+        self.assertIn("--rastrox-theme-surface-text", self.shell_scss)
+        self.assertIn("--rastrox-state-warning-text", self.shell_scss)
+        self.assertNotIn("background: rgba(24, 35, 43, 0.96)", self.shell_scss)
+        self.assertIn('role="progressbar"', self.shell_html)
+        self.assertIn('aria-live="polite"', self.shell_html)
+
+    def test_theme_selector_keeps_system_and_adds_intermediate_choice(self) -> None:
+        self.assertIn("'INTERMEDIATE'", self.customizer)
+        self.assertIn('value="INTERMEDIATE"', self.customizer)
+        self.assertIn('value="SYSTEM"', self.customizer)
+        self.assertIn("rastrox_theme_intermediate", self.customizer)
+
+
+if __name__ == "__main__":
+    unittest.main()
