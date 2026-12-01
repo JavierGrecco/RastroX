@@ -1743,7 +1743,569 @@ function isAllowedLocalRequest(rawUrl: string): boolean {
     const localAsset = url.origin === globalThis.location.origin && !apiPath;
     // One visible OSM raster tile per request; no arbitrary host, API or bulk download.
     const osmViewportTile = url.origin === 'https://tile.openstreetmap.org' &&
-      /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname) && !url.search && !url.hash;
+      new RegExp('^/[0-9]+/[0-9]+/[0-9]+[.]png
+    return localAsset || osmViewportTile;
+  } catch {
+    return false;
+  }
+}
+
+const originalFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!isAllowedLocalRequest(rawUrl)) {
+    return Promise.reject(new TypeError(RASTROX_LOCAL_ONLY_MESSAGE));
+  }
+  return originalFetch(input, init);
+};
+
+const rastroxLocalOnlyInterceptor: HttpInterceptorFn = (request, next) => {
+  if (!isAllowedLocalRequest(request.url)) {
+    return new Observable(subscriber => subscriber.error(new Error(RASTROX_LOCAL_ONLY_MESSAGE)));
+  }
+  return next(request);
+};
+
+if (globalThis.navigator.serviceWorker) {
+  void globalThis.navigator.serviceWorker.getRegistrations()
+    .then(registrations => Promise.all(registrations.map(registration => registration.unregister())));
+}
+
+""",
+    )
+    replace_once(
+        "src/main.ts",
+        "provideHttpClient(withXhr()),",
+        "provideHttpClient(withXhr(), withInterceptors([rastroxLocalOnlyInterceptor])),",
+    )
+    replace_once(
+        "src/main.ts",
+        "enabled: environment.serviceWorker,",
+        "enabled: false,",
+    )
+
+    # Native Capacitor HTTP bypasses browser interceptors, so block HTTP(S) requests before CapacitorHttp.request.
+    replace_once(
+        "capacitor/services/http/http-client.service.ts",
+        """    return new Observable(subscriber => {
+      const headers = {...request.headers};""",
+        """    return new Observable(subscriber => {
+      let requestUrl: URL;
+      try {
+        requestUrl = new URL(request.url, window.location.href);
+      } catch (error) {
+        subscriber.next(this.toErrorResponse(request, error));
+        subscriber.complete();
+        return;
+      }
+      if (requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:') {
+        subscriber.next(this.toErrorResponse(request, new Error('RastroX local-only mode blocks network requests.')));
+        subscriber.complete();
+        return;
+      }
+      const headers = {...request.headers};""",
+    )
+
+    # Add a strict Content Security Policy as a second line of defense for images, sockets, frames and styles.
+    insert_before_once(
+        "src/index.html",
+        "  <meta charset=\"utf-8\"/>",
+        "http-equiv=\"Content-Security-Policy\"",
+        """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' https://tile.openstreetmap.org data: blob:; img-src 'self' https://tile.openstreetmap.org data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
+""",
+    )
+
+    # Remove the unused post-import remote source metadata and elevation lookup workflows entirely.
+    replace_between_once(
+        "src/app/services/functions/import.ts",
+        "function importFromSources(",
+        "__EOF__",
+        "// Remote source metadata and server elevation enrichment are intentionally disabled in RastroX.\n",
+        "Remote source metadata and server elevation enrichment are intentionally disabled",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { combineLatest, firstValueFrom, of, switchMap } from 'rxjs';",
+        "import { firstValueFrom } from 'rxjs';",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { ModalController, AlertController } from '@ionic/angular';",
+        "import { ModalController } from '@ionic/angular';",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { FetchSourceService } from '../fetch-source/fetch-source.service';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { firstTimeout } from '@trailence/utils/rxjs/first-timeout';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { Trail } from '@trailence/model/trail';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { Track } from '@trailence/model/track';\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/functions/import.ts",
+        "import { GeoService } from '../geolocation/geo.service';\n",
+        "",
+    )
+
+    # Local persistence remains enabled, but no store is ever polled or synchronized with a server.
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        "const AUTO_UPDATE_FROM_SERVER_EVERY = 30 * 60 * 1000;\n",
+        "",
+    )
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        """    // launch update from server every AUTO_UPDATE_FROM_SERVER_EVERY
+    injector.get(NgZone).runOutsideAngular(() => {
+      setInterval(() => {
+        logger.info('trigger updates from server interval');
+        for (const store of this._stores.value) {
+          store.syncFromServer();
+        }
+      }, AUTO_UPDATE_FROM_SERVER_EVERY);
+    });
+
+""",
+        "",
+    )
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        """  public syncNow(): void {
+    this.storeInterface.syncNowRequestedAt = Date.now();
+    this.storeInterface.syncPaused = 0;
+    for (const s of this._stores.value) {
+      s.resetErrors();
+      s.lastSync = 0;
+      if (s.syncTimeout) clearTimeout(s.syncTimeout);
+      s.syncTimeout = undefined;
+      s.syncTimeoutDate = 0;
+      s.syncFromServer();
+    }
+  }""",
+        """  public syncNow(): void {
+    logger.info('RastroX local-only mode: remote store synchronization is disabled.');
+  }""",
+    )
+    replace_once(
+        "src/app/services/database/store/store.service.ts",
+        """  public triggerStoreSync(name: string): void {
+    const store = this._stores.value.find(s => s.name === name);
+    if (store) {
+      store.lastSync = 0;
+      store.syncAgain = true;
+      store.fireSyncStatus();
+    }
+  }""",
+        """  public triggerStoreSync(name: string): void {
+    logger.info('RastroX local-only mode: ignored remote sync trigger', name);
+  }""",
+    )
+
+    # Keep INTERNET permission for the user-confirmed, fixed-host native trip bridge.
+    # Remove flavor overlays that explicitly strip the permission. Generic WebView
+    # networking, HTTP clients, map downloads and background synchronization stay blocked.
+    from rastrox_android_network import update_android_manifest
+    for manifest_path in [
+        "android/app/src/main/AndroidManifest.xml",
+        "android/environments/fdroid/app/src/main/AndroidManifest.xml",
+        "android/environments/playstore/app/src/main/AndroidManifest.xml",
+        "android/environments/appgallery/app/src/main/AndroidManifest.xml",
+    ]:
+        manifest = UPSTREAM / manifest_path
+        if manifest.is_file():
+            changed = update_android_manifest(manifest)
+            if changed:
+                print(f"Permiso INTERNET acotado al puente nativo: {manifest_path}")
+
+    # Identify visible map tile requests as RastroX, as required by the public tile provider.
+    main_activity_path = UPSTREAM / "android" / "app" / "src" / "main" / "java" / "org" / "trailence" / "MainActivity.java"
+    main_activity_content = main_activity_path.read_text(encoding="utf-8")
+    map_user_agent_marker = "RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)"
+    if map_user_agent_marker in main_activity_content:
+        print("Ya personalizado: User-Agent de teselas en MainActivity.java")
+    else:
+        replace_once(
+            "android/app/src/main/java/org/trailence/MainActivity.java",
+            "    super.onCreate(savedInstanceState);\n    WebView.setWebContentsDebuggingEnabled(true);",
+            "    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }\n    WebView.setWebContentsDebuggingEnabled(true);",
+        )
+
+    # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """import org.trailence.storage.LocalFilesPlugin;
+""",
+        """import org.trailence.storage.LocalFilesPlugin;
+import org.trailence.routing.RastroxBRouterPlugin;
+import org.trailence.routing.RastroxTripPlugin;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """    registerPlugin(CameraPlugin.class);
+""",
+        """    registerPlugin(CameraPlugin.class);
+    registerPlugin(RastroxBRouterPlugin.class);
+    registerPlugin(RastroxTripPlugin.class);
+""",
+    )
+
+    # Import offline map packs from user-provided local ZIP files into the existing tile cache.
+    insert_before_once(
+        "src/app/services/map/offline-map.service.ts",
+        "  public save(layer: MapLayer, crs: L.CRS, tileLayer: L.TileLayer, toDownload: Map<number, L.Point[]>): void {",
+        "public async importTileBatch",
+        """  public async importTileBatch(
+    layerName: string,
+    tiles: {z: number, x: number, y: number, blob: Blob}[],
+  ): Promise<number> {
+    if (tiles.length === 0) return 0;
+    const table = this.tilesTables.get(layerName);
+    if (!table) throw new Error('Unknown offline map layer: ' + layerName);
+
+    const keys = tiles.map(tile => '' + tile.z + '_' + tile.y + '_' + tile.x);
+    const existing = await firstValueFrom(table.metadata.getByKeys$(keys));
+    const existingKeys = new Set(existing.map(metadata => metadata.key));
+    const fresh = tiles.filter(tile => !existingKeys.has('' + tile.z + '_' + tile.y + '_' + tile.x));
+    if (fresh.length === 0) return 0;
+
+    const date = Date.now();
+    const metadata: TileMetadata[] = fresh.map(tile => ({
+      key: '' + tile.z + '_' + tile.y + '_' + tile.x,
+      size: tile.blob.size,
+      date,
+    }));
+    const blobs: BlobDto[] = fresh.map(tile => ({
+      key: '' + tile.z + '_' + tile.y + '_' + tile.x,
+      blob: tile.blob,
+    }));
+    await firstValueFrom(table.setMany$(metadata, blobs));
+    return fresh.length;
+  }
+
+""",
+    )
+
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "import { DownloadMapTool } from './tools/download-map-tool';\n",
+        "import { RastroxOfflineMapsTool } from './tools/rastrox-offline-maps-tool';\nimport { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+    )
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "new DownloadMapTool(this.downloadMapTrail).toMenuItem(() => this.getToolContext())",
+        "new RastroxOfflineMapsTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+    )
+
+    # Store imported offline map tiles in the same local cache used by Leaflet.
+    insert_before_once(
+        "src/app/services/map/offline-map.service.ts",
+        "  public save(layer: MapLayer, crs: L.CRS, tileLayer: L.TileLayer, toDownload: Map<number, L.Point[]>): void {",
+        "public async importTileBatch",
+        """  public async importTileBatch(
+    layerName: string,
+    tiles: {z: number, x: number, y: number, blob: Blob}[],
+  ): Promise<number> {
+    if (tiles.length === 0) return 0;
+    const table = this.tilesTables.get(layerName);
+    if (!table) throw new Error('Unknown offline map layer: ' + layerName);
+
+    const keys = tiles.map(tile => '' + tile.z + '_' + tile.y + '_' + tile.x);
+    const existing = await firstValueFrom(table.metadata.getByKeys$(keys));
+    const existingKeys = new Set(existing.map(metadata => metadata.key));
+    const fresh = tiles.filter(tile => !existingKeys.has('' + tile.z + '_' + tile.y + '_' + tile.x));
+    if (fresh.length === 0) return 0;
+
+    const date = Date.now();
+    const metadata: TileMetadata[] = fresh.map(tile => ({
+      key: '' + tile.z + '_' + tile.y + '_' + tile.x,
+      size: tile.blob.size,
+      date,
+    }));
+    const blobs: BlobDto[] = fresh.map(tile => ({
+      key: '' + tile.z + '_' + tile.y + '_' + tile.x,
+      blob: tile.blob,
+    }));
+    await firstValueFrom(table.setMany$(metadata, blobs));
+    return fresh.length;
+  }
+
+""",
+    )
+
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "import { DownloadMapTool } from './tools/download-map-tool';\n",
+        "import { RastroxOfflineMapsTool } from './tools/rastrox-offline-maps-tool';\nimport { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+    )
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "new DownloadMapTool(this.downloadMapTrail).toMenuItem(() => this.getToolContext())",
+        "new RastroxOfflineMapsTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+    )
+
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "import { TrackOsmStatsComponent } from './osm-stats/track-osm-stats.component';",
+        "import { TrackOsmStatsComponent } from './osm-stats/track-osm-stats.component';\nimport { RastroxRouteDifficultyComponent } from './rastrox-route-difficulty.component';",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "        TrackOsmStatsComponent,\n",
+        "        TrackOsmStatsComponent,\n        RastroxRouteDifficultyComponent,\n",
+    )
+    trail_page = UPSTREAM / "src" / "app" / "components" / "trail" / "trail.component.html"
+    trail_page_content = trail_page.read_text(encoding="utf-8")
+    if "<app-rastrox-route-difficulty " in trail_page_content:
+        print("Ya personalizado: src/app/components/trail/trail.component.html")
+    else:
+        replace_once(
+            "src/app/components/trail/trail.component.html",
+            """          </div>
+          @if (trail1 && !trail2) {
+            <div class="trail-dates">""",
+            """          </div>
+          @if (trail1 && !trail2 && trail1.activity && tracks[0]) {
+            <app-rastrox-route-difficulty [track]="tracks[0]" [activity]="trail1.activity"></app-rastrox-route-difficulty>
+          }
+          @if (trail1 && !trail2) {
+            <div class="trail-dates">""",
+        )
+
+    install_translations()
+    install_activity_and_difficulty_translations()
+    install_destination_category_translations()
+    install_import_descriptions()
+    install_external_route_metadata()
+
+    # Register the persistent native guidance service and the shared map controls.
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "import org.trailence.routing.RastroxTripPlugin;\n",
+        "import org.trailence.routing.RastroxTripPlugin;\nimport org.trailence.routing.RastroxNavigationPlugin;\n",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "    registerPlugin(RastroxTripPlugin.class);\n",
+        "    registerPlugin(RastroxTripPlugin.class);\n    registerPlugin(RastroxNavigationPlugin.class);\n",
+    )
+    replace_once(
+        "android/app/src/main/AndroidManifest.xml",
+        """      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService"
+""",
+        """      <service
+        android:name="org.trailence.routing.RastroxNavigationService"
+        android:enabled="true"
+        android:exported="false"
+        android:foregroundServiceType="location" />
+      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService"
+""",
+    )
+
+    map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
+    map_component_content = map_component_path.read_text(encoding="utf-8")
+    if "import { RastroxNavigationTool }" in map_component_content:
+        print("Ya personalizada: herramienta de navegación global en el mapa")
+    else:
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+            "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';\n",
+        )
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);",
+            "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);\n    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);",
+        )
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+            "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxNavigationTool().toMenuItem(() => this.getToolContext())",
+        )
+
+    # Spanish UI defaults to Latin American Spanish; Android speech remains es-419.
+    replace_once(
+        "src/app/services/i18n/available-locales.ts",
+        "displayName: 'Español',",
+        "displayName: 'Español (Latinoamérica)',",
+    )
+    replace_once(
+        "src/app/services/i18n/available-locales.ts",
+        "export const DEFAULT_LOCALE_KEY: LocaleKey = 'en';",
+        "export const DEFAULT_LOCALE_KEY: LocaleKey = 'es';",
+    )
+    replace_once(
+        "src/app/services/i18n/available-locales.ts",
+        """  lang = lang.toLowerCase();
+  if (Object.keys(AvailableLocales).includes(lang)) return lang as LocaleKey;""",
+        """  lang = lang.toLowerCase().replace('_', '-');
+  if (lang === 'es-419' || lang.startsWith('es-')) return 'es';
+  if (lang.startsWith('pt-')) return 'pt';
+  if (Object.keys(AvailableLocales).includes(lang)) return lang as LocaleKey;""",
+    )
+
+    # Use Latin American Spanish as the default regardless of the Android/browser locale.
+    # An explicit ?lang= URL parameter remains available for deliberate testing/overrides.
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        """    s = globalThis.navigator.language;
+    if (s) {
+      if (s.length > 2) s = s.substring(0, 2);
+      s = s.toLowerCase();
+      if (Object.keys(defaultPreferences).includes(s)) {
+        return s as LocaleKey;
+      }
+    }
+    for (s in globalThis.navigator.languages) {
+      if (s.length > 2) s = s.substring(0, 2);
+      s = s.toLowerCase();
+      if (Object.keys(defaultPreferences).includes(s)) {
+        return s as LocaleKey;
+      }
+    }
+    return DEFAULT_LOCALE_KEY;""",
+        "    return DEFAULT_LOCALE_KEY;",
+    )
+
+    # All GPS activity recordings start the same local voice companion. When the
+    # recording follows an imported trail, the exact track is passed for turn cues.
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "import { RotateMode } from '@trailence/components/map/map-state';",
+        "import { RotateMode } from '@trailence/components/map/map-state';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    private readonly networkService: NetworkService,",
+        "    private readonly networkService: NetworkService,\n    private readonly rastroxNavigation: RastroxNavigationService,",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\n      void this.screenLockService.set(true);",
+        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\n      this.startVoiceGuidanceForRecording(recording);\n      void this.screenLockService.set(true);",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "  private newPositionReceived(position: PointDto, recording: Recording): void { // NOSONAR",
+        """  private startVoiceGuidanceForRecording(recording: Recording): void {
+    if (!this.rastroxNavigation.supported) return;
+    void (async () => {
+      try {
+        // A resume() call reaches startRecording() again. Reuse the existing
+        // foreground navigation session so distance/progress and announced cues
+        // survive a pause instead of restarting the imported route at kilometer zero.
+        if (this._recording$.value !== recording || recording.paused) return;
+        await this.rastroxNavigation.refreshStatus();
+        if (this.rastroxNavigation.active) {
+          if (this.rastroxNavigation.paused) await this.rastroxNavigation.resume();
+          return;
+        }
+        if (recording.followingTrackUuid && recording.followingTrailOwner) {
+          try {
+            const followedTrack = await firstValueFrom(
+              this.trackService.getFullTrackReady$(recording.followingTrackUuid, recording.followingTrailOwner)
+                .pipe(filterDefined(), timeout(15000))
+            );
+            const segments = followedTrack.getAllPositionsSegmented().map(segment =>
+              segment.map(point => ({lat: point.lat, lng: point.lng}))
+            );
+            if (segments.some(segment => segment.length >= 2)) {
+              await this.rastroxNavigation.startRoute(recording.trail.name, segments);
+              return;
+            }
+          } catch (error) {
+            logger.info('The followed track is unavailable; using activity voice feedback.', error);
+          }
+        }
+        await this.rastroxNavigation.startActivity(recording.trail.name);
+      } catch (error) {
+        logger.warn('RastroX voice guidance is unavailable; GPS recording continues.', error);
+      }
+    })();
+  }
+
+  private newPositionReceived(position: PointDto, recording: Recording): void { // NOSONAR""",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    this.stopRecording(recording);\n    this.save(recording);\n    this._recording$.next(recording);",
+        "    this.stopRecording(recording);\n    void this.rastroxNavigation.pause().catch(error => logger.warn('Could not pause voice guidance', error));\n    this.save(recording);\n    this._recording$.next(recording);",
+    )
+    # startRecording() below restarts the matching navigation session on resume.
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    this._recording$.next(null);\n    this.stopRecording(recording);",
+        "    this._recording$.next(null);\n    this.stopRecording(recording);\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));",
+    )
+
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "      this._recording$.next(null);\n      this._db.close();",
+        "      this._recording$.next(null);\n      void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance after closing recorder DB', error));\n      this._db.close();",
+    )
+
+    # The same route preview can start guidance without creating a new recording.
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "import { LiveGroupDto } from '@trailence/model/dto/live-group';",
+        "import { LiveGroupDto } from '@trailence/model/dto/live-group';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        """      .setAction(() => this.startTrail()),
+    new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
+        """      .setAction(() => this.startTrail()),
+    new MenuItem().setIcon('location').setFixedLabel('Navegar con GPS y voz')
+      .setVisible(() => !!this.trail1 && !this.trail2 && !this.recording &&
+        this.tracks$.value[0]?.getAllPositionsSegmented().some(segment => segment.length >= 2) === true)
+      .setAction(() => this.startRastroxNavigation()),
+    new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "  startTrail(): void {",
+        """  async startRastroxNavigation(): Promise<void> {
+    const trail = this.trail1;
+    const track = this.tracks$.value[0];
+    if (!trail || !track) return;
+    const segments = track.getAllPositionsSegmented().map(segment =>
+      segment.map(point => ({lat: point.lat, lng: point.lng}))
+    );
+    try {
+      await this.injector.get(RastroxNavigationService).startRoute(trail.name, segments);
+      this.setTab('map');
+    } catch (error) {
+      const toast = await this.injector.get(ToastController).create({
+        message: error instanceof Error ? error.message : String(error),
+        duration: 6000,
+        color: 'danger',
+      });
+      await toast.present();
+    }
+  }
+
+  startTrail(): void {""",
+    )
+    install_geographic_route_location()
+
+
+if __name__ == "__main__":
+    main()
+).test(url.pathname) && !url.search && !url.hash;
     return localAsset || osmViewportTile;
   } catch {
     return false;
