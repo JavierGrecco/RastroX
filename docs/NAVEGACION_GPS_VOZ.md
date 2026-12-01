@@ -2,47 +2,55 @@
 
 ## Alcance de la integración
 
-RastroX utiliza un único servicio nativo Android en primer plano para mantener el GPS y la guía de voz cuando el usuario cambia de pantalla o apaga el display. La geometría de la ruta y sus cálculos se mantienen en el dispositivo; seguir una ruta ya guardada no hace llamadas de red.
+RastroX utiliza un servicio Android en primer plano para mantener GPS y guía hablada cuando el usuario cambia de pantalla o apaga el display. La geometría, el progreso y las indicaciones se procesan localmente; seguir una ruta ya cargada no realiza llamadas de red.
 
-Los puntos de entrada conectados son:
+Puntos de entrada conectados:
 
-- Actividades GPS: al iniciar una grabación se inicia el acompañamiento por voz. Una actividad libre anuncia el inicio y los hitos de distancia; si sigue un track importado o guardado, utiliza sus segmentos para avisos de giro y desvío.
-- Mis recorridos: la ficha del track ofrece Navegar con GPS y voz sin obligar a crear una grabación nueva. Funciona con trazas importadas GPX/TCX/FIT que tengan geometría válida.
-- Planificador de viajes: la ruta principal o el desvío seleccionado puede iniciarse como navegación en vivo.
-- Mis lugares y catálogo geolocalizado: puede solicitar una ruta desde la posición GPS actual al destino mediante BRouter local, siempre que haya una región .rd5 que cubra ambos extremos y un perfil compatible instalado.
-- Herramientas de mapa: mientras una sesión está activa, el control común Navegación GPS permite pausar, reanudar, repetir la indicación, abrir ajustes de voz o finalizarla desde los mapas.
+- **Actividades GPS:** el inicio de una grabación inicia el acompañamiento por voz. Una actividad libre anuncia el inicio y los hitos de distancia; si se sigue un track, utiliza su geometría para avisos de giro y desvío.
+- **Mis recorridos:** la ficha de una traza importada o guardada permite iniciar Navegar con GPS y voz sin crear una grabación nueva. Se aceptan recorridos con geometría válida importados desde GPX, TCX o FIT.
+- **Planificador de viajes:** la ruta principal o el desvío elegido puede iniciarse como navegación en vivo.
+- **Mis lugares y catálogo geolocalizado:** se puede pedir una ruta desde la posición GPS al destino mediante BRouter local, si hay segmentos `.rd5` que cubran el trayecto y un perfil compatible.
+- **Herramientas de mapa:** el control común **Navegación GPS** permite pausar, reanudar, repetir la indicación, abrir ajustes de voz o finalizar la sesión.
 
-## Idioma e instrucciones habladas
+## Voz y selección de idioma
 
-El idioma de la síntesis de voz está fijado en es-419 (español latinoamericano). Android selecciona una voz española offline instalada y prioriza variantes latinoamericanas, como es-419, México, Estados Unidos, Argentina, Colombia, Chile, Perú y Uruguay. Se excluyen voces de español de España y voces que requieren conexión de red.
+El idioma de guía está fijado en `es-419`. La síntesis de voz admite dos fuentes:
 
-La voz es un recurso del teléfono y no se distribuye dentro del APK. Para recibir avisos sin Internet, el dispositivo debe tener instalada una voz offline compatible en el motor Texto a voz de Android. Si no está instalada, el GPS y los cálculos siguen activos, la app muestra el aviso correspondiente y ofrece abrir los ajustes de voz. RastroX no promete voz offline cuando el sistema no dispone de ella.
+1. **Voces offline de RastroX:** modelos Piper/VITS ejecutados localmente mediante sherpa-onnx. Se descargan desde Ajustes → Voz de navegación, se verifican y quedan en el almacenamiento privado de la aplicación. Daniela (Argentina) es la opción recomendada para la primera prueba; Ald (México) ofrece una alternativa.
+2. **Voces del motor TTS de Android:** el catálogo las enumera e indica si requieren red. Para la navegación offline solo se consideran aptas las voces que sean español latinoamericano y no requieran conexión. Las voces online pueden servir para previsualización con Internet, pero no cuentan como voz disponible en modo avión.
 
-La interfaz de la aplicación pasa a usar Español (Latinoamérica) como idioma inicial; las variantes es-419 y es-* se resuelven a las traducciones españolas incluidas.
+Los modelos de voz no se incorporan al APK; requieren una descarga inicial con conexión. Una vez instalados, el motor RastroX puede sintetizar en modo avión. Revisá **Ajustes → Voz de navegación**, seleccioná una voz instalada y ejecutá la muestra antes de salir. La guía completa está en `docs/VOZ_TTS_OFFLINE.md`.
+
+Si no hay una voz offline válida, el GPS y el cálculo de progreso siguen activos pero la aplicación informa que falta voz. No se debe asumir que el teléfono dispone de una voz compatible por tener configurado el locale `es-419`.
 
 ## Características de guía
 
-- Posición GPS en segundo plano mediante un servicio Android en primer plano con notificación persistente.
-- Seguimiento de segmentos independientes; no conecta pausas o gaps entre segmentos GPX.
-- Distancia lateral al track, progreso y distancia restante aproximada.
-- Detección de desvío con histéresis: entrada después de varias posiciones a más de 45 m y regreso al considerar posiciones dentro de 25 m.
-- Avisos geométricos de giro a izquierda, derecha o giro en U, con preaviso y anuncio cercano al punto de giro.
-- Aviso al llegar al final del trazado.
+- Ubicación GPS en segundo plano mediante servicio Android en primer plano y notificación persistente.
+- Seguimiento de segmentos independientes; no conecta pausas ni gaps entre segmentos GPX.
+- Progreso, distancia restante aproximada y separación lateral respecto de la traza.
+- Detección de desvío con histéresis: entrada tras tres posiciones por fuera de 45 m y regreso tras dos posiciones dentro de 25 m.
+- Aviso anticipado de giro alrededor de 250 m y aviso cercano alrededor de 45 m, según la geometría disponible.
+- Aviso de llegada al aproximarse a unos 22 m del final.
 - En actividad libre, avisos de distancia cada kilómetro.
 - Pausar, reanudar, repetir la última indicación y finalizar desde el control común del mapa.
+- El servicio conserva el progreso aceptado y limita saltos GPS inverosímiles antes de avanzar o anunciar un giro.
 
 ## Qué funciona sin Internet
 
-Seguir un GPX/TCX/FIT o una ruta de viaje ya calculada no necesita Internet: Android entrega la posición GNSS y el servicio calcula progreso y alertas localmente. Navegar a un destino guardado también puede ser offline si BRouter, un perfil y los segmentos regionales .rd5 cubren tanto el punto GPS actual como el destino. Los mapas base offline son un paquete independiente.
+Seguir un GPX/TCX/FIT o una ruta previamente calculada no necesita red: Android entrega la posición GNSS y el servicio calcula progreso y alertas localmente. Navegar a un destino guardado también puede ser offline si BRouter, un perfil y los segmentos regionales `.rd5` cubren el origen, el destino y el trayecto.
 
-La búsqueda inicial de lugares, geocodificación, cálculo de rutas con proveedores online y descarga de mapas o archivos puede requerir conexión. Calcular una ruta nueva con BRouter no necesita red, pero sí datos regionales .rd5 instalados y una región que cubra todo el trayecto.
+El repositorio incluye un paquete de ruteo BRouter para Misiones y frontera de Brasil en `data/offline/brouter/rastrox-brouter-misiones.zip`. Se importa desde **Mapas sin conexión → Importar datos de ruteo outdoor**. Sus límites son west=-57.5, south=-28.5, east=-53.5, north=-25.5; la cobertura es parcial, no cubre toda Misiones.
+
+La cartografía visual es independiente. El repositorio no incluye actualmente un paquete raster XYZ/TMS listo para instalar; para ver el fondo del mapa sin conexión hace falta importar uno legítimamente obtenido. La ausencia de teselas no impide probar la síntesis de voz y el cálculo GPS sobre una ruta cargada, pero limita la experiencia visual offline.
+
+La búsqueda inicial de lugares, geocodificación, cálculo de rutas con proveedores online y descarga de mapas pueden requerir conexión. BRouter calcula sin red cuando sus datos están instalados.
 
 ## Límites y validación de campo
 
-Los giros se infieren de cambios de rumbo en la geometría importada o calculada. No se dispone aún de nombres de calles, carriles, semáforos ni instrucciones semánticas comparables a un navegador vehicular. La alerta de desvío indica volver a la traza, pero no recalcula automáticamente una alternativa. Una actividad libre sin ruta previa anuncia distancia y no puede dar instrucciones de giro hacia un destino.
+Los giros se infieren de los metadatos estructurados de BRouter cuando están disponibles y, en su defecto, de cambios de rumbo en la geometría. No se dispone todavía de nombres de calles, carriles ni semáforos. La alerta de desvío indica volver a la traza, pero no recalcula automáticamente una alternativa.
 
-Los perfiles BRouter actualmente integrados son trekking, fastbike, gravel y MTB; no equivalen a un perfil de navegación automotriz. Para un viaje en auto, RastroX puede guiar una ruta de carretera ya seleccionada en el planificador, pero el ruteo offline BRouter de destino no debe presentarse como un navegador de automóvil.
+Los perfiles BRouter integrados son trekking, fastbike, gravel y MTB; no equivalen a un perfil de navegación automotriz. No presentar RastroX como navegador para automóvil.
 
-Android exige permiso de ubicación precisa y muestra una notificación persistente para el servicio GPS. La duración real depende del receptor, permisos, configuración de batería, voz TTS y fabricante. El código tiene pruebas unitarias geométricas; todavía hacen falta pruebas físicas de GPS, voz offline, pantalla apagada, batería y modo avión en distintos dispositivos antes de considerar la experiencia validada en campo.
+Android exige permiso de ubicación precisa y muestra una notificación persistente para el servicio GPS. La duración depende del receptor, permisos, volumen, salida de audio, configuración de batería y fabricante. Las pruebas unitarias validan geometría y filtrado de posiciones, pero las pruebas físicas de GPS, voces, pantalla apagada, batería y modo avión deben completarse en los teléfonos objetivo antes de considerar validada la experiencia de campo.
 
 El trazado importado no garantiza que un camino siga abierto, sea transitable o seguro. Respetá señalización, cierres, accesos privados y condiciones del terreno.
