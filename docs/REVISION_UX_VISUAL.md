@@ -6,6 +6,8 @@ Antes de esta revisión, Ajustes ofrecía **Claro**, **Oscuro** y **Sistema**. E
 
 La interfaz ahora conserva esas tres opciones y agrega un cuarto modo real: **Intermedio**. Es una paleta cálida, de bajo brillo y con superficies ligeramente diferenciadas. La preferencia se guarda con el resto de preferencias locales. El modo Sistema escucha los cambios del esquema del dispositivo mientras RastroX está abierto; Intermedio permanece seleccionado independientemente del sistema.
 
+Los puntos de entrada visibles también se unifican bajo la marca RastroX: título de ventana, pantalla de inicio, nombre de instalación, cabecera y pie del menú, y enlaces de identidad del home. Los nombres internos del upstream se conservan donde forman parte de los paquetes, servicios o namespaces.
+
 ## Criterios visuales comunes
 
 Las vistas Ionic heredan los colores semánticos del tema: fondo, texto, superficies, controles primarios, estados de éxito/advertencia/error y separadores. La nueva hoja RastroX añade tokens de foreground, fondo/superficie, texto secundario y foco para mantener consistentes los componentes propios.
@@ -16,7 +18,7 @@ El mapa conserva controles visuales propios sobre la cartografía: los botones d
 
 ## Comprobación automatizada de contraste
 
-`scripts/tests/test_rastrox_theme_contrast.py` mide ratios WCAG con la luminancia relativa sRGB para cada tema. Verifica como mínimo 4,5:1 para texto principal/secundario, texto en superficies, acciones primarias, estados de éxito/advertencia/error y anillo de foco. También verifica que el tema intermedio defina las variables de superficie Ionic y que los controles del panel de navegación usen los tokens.
+`scripts/tests/test_rastrox_theme_contrast.py` mide ratios WCAG con la luminancia relativa sRGB para cada tema, incluyendo tanto texto como colores semánticos Ionic. El mínimo de las parejas declaradas comprobadas es **6,45:1 en Claro**, **5,14:1 en Intermedio** y **5,95:1 en Oscuro**; todas superan el umbral AA de 4,5:1 para texto normal. Verifica texto principal/secundario, superficies, acciones primarias, estados de éxito/advertencia/error, texto medio y anillo de foco. También comprueba que el modo Sistema reaccione a cambios de apariencia y que los controles del panel de navegación usen los tokens activos.
 
 La CI ejecuta esta prueba junto con el resto de pruebas Python del repositorio. Es una comprobación de los colores declarados; no sustituye revisar cada combinación real de componentes, estados deshabilitados, imágenes, mapas o contenido aportado por el usuario.
 
