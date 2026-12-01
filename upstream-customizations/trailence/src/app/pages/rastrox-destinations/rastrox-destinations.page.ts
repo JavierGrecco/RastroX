@@ -89,6 +89,7 @@ export class RastroxDestinationsPage {
   public savedLocalityFilter = '';
   public savedActivityFilter = '';
   public savedCategoryFilter = '';
+  public savedMinimumRating = '';
   public catalogSearch = '';
   public catalogLocalityFilter = '';
   public catalogKindFilter = '';
@@ -114,6 +115,8 @@ export class RastroxDestinationsPage {
   public sourceUrl = '';
   public access: DestinationAccess = 'unknown';
   public verification: SavedDestination['verification'] = 'user';
+  public personalRating = '';
+  public personalReview = '';
   public fishingSpecies = '';
   public fishingBait = '';
   public fishingConditions = '';
@@ -194,6 +197,8 @@ export class RastroxDestinationsPage {
     this.sourceUrl = destination?.sourceUrl ?? '';
     this.access = destination?.access ?? 'unknown';
     this.verification = destination?.verification ?? 'user';
+    this.personalRating = destination?.personalRating ? String(destination.personalRating) : '';
+    this.personalReview = destination?.personalReview ?? '';
     this.fishingSpecies = destination?.fishingDetails?.species ?? '';
     this.fishingBait = destination?.fishingDetails?.bait ?? '';
     this.fishingConditions = destination?.fishingDetails?.conditions ?? '';
@@ -246,6 +251,8 @@ export class RastroxDestinationsPage {
       sourceUrl: this.sourceUrl.trim().slice(0, 2000) || undefined,
       access: this.access,
       verification: this.verification,
+      personalRating: this.personalRating.trim() ? Number(this.personalRating) : undefined,
+      personalReview: this.personalReview.trim().slice(0, 4000) || undefined,
       fishingDetails: this.category === 'fishing' ? {
         species: this.fishingSpecies.trim() || undefined,
         bait: this.fishingBait.trim() || undefined,
@@ -303,6 +310,7 @@ export class RastroxDestinationsPage {
       if (this.savedLocalityFilter && item.geography?.localityName !== this.savedLocalityFilter) return false;
       if (this.savedActivityFilter && !(item.activities ?? []).includes(this.savedActivityFilter)) return false;
       if (this.savedCategoryFilter && (item.category ?? 'general') !== this.savedCategoryFilter) return false;
+      if (this.savedMinimumRating && (item.personalRating ?? 0) < Number(this.savedMinimumRating)) return false;
       return true;
     });
   }
