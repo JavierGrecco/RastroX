@@ -1,0 +1,112 @@
+<app-header [title]="'RastroX'"></app-header>
+
+<ion-content [fullscreen]="true">
+  <main class="rastrox-hub">
+    <section class="hub-intro">
+      <div class="eyebrow">OUTDOOR · VIAJES · EXPLORACIÓN</div>
+      <h1>Tu centro de actividades y viajes</h1>
+      <p>Organizá recorridos, descubrí destinos, planificá viajes con paradas interesantes y prepará mapas para usar sin conexión.</p>
+    </section>
+
+    <section class="hub-section">
+      <h2>Actividades y recorridos</h2>
+      <p>Tracks, estadísticas, actividades y planificación outdoor.</p>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="12" size-md="6">
+            <ion-card button (click)="go('/trails/collection/my_trails')">
+              <ion-card-header>
+                <ion-icon name="footsteps"></ion-icon>
+                <ion-card-title>Mis recorridos y actividades</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>Senderismo, trekking, running, trail, MTB, gravel, ciclismo, kayak y tus tracks GPX/FIT.</ion-card-content>
+            </ion-card>
+          </ion-col>
+          <ion-col size="12" size-md="6">
+            <ion-card button (click)="go('/trail-planner')">
+              <ion-card-header>
+                <ion-icon name="create"></ion-icon>
+                <ion-card-title>Crear o editar recorridos</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>Prepará actividades, trazados, puntos de paso y recorridos propios.</ion-card-content>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </section>
+
+    <section class="hub-section featured">
+      <h2>Planificación de viajes</h2>
+      <p>Compará caminos hasta tu destino, encontrá lugares que valen la pena y decidí qué desvíos querés hacer.</p>
+      <ion-card button (click)="go('/rastrox-trips')">
+        <ion-card-header>
+          <ion-icon name="map"></ion-icon>
+          <ion-card-title>Planificar un viaje</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>Rutas alternativas, playas, cascadas, parques, reservas, patrimonio, restaurantes y recomendaciones asistidas por IA.</ion-card-content>
+        <div class="card-action">
+          <ion-button fill="clear" (click)="go('/rastrox-trips'); $event.stopPropagation()">Abrir planificador <ion-icon slot="end" name="arrow-forward"></ion-icon></ion-button>
+        </div>
+      </ion-card>
+    </section>
+
+    <section class="hub-section">
+      <h2>Destinos y lugares</h2>
+      <p>Tu biblioteca geográfica, con información y valoraciones personales.</p>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="12" size-md="6">
+            <ion-card button (click)="go('/rastrox-destinations')">
+              <ion-card-header>
+                <ion-icon name="location"></ion-icon>
+                <ion-card-title>Mis destinos y lugares de interés</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>Saltos, playas, reservas, parques, campings, pesca, miradores, museos, atractivos y lugares que agregues.</ion-card-content>
+            </ion-card>
+          </ion-col>
+          <ion-col size="12" size-md="6">
+            <ion-card button (click)="go('/search-route')">
+              <ion-card-header>
+                <ion-icon name="compass"></ion-icon>
+                <ion-card-title>Explorar recorridos públicos</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>Descubrí actividades y recorridos compartidos. Importá GPX que tengas permiso de utilizar.</ion-card-content>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </section>
+
+    <section class="hub-section">
+      <h2>Mapas y herramientas offline</h2>
+      <p>Prepará el teléfono para salir sin depender de la conexión.</p>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="12" size-md="6">
+            <ion-card button (click)="go('/trails/collection/my_trails')">
+              <ion-card-header>
+                <ion-icon name="layers"></ion-icon>
+                <ion-card-title>Mapas y ruteo offline</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>Desde el mapa podés importar paquetes de mapas, segmentos BRouter y calcular rutas sin conexión en las regiones instaladas.</ion-card-content>
+            </ion-card>
+          </ion-col>
+          <ion-col size="12" size-md="6">
+            <ion-card button (click)="go('/rastrox-settings')">
+              <ion-card-header>
+                <ion-icon name="options"></ion-icon>
+                <ion-card-title>Servicios, IA y configuración</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>Administrá claves cifradas, prioridades de proveedores, investigación web y límites de uso.</ion-card-content>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </section>
+
+    <section class="hub-footnote">
+      <ion-icon name="shield-checkmark"></ion-icon>
+      <ion-text>RastroX es offline-first: tus recorridos y destinos quedan en el dispositivo. Las búsquedas online y consultas de IA se ejecutan únicamente cuando las iniciás y autorizás.</ion-text>
+    </section>
+  </main>
+</ion-content>
