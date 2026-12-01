@@ -172,3 +172,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+.rastrox-destinations-page > ion-segment {
+  width: 100%;
+  margin: 2px 0;
+  --background: var(--ion-color-step-100);
+  border-radius: 10px;
+}
+
+.shared-location-help {
+  margin: -8px 4px 8px;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  line-height: 1.4;
+}
