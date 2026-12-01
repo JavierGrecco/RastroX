@@ -27,26 +27,28 @@ Todavía falta explotar mejor el proyecto:
 
 La integración de fuente del proyecto es completa; no todas sus capacidades están todavía visibles como funciones de producto.
 
-## BRouter: fuente completa incorporada y validada; runtime pendiente
+## BRouter: runtime Android integrado; paquete regional inicial generado
 
 - Proyecto: https://github.com/abrensch/brouter
 - Ruta: `upstream/brouter/`
 - Versión fijada: `v1.7.10`
 - Commit fijado: `4d2639af77ea5ed9c30d3e400764eb6f9e8522da`
-- Licencia: MIT; se conserva el `LICENSE` original y se copia el aviso a los recursos legales de RastroX.
+- Licencia: MIT; se conserva el `LICENSE` original y los avisos en los recursos legales de RastroX.
 
-El submódulo contiene el repositorio completo: `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions`, `brouter-codec`, `brouter-map-creator`, `brouter-server`, la app Android upstream, documentación, perfiles y pruebas. La CI ejecuta `./gradlew --no-daemon test` usando el Gradle Wrapper de BRouter. Al no crear `local.properties` dentro del submódulo, esa validación compila y prueba los módulos Java sin incluir la app Android independiente de BRouter.
+El submódulo conserva el repositorio completo, incluidas las librerías runtime, map creator, servidor, aplicación Android upstream, perfiles, documentación y pruebas. El APK principal compila e incluye los cinco módulos Java necesarios: `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions` y `brouter-codec`. No incorpora la aplicación Android independiente de BRouter.
 
-**Integración Android completada en esta fase:** el build genera los JAR de los cinco módulos Java runtime y los agrega al `app/libs` de Trailence; copia los perfiles base y `lookups.dat` a los assets privados de la app; registra un plugin Capacitor `RastroxBRouter` con `getStatus()` y `calculateRoute()`. La llamada de cálculo recibe coordenadas validadas, acepta únicamente los perfiles permitidos (`trekking`, `fastbike`, `gravel`, `mtb`), devuelve GeoJSON y métricas y se ejecuta en un hilo dedicado. No hay fallback de red. La aplicación Android independiente de BRouter no se incluye.
+**Integración Android implementada:**
+- plugin Capacitor `RastroxBRouter` para estado del motor, importación de segmentos regionales y cálculo de rutas;
+- perfiles locales `trekking`, `fastbike`, `gravel` y `mtb`, junto con `lookups.dat`;
+- herramientas de mapa para importar paquetes regionales `.rd5` y calcular rutas offline;
+- validación de versión, región, bounding box, tamaños, SHA-256, atribución y rollback al sustituir una región;
+- cálculo sin fallback remoto y guardado opcional de la geometría como GPX 1.1 editable/exportable en **Mis recorridos**.
 
-**Límite funcional restante:** aún no existe en RastroX el importador de paquetes de segmentos regionales `.rd5` ni una pantalla de planificación conectada a este servicio. Por tanto el motor nativo queda embebido y disponible por API, pero no puede generar recorridos reales hasta instalar los segmentos. El plugin falla de forma explícita si no hay perfiles o segmentos y nunca simula una ruta.
+**Paquete regional Misiones generado en CI:** el workflow descargó los segmentos oficiales `W60_S30.rd5` y `W55_S30.rd5`, verificó fecha y tamaños publicados y generó el ZIP regional. El artefacto disponible es [RastroX-BRouter-Misiones](https://github.com/JavierGrecco/RastroX/actions/runs/46557423608/artifacts/15444630138) (artefacto de Actions ID `15444630138`, vence el 31/12/2026). El ZIP interno generado mide 49.254.150 bytes. El build Android con el runtime integrado pasó en [CI Android](https://github.com/JavierGrecco/RastroX/actions/runs/46557423577).
 
-Siguiente integración funcional:
-1. exponer los módulos runtime (`core`, `mapaccess`, `util`, `expressions`, `codec`) mediante una capa Java/Android local y un plugin Capacitor;
-2. mantener perfiles RastroX independientes para trekking, bici de ruta, gravel, MTB y motorizados, con restricciones explícitas por modalidad;
-3. producir segmentos `.rd5` desde PBF OSM regionales mediante `map-creator`, versionados como paquetes externos de datos y no dentro del APK;
-4. importar y verificar dichos paquetes de forma local, incluyendo región, fecha, fuente y atribución;
-5. devolver geometría y métricas al modelo Trailence para edición, análisis y exportación.
+**Lo que CI demuestra y lo que todavía no:** CI valida la compilación de los módulos Java, las pruebas upstream de BRouter, la generación del paquete y la compilación del APK. No demuestra por sí sola que el ZIP ya esté importado en el teléfono ni sustituye una prueba GPS/ruta real en el dispositivo. La importación del usuario y el cálculo offline quedan disponibles después de instalar el paquete regional. La cobertura inicial tiene límites aproximados `[-57.5, -28.5, -53.5, -25.5]`; todavía no es cobertura integral de Argentina o Brasil.
+
+Siguiente validación: instalar el APK en Android, importar el ZIP Misiones, comprobar el estado de la región y calcular recorridos de referencia que incluyan zonas próximas a los límites del recorte. El motor no ofrece todavía recálculo dinámico al desviarse ni sustituye navegación vial con advertencias de seguridad.
 
 El perfil `river.brf` de BRouter no es una certificación de seguridad acuática: kayak y navegación requieren obstáculos, rápidos, caudal, profundidad y datos locales verificados. BRouter tampoco sustituye una carta náutica.
 
