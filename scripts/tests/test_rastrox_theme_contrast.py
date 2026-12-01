@@ -59,17 +59,28 @@ class RastroxThemeContrastTests(unittest.TestCase):
             "rastrox-state-warning-text",
             "rastrox-state-danger-text",
             "rastrox-focus-ring",
+            "ion-background-color",
+            "ion-card-background",
+            "ion-text-color",
+            "ion-color-primary",
+            "ion-color-primary-contrast",
         }
         for theme in ("light-theme", "intermediate-theme", "dark-theme"):
             with self.subTest(theme=theme):
                 tokens = _theme_tokens(self.theme_source, theme)
                 missing = required - tokens.keys()
                 self.assertFalse(missing, f"{theme} lacks {sorted(missing)}")
+                self.assertEqual(tokens["ion-background-color"], tokens["rastrox-theme-background"])
+                self.assertEqual(tokens["ion-card-background"], tokens["rastrox-theme-surface"])
+                self.assertEqual(tokens["ion-text-color"], tokens["rastrox-theme-foreground"])
+                self.assertEqual(tokens["ion-color-primary"], tokens["rastrox-theme-primary"])
+                self.assertEqual(tokens["ion-color-primary-contrast"], tokens["rastrox-theme-primary-contrast"])
                 pairs = {
                     "body text": (tokens["rastrox-theme-foreground"], tokens["rastrox-theme-background"]),
                     "muted text": (tokens["rastrox-theme-muted-text"], tokens["rastrox-theme-background"]),
                     "surface text": (tokens["rastrox-theme-surface-text"], tokens["rastrox-theme-surface"]),
                     "primary action": (tokens["rastrox-theme-primary-contrast"], tokens["rastrox-theme-primary"]),
+                    "ionic primary action": (tokens["ion-color-primary-contrast"], tokens["ion-color-primary"]),
                     "success status": (tokens["rastrox-state-success-text"], tokens["rastrox-theme-surface"]),
                     "warning status": (tokens["rastrox-state-warning-text"], tokens["rastrox-theme-surface"]),
                     "danger status": (tokens["rastrox-state-danger-text"], tokens["rastrox-theme-surface"]),
