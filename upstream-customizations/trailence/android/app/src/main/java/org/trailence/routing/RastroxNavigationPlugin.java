@@ -53,8 +53,10 @@ public class RastroxNavigationPlugin extends Plugin {
       String name = call.getString("name");
       if (name == null || name.trim().isEmpty()) name = "Recorrido";
       JSONArray segments = call.getData().optJSONArray("segments");
+      JSONArray turnHints = call.getData().optJSONArray("turnHints");
       String segmentsJson = segments == null ? "[]" : segments.toString();
-      if (segmentsJson.length() > MAX_ROUTE_JSON_CHARS) {
+      String turnHintsJson = turnHints == null ? "[]" : turnHints.toString();
+      if (segmentsJson.length() + turnHintsJson.length() > MAX_ROUTE_JSON_CHARS) {
         call.reject("El recorrido es demasiado grande para iniciar la navegación.");
         return;
       }
@@ -76,12 +78,14 @@ public class RastroxNavigationPlugin extends Plugin {
       service.putExtra("name", name == null ? "Recorrido" : name);
       service.putExtra("mode", mode);
       service.putExtra(RastroxNavigationService.KEY_SEGMENTS, segmentsJson);
+      service.putExtra(RastroxNavigationService.KEY_TURN_HINTS, turnHintsJson);
       ContextCompat.startForegroundService(getContext(), service);
 
       JSObject result = new JSObject();
       result.put("started", true);
       result.put("mode", mode);
       result.put("language", "es-419");
+      result.put("turnHints", turnHints == null ? 0 : turnHints.length());
       call.resolve(result);
     } catch (Exception error) {
       call.reject("No se pudo iniciar la navegación GPS.", error);
