@@ -2314,6 +2314,101 @@ import org.trailence.routing.RastroxTripPlugin;
 
   startTrail(): void {""",
     )
+    # Prevent Android from suspending the display during any active RastroX navigation.
+    # FLAG_SHOW_WHEN_LOCKED only changes lock-screen presentation; it does not keep pixels on.
+    replace_once(
+        "android/app/src/main/java/org/trailence/TrailencePlugin.java",
+        """  @PluginMethod()
+  public void canKeepOnScreenLock(PluginCall call) {
+    call.resolve(new JSObject().put("allowed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1));
+  }
+
+  private boolean keepOnScreenLock = false;
+
+  public boolean isKeepOnScreenLock() {
+    return keepOnScreenLock;
+  }
+
+  @PluginMethod
+  public void setKeepOnScreenLock(PluginCall call) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+      this.keepOnScreenLock = Boolean.TRUE.equals(call.getBoolean("enabled"));
+      this.getActivity().setShowWhenLocked(this.keepOnScreenLock);
+      call.resolve(new JSObject().put("success", true));
+    } else {
+      try {
+        if (this.keepOnScreenLock)
+          this.getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        else
+          this.getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        call.resolve(new JSObject().put("success", true));
+      } catch (Exception e) {
+        call.resolve(new JSObject().put("success", false));
+      }
+    }
+  }""",
+        """  @PluginMethod()
+  public void canKeepOnScreenLock(PluginCall call) {
+    call.resolve(new JSObject().put("allowed", true));
+  }
+
+  private boolean keepOnScreenLock = false;
+
+  public boolean isKeepOnScreenLock() {
+    return keepOnScreenLock;
+  }
+
+  @PluginMethod
+  public void setKeepOnScreenLock(PluginCall call) {
+    this.keepOnScreenLock = Boolean.TRUE.equals(call.getBoolean("enabled"));
+    try {
+      if (this.keepOnScreenLock) {
+        this.getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      } else {
+        this.getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      }
+      call.resolve(new JSObject().put("success", true));
+    } catch (Exception e) {
+      call.resolve(new JSObject().put("success", false));
+    }
+  }""",
+    )
+
+    # When native navigation is running, make whichever map is currently visible
+    # occupy the app window. A user can still exit it with the existing fullscreen tool.
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);\n    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
+        """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
+    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, status => {
+      this.refreshTools();
+      if (status.active && this.visible && !this.isFullScreen) this.enterFullScreen();
+      else if (!status.active && this.isFullScreen) this.exitFullScreen();
+    }, true);""",
+    )
+
+    # Give the map toolbars enough width for readable labels on narrow phones.
+    replace_once(
+        "src/app/components/map/map.component.html",
+        "[itemMinWidth]=\"32\"",
+        "[itemMinWidth]=\"64\"",
+    )
+    replace_once(
+        "src/app/components/map/map.component.html",
+        "[itemMinWidth]=\"32\"",
+        "[itemMinWidth]=\"64\"",
+    )
+    replace_once(
+        "src/app/components/map/map.component.html",
+        "[itemMaxWidth]=\"32\"",
+        "[itemMaxWidth]=\"64\"",
+    )
+    replace_once(
+        "src/app/components/map/map.component.html",
+        "[itemMaxWidth]=\"32\"",
+        "[itemMaxWidth]=\"64\"",
+    )
+
     install_geographic_route_location()
 
 
