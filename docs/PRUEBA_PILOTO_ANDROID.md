@@ -49,6 +49,21 @@ Los límites actuales son aproximados: desvío de entrada por encima de 45 m dur
 
 Iniciar una actividad sin ruta, caminar o pedalear un tramo seguro y confirmar anuncio de inicio y el hito de distancia al completar 1 km. Pausar y reanudar una vez. Esta modalidad no puede anunciar giros hacia un destino porque no tiene una ruta objetivo.
 
+## 4 bis. Revisión de calidad, temas y usabilidad
+
+Antes de cerrar el piloto GPS, dedicar una pasada separada a la interfaz:
+
+1. En Ajustes, elegir **Claro**, **Intermedio**, **Oscuro** y **Sistema**. Reiniciar la app y comprobar que cada preferencia persiste.
+2. En **Sistema**, cambiar el tema del teléfono con RastroX abierto y comprobar que la interfaz acompaña el cambio; volver a Claro/Oscuro y confirmar que ya no sigue al sistema.
+3. Repetir esta comprobación en inicio, menú principal, preferencias, mapas, fichas, diálogos, avisos GPS y panel de navegación.
+4. Desde el menú principal abrir **Mis lugares**, **Viajes**, **Mis colecciones** y **Ajustes RastroX**. Volver con gesto/botón atrás y abrirlos también con Enter/Espacio si hay teclado.
+5. Grabar una actividad y navegar con el panel GPS visible. Comprobar que las cuatro acciones se pueden tocar sin precisión excesiva y que no quedan bajo la barra del sistema, teclado ni controles del mapa.
+6. Repetir con fuente del sistema ampliada, zoom de pantalla, TalkBack/lector de pantalla y orientación horizontal. Usar Accessibility Scanner para revisar nombres accesibles, focos y controles pequeños.
+7. Recibir una notificación o llamada, ir a Recientes y regresar. Confirmar que se conserva la pantalla, la actividad y el panel de navegación sin botones duplicados ni estados perdidos.
+8. Repetir el recorrido principal en una pantalla compacta (aprox. 360 dp de ancho lógico) y otra de mayor tamaño, si están disponibles.
+
+**Criterio de aceptación visual:** ningún texto o botón cortado; diálogos y tarjetas legibles; foco visible; menú y acciones operables; tema coherente en alertas y estados; panel GPS sin tapar información ni navegación del sistema. Registrar capturas cuando aparezca una discrepancia.
+
 ## 5. Cartografía offline: limitación conocida
 
 El ZIP BRouter contiene datos de ruteo, no teselas de mapa. El repositorio no trae todavía un paquete raster XYZ/TMS de Misiones. Por eso se puede comprobar el cálculo BRouter y la guía GPS sobre una geometría cargada, pero para una prueba visual completamente offline hay que importar por separado un paquete de teselas obtenido legítimamente y con su atribución. No asumir que el fondo cartográfico estará disponible al activar modo avión.
@@ -73,6 +88,11 @@ Completar una ficha por teléfono:
 | Actividad libre / hito 1 km | |
 | BRouter offline / perfil y región | |
 | Cartografía raster offline instalada | |
+| Tema probado (Claro/Intermedio/Oscuro/Sistema) | |
+| Accesibilidad (fuente grande, TalkBack, Scanner) | |
+| Menú/accesos y navegación atrás | |
+| Orientación horizontal / tamaño de pantalla | |
+| Interrupción / reanudación / Recientes | |
 | Cortes, latencia, pronunciaciones incorrectas | |
 
 ## Criterio de salida
