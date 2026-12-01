@@ -57,7 +57,7 @@ El motor no recurre a servicios remotos. El workflow `RastroX BRouter Misiones r
 ## Funciones reutilizadas del upstream
 
 - Grabación GPS y seguimiento de tracks.
-- Visualización de mapas guardados en caché e importación de paquetes offline XYZ/TMS desde ZIP. RastroX no descarga mosaicos nuevos.
+- Visualización de mapas guardados en caché e importación de paquetes offline XYZ/TMS desde ZIP. El menú común **Mapas sin conexión** está disponible desde cualquier mapa; separa cartografía base y datos de ruteo regional BRouter. RastroX no descarga mosaicos nuevos.
 - Importación GPX, TCX, KML, KMZ y FIT; exportación GPX. FIT conserva segmentos por vuelta, puntos de curso, métricas deportivas y datos de desarrollador.
 - Waypoints, edición de recorridos y perfiles de elevación.
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
@@ -86,9 +86,9 @@ La instalación de herramientas de compilación sigue requiriendo preparar el en
 - Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones, además de un historial local de visitas y capturas exportable en GeoJSON.
 - Importación local de paquetes de mapas raster XYZ/TMS desde ZIP.
 - Catálogo inicial de 122 lugares de Misiones: saltos/cascadas, parques y reservas, patrimonio, museos, geología, avistaje de aves, turismo de yerba mate y recreación.
-- Biblioteca personal de destinos con filtros por país, provincia, localidad, actividad y categoría; cada ficha conserva fuente, acceso y nivel de verificación. Se incorporan solo coordenadas documentadas o completadas explícitamente.
+- Biblioteca personal de destinos con filtros por país, provincia, localidad, actividad y categoría; cada ficha conserva fuente, acceso y nivel de verificación. La pantalla separa Explorar del catálogo y Mis lugares; se pueden importar marcadores GeoJSON, KML y waypoints GPX.
 - Valoración y reseña privada local de cada destino (1–5); no se copian reseñas ni puntuaciones de Google Maps.
-- Importación guiada de GPX descargados por el usuario desde Wikiloc, con conservación de autoría/procedencia y de los metadatos efectivamente presentes en el archivo.
+- Importación guiada de recorridos y actividades exportadas por el usuario desde Strava, Komoot, Wikiloc, Garmin y otros GPS (GPX, TCX, KML/KMZ y FIT), con conservación de la autoría/procedencia y de los metadatos efectivamente presentes. Strava OAuth todavía no está implementado; Google My Maps se incorpora mediante marcadores KML y Google Takeout mediante GeoJSON compatible.
 - Ubicación de recorridos editable como localidad · provincia · país y buscable desde los filtros existentes de actividad, etiquetas y ubicación. La asignación automática de todas las localidades/provincias atravesadas requiere un paquete futuro de límites administrativos offline.
 
 Documentación:
@@ -98,6 +98,7 @@ Documentación:
 - `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
 - `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
 - `docs/PAQUETES_MAPAS_OFFLINE.md`
+- `docs/INTEGRACIONES_EXTERNAS.md`
 
 ## Qué desarrollaremos nosotros
 
