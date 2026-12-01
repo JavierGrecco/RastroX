@@ -2220,6 +2220,12 @@ import org.trailence.routing.RastroxTripPlugin;
         "    this._recording$.next(null);\n    this.stopRecording(recording);\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));",
     )
 
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "      this._recording$.next(null);\\n      this._db.close();",
+        "      this._recording$.next(null);\\n      void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance after closing recorder DB', error));\\n      this._db.close();",
+    )
+
     # The same route preview can start guidance without creating a new recording.
     replace_once(
         "src/app/components/trail/trail.component.ts",
@@ -2228,14 +2234,14 @@ import org.trailence.routing.RastroxTripPlugin;
     )
     replace_once(
         "src/app/components/trail/trail.component.ts",
-        """       .setAction(() => this.startTrail()),
-     new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
-        """       .setAction(() => this.startTrail()),
-     new MenuItem().setIcon('location').setFixedLabel('Navegar con GPS y voz')
-       .setVisible(() => !!this.trail1 && !this.trail2 && !this.recording &&
-         this.tracks$.value[0]?.getAllPositionsSegmented().some(segment => segment.length >= 2) === true)
-       .setAction(() => this.startRastroxNavigation()),
-     new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
+        """      .setAction(() => this.startTrail()),
+    new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
+        """      .setAction(() => this.startTrail()),
+    new MenuItem().setIcon('location').setFixedLabel('Navegar con GPS y voz')
+      .setVisible(() => !!this.trail1 && !this.trail2 && !this.recording &&
+        this.tracks$.value[0]?.getAllPositionsSegmented().some(segment => segment.length >= 2) === true)
+      .setAction(() => this.startRastroxNavigation()),
+    new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
     )
     replace_once(
         "src/app/components/trail/trail.component.ts",
