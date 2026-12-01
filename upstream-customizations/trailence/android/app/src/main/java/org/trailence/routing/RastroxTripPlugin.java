@@ -128,6 +128,7 @@ public class RastroxTripPlugin extends Plugin {
         connection.setConnectTimeout(20000);
         connection.setReadTimeout(90000);
         connection.setUseCaches(false);
+        connection.setInstanceFollowRedirects(false); // Prevent redirects to hosts outside the provider allowlist.
         connection.setRequestProperty("Accept", "application/json");
         connection.setRequestProperty("User-Agent", "RastroX-Android/1.0 (personal trip planner)");
 
