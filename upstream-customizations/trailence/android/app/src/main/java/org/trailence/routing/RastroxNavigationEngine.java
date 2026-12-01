@@ -329,6 +329,9 @@ public final class RastroxNavigationEngine {
     }
 
     double progress = Math.max(0, Math.min(1, bestAlong / route.totalDistanceMeters));
+    // A projection can be inside the along-route window while the fix is still
+    // physically far from the trail. Such a fix must not trigger turn speech.
+    progressWindowMatched = progressWindowMatched && bestDistance <= MAX_HINT_SNAP_METERS;
     return new Guidance(
       bestDistance,
       Math.max(0, route.totalDistanceMeters - bestAlong),
