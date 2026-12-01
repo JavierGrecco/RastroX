@@ -23,7 +23,7 @@ public final class RastroxVoiceHintAdapter {
       item.put("command", formatter.getCommandString(hint.cmd, hint.roundaboutExit, 3));
       item.put("message", formatter.getMessageString(hint.cmd, hint.roundaboutExit, 3));
       item.put("distanceToNextMeters", Math.max(0.0, hint.distanceToNext));
-      item.put("exitNumber", hint.getExitNumber());
+      item.put("exitNumber", Math.abs(hint.getExitNumber()));
       item.put("trackIndex", hint.indexInTrack);
       item.put("angle", hint.angle == Float.MAX_VALUE ? 0.0 : hint.angle);
       result.put(item);
