@@ -93,7 +93,6 @@ export class RastroxDestinationsPage {
   public catalogLocalityFilter = '';
   public catalogKindFilter = '';
   public catalogActivityFilter = '';
-  public pendingCatalogPlace?: CatalogPlace;
 
   public sharedLocation = '';
   public editorOpen = false;
@@ -163,12 +162,6 @@ export class RastroxDestinationsPage {
   }
 
   mapClick(position: L.LatLngLiteral): void {
-    if (this.pendingCatalogPlace) {
-      const place = this.pendingCatalogPlace;
-      this.pendingCatalogPlace = undefined;
-      this.openCatalogEditor(place, position.lat, position.lng);
-      return;
-    }
     this.openEditor(undefined, position.lat, position.lng, 'map');
   }
 
@@ -293,16 +286,11 @@ export class RastroxDestinationsPage {
   }
 
   addCatalogPlace(place: CatalogPlace): void {
-    this.pendingCatalogPlace = undefined;
     this.openCatalogEditor(place, isCatalogPlaceMappable(place) ? place.latitude : undefined,
       isCatalogPlaceMappable(place) ? place.longitude : undefined);
     if (!isCatalogPlaceMappable(place)) {
       this.formError = 'Este lugar todavía no tiene coordenadas verificadas. Completá latitud y longitud con una fuente fiable antes de guardarlo.';
     }
-  }
-
-  cancelCatalogLocation(): void {
-    this.pendingCatalogPlace = undefined;
   }
 
   filterDestinations(items: SavedDestination[]): SavedDestination[] {
@@ -355,6 +343,10 @@ export class RastroxDestinationsPage {
       'tea-experience': 'Experiencia de té', 'geological-site': 'Geología / cueva', recreation: 'Recreación',
     };
     return labels[category ?? 'general'] ?? category ?? 'Lugar general';
+  }
+
+  formatActivities(activities: string[] | undefined): string {
+    return (activities ?? []).map(activity => this.activityLabel(activity)).join(' · ');
   }
 
   activityLabel(activity: string): string {
