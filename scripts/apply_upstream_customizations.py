@@ -1458,7 +1458,7 @@ def main() -> None:
 
     insert_before_once(
         "src/app/components/header-user-menu/header-user-menu.component.html",
-        """        <ion-item button (click)="router.navigateByUrl('/rastrox-destinations'); accountPopover.dismiss();" lines="full">""",
+        """        <ion-item button (click)="router.navigateByUrl('/myaccount'); accountPopover.dismiss();" lines="full">""",
         """router.navigateByUrl('/rastrox-settings')""",
         """        <ion-item button (click)="router.navigateByUrl('/rastrox-settings'); accountPopover.dismiss();" lines="full">
           <ion-icon slot="start" name="settings"></ion-icon>
