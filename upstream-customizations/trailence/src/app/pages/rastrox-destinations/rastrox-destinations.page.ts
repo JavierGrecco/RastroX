@@ -119,6 +119,7 @@ export class RastroxDestinationsPage {
   public verification: SavedDestination['verification'] = 'user';
   public personalRating = '';
   public personalReview = '';
+  public catalogPlaceId = '';
   public fishingSpecies = '';
   public fishingBait = '';
   public fishingConditions = '';
@@ -201,6 +202,7 @@ export class RastroxDestinationsPage {
     this.verification = destination?.verification ?? 'user';
     this.personalRating = destination?.personalRating ? String(destination.personalRating) : '';
     this.personalReview = destination?.personalReview ?? '';
+    this.catalogPlaceId = destination?.catalogPlaceId ?? '';
     this.fishingSpecies = destination?.fishingDetails?.species ?? '';
     this.fishingBait = destination?.fishingDetails?.bait ?? '';
     this.fishingConditions = destination?.fishingDetails?.conditions ?? '';
@@ -255,6 +257,7 @@ export class RastroxDestinationsPage {
       verification: this.verification,
       personalRating: this.personalRating.trim() ? Number(this.personalRating) : undefined,
       personalReview: this.personalReview.trim().slice(0, 4000) || undefined,
+      catalogPlaceId: this.catalogPlaceId || undefined,
       fishingDetails: this.category === 'fishing' ? {
         species: this.fishingSpecies.trim() || undefined,
         bait: this.fishingBait.trim() || undefined,
@@ -275,8 +278,9 @@ export class RastroxDestinationsPage {
     });
   }
 
-  openCatalogEditor(place: CatalogPlace, latitude?: number, longitude?: number): void {
-    this.openEditor(undefined, latitude, longitude, 'catalog');
+  openCatalogEditor(place: CatalogPlace, latitude?: number, longitude?: number, existing?: SavedDestination): void {
+    this.openEditor(existing, latitude, longitude, existing?.source ?? 'catalog');
+    this.catalogPlaceId = place.id;
     this.name = place.name;
     this.description = place.summary;
     this.category = this.catalogKindToDestinationCategory(place.kind);
@@ -294,11 +298,15 @@ export class RastroxDestinationsPage {
       ? 'official' : place.verification === 'needs-location-review' ? 'needs-review' : 'community';
   }
 
-  addCatalogPlace(place: CatalogPlace): void {
-    this.openCatalogEditor(place, isCatalogPlaceMappable(place) ? place.latitude : undefined,
-      isCatalogPlaceMappable(place) ? place.longitude : undefined);
-    if (!isCatalogPlaceMappable(place)) {
-      this.formError = 'Este lugar todavía no tiene coordenadas verificadas. Completá latitud y longitud con una fuente fiable antes de guardarlo.';
+  async addCatalogPlace(place: CatalogPlace): Promise<void> {
+    const existing = (await this.destinations.getAll()).find(item => item.catalogPlaceId === place.id);
+    const latitude = existing?.latitude ?? place.latitude;
+    const longitude = existing?.longitude ?? place.longitude;
+    this.openCatalogEditor(place, latitude, longitude, existing);
+    if (latitude === undefined || longitude === undefined) {
+      this.formError = 'Esta ficha aún no tiene coordenadas. Podés ubicarlas ahora en el mapa o cargar latitud y longitud; al guardar, la corrección queda vinculada a esta ficha y aparece en adelante en el mapa y las búsquedas.';
+    } else if (existing) {
+      this.formError = 'Ya tenés esta ficha en Mis destinos. Estás editando el mismo registro: cualquier cambio de ubicación se actualizará sin crear duplicados.';
     }
   }
 
@@ -317,9 +325,18 @@ export class RastroxDestinationsPage {
     });
   }
 
-  filteredCatalogPlaces(): CatalogPlace[] {
+  filteredCatalogPlaces(saved: SavedDestination[] = []): CatalogPlace[] {
     const term = this.catalogSearch.trim().toLocaleLowerCase('es');
-    return MISIONES_PLACE_CATALOG.filter(place => {
+    return MISIONES_PLACE_CATALOG.map(place => {
+      const local = saved.find(item => item.catalogPlaceId === place.id);
+      return local ? {
+        ...place,
+        latitude: local.latitude,
+        longitude: local.longitude,
+        coordinateAccuracy: 'site' as const,
+        coordinateSource: 'Ubicación corregida por el usuario de RastroX',
+      } : place;
+    }).filter(place => {
       if (term && ![place.name, place.summary, place.geography.localityName, place.geography.tourismRegion, ...(place.aliases ?? [])]
         .some(value => value?.toLocaleLowerCase('es').includes(term))) return false;
       if (this.catalogLocalityFilter && place.geography.localityName !== this.catalogLocalityFilter) return false;
