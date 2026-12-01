@@ -119,6 +119,7 @@ public class RastroxTripPlugin extends Plugin {
         else if (provider.equals("ors")) base = "https://api.heigit.org";
         else if (provider.equals("osrm")) base = "https://router.project-osrm.org";
         else if (provider.equals("photon")) base = "https://photon.komoot.io";
+        else if (provider.equals("overpass-alt")) base = "https://overpass.private.coffee";
         else base = "https://overpass-api.de";
 
         connection = (HttpURLConnection) new URL(base + path).openConnection();
@@ -186,7 +187,7 @@ public class RastroxTripPlugin extends Plugin {
     if (!provider.equals("gemini") && !provider.equals("groq") && !provider.equals("openrouter") &&
         !provider.equals("cerebras") && !provider.equals("deepseek") && !provider.equals("openai") && !provider.equals("tavily") &&
         !provider.equals("ors") && !provider.equals("osrm") && !provider.equals("photon") &&
-        !provider.equals("overpass")) {
+        !provider.equals("overpass") && !provider.equals("overpass-alt")) {
       throw new IllegalArgumentException("Proveedor no permitido.");
     }
     if (path == null || !path.startsWith("/") || path.startsWith("//") ||
@@ -230,7 +231,8 @@ public class RastroxTripPlugin extends Plugin {
     if (provider.equals("photon") && (!method.equals("GET") || !path.startsWith("/api/?q="))) {
       throw new IllegalArgumentException("Solo se permite la geocodificación Photon.");
     }
-    if (provider.equals("overpass") && (!method.equals("POST") || !path.equals("/api/interpreter"))) {
+    if ((provider.equals("overpass") || provider.equals("overpass-alt")) &&
+        (!method.equals("POST") || !path.equals("/api/interpreter"))) {
       throw new IllegalArgumentException("Solo se permite Overpass Interpreter.");
     }
   }
