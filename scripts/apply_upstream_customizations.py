@@ -2082,18 +2082,23 @@ import org.trailence.routing.RastroxTripPlugin;
         "        TrackOsmStatsComponent,\n",
         "        TrackOsmStatsComponent,\n        RastroxRouteDifficultyComponent,\n",
     )
-    replace_once(
-        "src/app/components/trail/trail.component.html",
-        """          </div>
+    trail_page = UPSTREAM / "src" / "app" / "components" / "trail" / "trail.component.html"
+    trail_page_content = trail_page.read_text(encoding="utf-8")
+    if "<app-rastrox-route-difficulty " in trail_page_content:
+        print("Ya personalizado: src/app/components/trail/trail.component.html")
+    else:
+        replace_once(
+            "src/app/components/trail/trail.component.html",
+            """          </div>
           @if (trail1 && !trail2) {
             <div class="trail-dates">""",
-        """          </div>
+            """          </div>
           @if (trail1 && !trail2 && trail1.activity && tracks[0]) {
             <app-rastrox-route-difficulty [track]="tracks[0]" [activity]="trail1.activity"></app-rastrox-route-difficulty>
           }
           @if (trail1 && !trail2) {
             <div class="trail-dates">""",
-    )
+        )
 
     install_translations()
     install_activity_and_difficulty_translations()
