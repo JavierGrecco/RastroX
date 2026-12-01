@@ -67,6 +67,10 @@ public class RastroXTtsPlugin extends Plugin {
             "Media", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-ald-medium-int8.tar.bz2",
             "447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692", false, false, "rhasspy"),
+        new Voice("alejo-co", "Alejo", "Colombia", "es-CO", "male", true,
+            "Alta · 114 MB", "CC BY-SA 4.0 · atribución y compartir igual",
+            "https://huggingface.co/datasets/igortamara/slr-co-male-training-piper/resolve/bf81351f9c32b00fbbfdf1fd55f8c39f77f462b9/model.onnx",
+            "96775f6e18475eb39e3a372040748e5b6c2740bbefe7b0dc2a280b79bc85ebc2", false, true, "igortamara · OpenSLR 72"),
         new Voice("claude-mx", "Claude", "México", "es-MX", "unknown", false,
             "Alta", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-claude-high-int8.tar.bz2",
@@ -118,6 +122,7 @@ public class RastroXTtsPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 if (voice.id.equals("laura-mx")) installLaura(voice);
+                else if (voice.id.equals("alejo-co")) installAlejo(voice);
                 else installArchiveVoice(voice);
                 JSObject result = new JSObject();
                 result.put("voiceId", voice.id);
@@ -325,6 +330,43 @@ public class RastroXTtsPlugin extends Plugin {
         if (!model.isFile() || !tokens.isFile() || !getSharedEspeakDirectory().isDirectory()) {
             deleteRecursively(staging);
             throw new IllegalStateException("Laura no quedó preparada correctamente");
+        }
+        replaceInstalledDirectory(staging, getVoiceDirectory(voice));
+    }
+
+    private void installAlejo(Voice voice) throws Exception {
+        File parent = voiceRoot();
+        File staging = new File(parent, voice.id + ".installing");
+        deleteRecursively(staging);
+        if (!staging.mkdirs()) throw new IllegalStateException("No se pudo preparar Alejo");
+
+        File rawModel = new File(staging, "model.raw.onnx");
+        File model = new File(staging, "model.onnx");
+        File config = new File(staging, "model.onnx.json");
+        File tokens = new File(staging, "tokens.txt");
+
+        downloadAndVerify(voice.archiveUrl, voice.sha256, "SHA-256", rawModel, 120 * 1024 * 1024);
+        downloadAndVerify(
+            "https://huggingface.co/datasets/igortamara/slr-co-male-training-piper/resolve/bf81351f9c32b00fbbfdf1fd55f8c39f77f462b9/model.onnx.json",
+            "8b4b77262239780d66d7b84a85b5561894a6f271", "SHA-1", config, 256 * 1024);
+
+        JSONObject metadata = new JSONObject(readText(config));
+        JSONObject audio = metadata.getJSONObject("audio");
+        writeTokens(metadata.getJSONObject("phoneme_id_map"), tokens);
+        appendOnnxMetadata(rawModel, model, new String[][] {
+            {"model_type", "vits"},
+            {"comment", "piper"},
+            {"language", "Spanish"},
+            {"voice", "es-419"},
+            {"has_espeak", "1"},
+            {"n_speakers", String.valueOf(metadata.optInt("num_speakers", 1))},
+            {"sample_rate", String.valueOf(audio.optInt("sample_rate", 22050))}
+        });
+        rawModel.delete();
+        config.delete();
+        if (!model.isFile() || !tokens.isFile() || !getSharedEspeakDirectory().isDirectory()) {
+            deleteRecursively(staging);
+            throw new IllegalStateException("Alejo no quedó preparado correctamente");
         }
         replaceInstalledDirectory(staging, getVoiceDirectory(voice));
     }
