@@ -2104,13 +2104,13 @@ import org.trailence.routing.RastroxTripPlugin;
     # Register the persistent native guidance service and the shared map controls.
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
-        "import org.trailence.routing.RastroxTripPlugin;\\n",
-        "import org.trailence.routing.RastroxTripPlugin;\\nimport org.trailence.routing.RastroxNavigationPlugin;\\n",
+        "import org.trailence.routing.RastroxTripPlugin;\n",
+        "import org.trailence.routing.RastroxTripPlugin;\nimport org.trailence.routing.RastroxNavigationPlugin;\n",
     )
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
-        "    registerPlugin(RastroxTripPlugin.class);\\n",
-        "    registerPlugin(RastroxTripPlugin.class);\\n    registerPlugin(RastroxNavigationPlugin.class);\\n",
+        "    registerPlugin(RastroxTripPlugin.class);\n",
+        "    registerPlugin(RastroxTripPlugin.class);\n    registerPlugin(RastroxNavigationPlugin.class);\n",
     )
     replace_once(
         "android/app/src/main/AndroidManifest.xml",
@@ -2129,13 +2129,13 @@ import org.trailence.routing.RastroxTripPlugin;
 
     replace_once(
         "src/app/components/map/map.component.ts",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\\n",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\\n",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\n",
     )
     replace_once(
         "src/app/components/map/map.component.ts",
         "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
-        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\\n      new RastroxNavigationTool().toMenuItem(() => this.getToolContext())",
+        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxNavigationTool().toMenuItem(() => this.getToolContext())",
     )
 
     # Spanish UI defaults to Latin American Spanish; Android speech remains es-419.
@@ -2164,17 +2164,17 @@ import org.trailence.routing.RastroxTripPlugin;
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
         "import { RotateMode } from '@trailence/components/map/map-state';",
-        "import { RotateMode } from '@trailence/components/map/map-state';\\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
+        "import { RotateMode } from '@trailence/components/map/map-state';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
     )
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
         "    private readonly networkService: NetworkService,",
-        "    private readonly networkService: NetworkService,\\n    private readonly rastroxNavigation: RastroxNavigationService,",
+        "    private readonly networkService: NetworkService,\n    private readonly rastroxNavigation: RastroxNavigationService,",
     )
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
-        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\\n      void this.screenLockService.set(true);",
-        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\\n      this.startVoiceGuidanceForRecording(recording);\\n      void this.screenLockService.set(true);",
+        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\n      void this.screenLockService.set(true);",
+        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\n      this.startVoiceGuidanceForRecording(recording);\n      void this.screenLockService.set(true);",
     )
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
@@ -2206,25 +2206,25 @@ import org.trailence.routing.RastroxTripPlugin;
     )
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
-        "    this.stopRecording(recording);\\n    this.save(recording);\\n    this._recording$.next(recording);",
-        "    this.stopRecording(recording);\\n    void this.rastroxNavigation.pause().catch(error => logger.warn('Could not pause voice guidance', error));\\n    this.save(recording);\\n    this._recording$.next(recording);",
+        "    this.stopRecording(recording);\n    this.save(recording);\n    this._recording$.next(recording);",
+        "    this.stopRecording(recording);\n    void this.rastroxNavigation.pause().catch(error => logger.warn('Could not pause voice guidance', error));\n    this.save(recording);\n    this._recording$.next(recording);",
     )
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
-        "    return this.startRecording(recording);\\n  }",
-        "    void this.rastroxNavigation.resume().catch(error => logger.warn('Could not resume voice guidance', error));\\n    return this.startRecording(recording);\\n  }",
+        "    return this.startRecording(recording);\n  }",
+        "    void this.rastroxNavigation.resume().catch(error => logger.warn('Could not resume voice guidance', error));\n    return this.startRecording(recording);\n  }",
     )
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
-        "    this._recording$.next(null);\\n    this.stopRecording(recording);",
-        "    this._recording$.next(null);\\n    this.stopRecording(recording);\\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));",
+        "    this._recording$.next(null);\n    this.stopRecording(recording);",
+        "    this._recording$.next(null);\n    this.stopRecording(recording);\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));",
     )
 
     # The same route preview can start guidance without creating a new recording.
     replace_once(
         "src/app/components/trail/trail.component.ts",
         "import { LiveGroupDto } from '@trailence/model/dto/live-group';",
-        "import { LiveGroupDto } from '@trailence/model/dto/live-group';\\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
+        "import { LiveGroupDto } from '@trailence/model/dto/live-group';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
     )
     replace_once(
         "src/app/components/trail/trail.component.ts",
