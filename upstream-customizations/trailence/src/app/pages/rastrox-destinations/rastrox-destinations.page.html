@@ -107,7 +107,7 @@
                   <p>{{destination.geography?.localityName}}, {{destination.geography?.provinceName}}, {{destination.geography?.countryName}}</p>
                 }
                 @if (destination.activities?.length) {
-                  <p>Actividades: {{destination.activities?.map(activityLabel).join(' · ')}}</p>
+                  <p>Actividades: {{formatActivities(destination.activities)}}</p>
                 }
                 @if (destination.access) {
                   <p>{{accessLabel(destination.access)}}</p>
@@ -188,7 +188,7 @@
               <h2>{{place.name}}</h2>
               <p class="destination-category">{{placeKindLabel(place.kind)}} · {{place.geography.localityName ?? 'Localidad por confirmar'}} · {{place.geography.tourismRegion}}</p>
               <p>{{place.summary}}</p>
-              <p>Actividades: {{place.activities.map(activityLabel).join(' · ')}}</p>
+              <p>Actividades: {{formatActivities(place.activities)}}</p>
               <p>{{accessLabel(place.access)}} · Verificación: {{place.verification}}</p>
               @if (place.note) {
                 <p>{{place.note}}</p>
