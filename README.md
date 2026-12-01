@@ -43,7 +43,7 @@ Las adaptaciones propias se guardan como parches versionados en patches/trailenc
 Primera adaptación:
 - Identidad Android RastroX y package ID propio.
 - Sesión anónima local como inicio predeterminado en web y Android, sin registro ni autenticación de servidor.
-- Sincronización, consultas de conectividad y descargas externas desactivadas; la única conectividad opcional es la del módulo Planificación de viajes, bajo confirmación explícita y mediante un plugin nativo con hosts y endpoints permitidos.
+- Sincronización, comprobaciones automáticas de conectividad y descargas remotas en segundo plano desactivadas. Solo hay dos operaciones de red iniciadas explícitamente por el usuario: Planificación de viajes (consultas mediante el plugin nativo) y descarga puntual de modelos de voz desde el catálogo de Ajustes, con verificación de integridad.
 - Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
 
 ## Motor de rutas BRouter integrado en Android
@@ -67,7 +67,7 @@ La guía giro a giro en Android usa GPS en primer plano y voces en español lati
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
-- El APK Android declara `android.permission.INTERNET` para permitir las consultas explícitas del plugin nativo `RastroxTrip`. La capa genérica del WebView (`fetch`/XHR), el cliente HTTP estándar, la sincronización y la descarga de teselas siguen bloqueados. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
+- El APK Android declara `android.permission.INTERNET` para dos operaciones explícitas: consultas del plugin nativo `RastroxTrip` y descarga bajo demanda de modelos del catálogo TTS mediante `RastroXTtsPlugin`. Las voces se verifican con hashes fijados y quedan locales después de la instalación. La capa genérica del WebView (`fetch`/XHR), la sincronización automática y la descarga de teselas siguen bloqueadas. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
 
 ## Destinos guardados
 
@@ -79,7 +79,12 @@ RastroX inicia una sesión anónima local tanto en web como en Android. Los reco
 
 La capa HTTP genérica, `fetch`/XHR y el cliente HTTP nativo estándar bloquean solicitudes externas; la CSP limita las conexiones del WebView al origen local. Los mapas se muestran desde mosaicos de la caché local y no se descargan automáticamente. GPX/TCX/KML/KMZ/FIT se procesan en el dispositivo.
 
-La única excepción de red es el módulo independiente **Planificación de viajes**: tras una confirmación visible, el plugin nativo `RastroxTrip` puede consultar rutas, geocodificación, datos OSM e IA. Tiene proveedores, hosts y rutas HTTP permitidos en código, límites de tamaño/tiempo y no sigue redirecciones. Las claves se cifran con Android Keystore. El permiso Android `INTERNET` existe para esa función, pero no habilita navegación web genérica ni sincronización. En modo avión la planificación online queda inactiva y las bibliotecas, recorridos y mapas ya descargados siguen funcionando localmente.
+Hay dos operaciones de red opt-in, ambas iniciadas por el usuario y aisladas en plugins nativos:
+
+1. **Planificación de viajes:** tras una confirmación visible, `RastroxTrip` puede consultar rutas, geocodificación, datos OSM e IA. Sus proveedores, hosts y rutas HTTP están permitidos en código, con límites de tamaño/tiempo y sin seguir redirecciones. Las claves se cifran con Android Keystore.
+2. **Instalación de voces offline:** desde Ajustes → Voz de navegación, el usuario puede descargar un modelo concreto del catálogo. `RastroXTtsPlugin` usa URLs definidas en el código, valida los hashes publicados y almacena los archivos en el espacio privado de la app. No recibe URLs arbitrarias ni descarga voces automáticamente al navegar. Una vez instalado el modelo, la síntesis funciona sin Internet.
+
+El permiso Android `INTERNET` habilita esos dos plugins dedicados; no habilita navegación web genérica, sincronización ni descargas automáticas de mapas. La primera instalación o cambio de una voz requiere conexión; en modo avión, la planificación online y las descargas de voz no estarán disponibles, pero los modelos ya instalados, bibliotecas, recorridos y datos regionales guardados continúan funcionando localmente.
 
 La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario. La lista de pruebas funcionales en modo avión está en `docs/VALIDACION_MODO_LOCAL.md`.
 
