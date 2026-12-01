@@ -57,6 +57,9 @@ export interface SavedDestination {
   sourceUrl?: string;
   access?: DestinationAccess;
   verification?: 'user' | 'official' | 'community' | 'needs-review';
+  /** Private, user-entered rating; never copied from Google or another provider. */
+  personalRating?: number;
+  personalReview?: string;
   fishingDetails?: FishingSpotDetails;
   fishingVisits?: FishingSpotVisit[];
 }
