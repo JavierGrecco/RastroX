@@ -75,3 +75,16 @@ RastroX no descarga teselas nuevas ni paquetes BRouter automáticamente. El perm
 - Las teselas existentes se conservan cuando una importación trae la misma clave de capa/zoom/X/Y; no se reemplazan automáticamente.
 - Las regiones BRouter se pueden consultar desde el motor, pero el usuario debe importar el paquete correcto y comenzar/terminar dentro de su cobertura.
 - El primer paquete BRouter de Misiones cubre una región limitada y transfronteriza; no representa toda la provincia ni Argentina.
+
+
+## Paquete regional versionado en el repositorio
+
+El primer paquete de ruteo regional está guardado en `data/offline/brouter/`:
+
+- `rastrox-brouter-misiones.zip`: ZIP que importa Android.
+- `rastrox-brouter-pack.json`: manifiesto con fecha de datos, límites y SHA-256 de cada segmento.
+- `rastrox-brouter-misiones.zip.sha256`: checksum del ZIP.
+
+El workflow oficial actualiza estos archivos desde los segmentos publicados por BRouter y conserva el ZIP como parte del repositorio. También publica una copia de CI para auditoría. Para evitar aumentar el tamaño de todos los APK, el paquete se mantiene como descarga independiente y se importa manualmente desde **Mapas sin conexión**.
+
+Actualmente no hay en el repositorio otros paquetes raster XYZ/TMS, MBTiles, PMTiles ni DEM regionales listos para instalar. El motor BRouter no reemplaza esa cartografía visual.
