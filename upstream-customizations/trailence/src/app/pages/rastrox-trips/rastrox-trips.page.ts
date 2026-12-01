@@ -285,8 +285,12 @@ export class RastroxTripsPage {
     this.statusText = 'Comprobando solamente los datos locales de esta ruta…';
     try {
       const layerName = this.map?.getState().tilesName ?? 'osm';
+      const routeCoordinates: RastroxRouteCoordinate[] = route.geometry.coordinates.map(point => [
+        Number(point[0]),
+        Number(point[1]),
+      ] as RastroxRouteCoordinate);
       this.offlineReadiness = await this.offlineReadinessService.inspectRoute(
-        route.geometry.coordinates as RastroxRouteCoordinate[],
+        routeCoordinates,
         layerName,
         this.savedRouteId === route.id,
       );
