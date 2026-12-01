@@ -8,7 +8,15 @@
 - **KMZ:** importación de paquetes comprimidos; RastroX busca primero `doc.kml` y, si no existe, utiliza el primer KML del paquete.
 - **FIT:** importación de actividades y cursos desde archivos `.fit` sueltos o dentro de ZIP.
 
-La importación admite varios archivos en una misma selección. El procesamiento se realiza en el dispositivo y no requiere un servidor propio.
+La importación admite varios archivos en una misma selección. El procesamiento se realiza en el dispositivo y no requiere un servidor propio. Desde las herramientas de cualquier mapa se puede abrir **Importar recorridos y actividades**, que guía la selección de exportaciones de Strava, Komoot, Wikiloc, Garmin y otros GPS. La conexión directa con cuentas no forma parte de este importador.
+
+## Importar lugares y waypoints
+
+La biblioteca **Mis lugares** admite archivos GeoJSON (Point FeatureCollection), KML con marcadores `Point` y GPX con waypoints `wpt`. Esto permite incorporar marcadores propios exportados desde Google My Maps, puntos de interés presentes en un archivo y listas GeoJSON compatibles. En GPX solo se importan waypoints explícitos; los puntos de una actividad (trackpoints) no se transforman en lugares automáticamente. En KML solo se importan marcadores `Point`; las líneas y áreas permanecen fuera de Mis lugares.
+
+La importación valida coordenadas, limita el tamaño y rechaza DTD/entidades XML. Los registros repetidos con el mismo nombre y coordenadas cercanas se omiten para evitar duplicados. Google My Maps permite exportar mapas a KML/KMZ; en esta versión se debe elegir KML. La importación KMZ y las listas CSV de Google Takeout que no contengan coordenadas todavía no están implementadas.
+
+Más detalles de las rutas de cada plataforma: `docs/INTEGRACIONES_EXTERNAS.md`.
 
 ## Conversión FIT
 
@@ -57,6 +65,6 @@ En archivos KMZ se extrae el KML en memoria con el lector ZIP ya utilizado por l
 - Se rechazan declaraciones DTD y ENTITY.
 - FIT exige cabecera válida, integridad CRC y mensajes decodificables.
 - Se descartan coordenadas ausentes, no numéricas o fuera de rango.
-- Un enlace web de Wikiloc no se descarga automáticamente. Hay que descargar un archivo de recorrido compatible y abrirlo/compartirlo con RastroX.
+- Los enlaces de plataformas externas no se descargan ni se rastrean automáticamente. Hay que exportar el archivo desde la cuenta del usuario y seleccionarlo en RastroX.
 
 La exportación de recorridos continúa siendo GPX.
