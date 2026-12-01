@@ -2130,7 +2130,12 @@ import org.trailence.routing.RastroxTripPlugin;
     replace_once(
         "src/app/components/map/map.component.ts",
         "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\n",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';\n",
+    )
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);",
+        "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);\n    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);",
     )
     replace_once(
         "src/app/components/map/map.component.ts",
