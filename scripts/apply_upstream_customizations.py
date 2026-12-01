@@ -829,6 +829,7 @@ def install_translations() -> None:
 
 def install_external_route_metadata() -> None:
     """Preserve public-track provenance and source metadata in local GPX imports."""
+    gpx_raw_path = UPSTREAM / "src" / "app" / "utils" / "formats" / "gpx-format-raw.ts"
     replace_once(
         "src/app/model/dto/trail.ts",
         "  fitSummary?: Record<string, unknown>;\n",
