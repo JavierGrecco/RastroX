@@ -1451,7 +1451,18 @@ def main() -> None:
         """router.navigateByUrl('/rastrox')""",
         """        <ion-item button (click)="router.navigateByUrl('/rastrox'); accountPopover.dismiss();" lines="full">
           <ion-icon slot="start" name="compass"></ion-icon>
-          <ion-label>RastroX · Actividades y viajes</ion-label>
+          <ion-label>Inicio de RastroX</ion-label>
+        </ion-item>
+""",
+    )
+
+    insert_before_once(
+        "src/app/components/header-user-menu/header-user-menu.component.html",
+        """        <ion-item button (click)="router.navigateByUrl('/rastrox-destinations'); accountPopover.dismiss();" lines="full">""",
+        """router.navigateByUrl('/rastrox-settings')""",
+        """        <ion-item button (click)="router.navigateByUrl('/rastrox-settings'); accountPopover.dismiss();" lines="full">
+          <ion-icon slot="start" name="settings"></ion-icon>
+          <ion-label>Configuración y privacidad</ion-label>
         </ion-item>
 """,
     )
