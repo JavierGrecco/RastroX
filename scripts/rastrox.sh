@@ -224,6 +224,9 @@ case "$COMMAND" in
     npm run type-check
     npm test -- --run
 
+    # Validate local BRouter segment pack generation and manifest/checksum rules.
+    python3 -m unittest discover -s "$ROOT_DIR/scripts/tests" -p 'test_*.py'
+
     # Run the complete BRouter engine project's Java unit tests with its own pinned Gradle wrapper.
     cd "$BROUTER_DIR"
     chmod +x gradlew

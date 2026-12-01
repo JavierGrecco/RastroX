@@ -18,7 +18,7 @@ cd RastroX
 ./scripts/rastrox.sh bootstrap
 ~~~
 
-El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local; BRouter se valida desde su repositorio completo y se mantiene fijado a una versión estable. El motor BRouter todavía no está invocado por el APK: falta el puente nativo y el paquete regional `.rd5`.
+El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local. BRouter se incorpora como repositorio completo fijado y sus módulos Java runtime se compilan dentro del APK principal; el plugin Capacitor local expone estado, importación de regiones y cálculo offline. No se incluye la aplicación Android separada de BRouter. El primer paquete regional `.rd5` de Misiones todavía debe generarse e instalarse para calcular rutas reales.
 
 ## Ejecutar y modificar
 
@@ -46,9 +46,13 @@ Primera adaptación:
 - Bloqueo de API remotas, sincronización, consultas de conectividad y descargas externas durante la ejecución.
 - Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
 
-## Motor de rutas BRouter (fuente integrada)
+## Motor de rutas BRouter integrado en Android
 
-El repositorio completo `abrensch/brouter` está fijado a la versión `v1.7.10`, commit `4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, bajo licencia MIT. La CI ejecuta sus pruebas Java usando su propio Gradle Wrapper, por separado del build Android de Trailence. Esto incorpora y valida el código fuente, pero **no significa que el APK ya calcule rutas BRouter**: para eso faltan el puente Android/Capacitor, perfiles RastroX y segmentos regionales `.rd5`.
+El repositorio completo `abrensch/brouter` está fijado a `v1.7.10`, commit `4d2639af77ea5ed9c30d3e400764eb6f9e8522da` (MIT). El APK compila e incluye los cinco módulos Java runtime y registra el plugin Capacitor `RastroxBRouter`; la aplicación Android independiente de BRouter no se incorpora.
+
+El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, calcular una ruta local y previsualizarla. Se puede guardar en la colección **Mis recorridos** mediante el importador GPX de Trailence, conservando elevación por punto, actividad, perfil, región, fecha OSM y atribución. Los recorridos guardados quedan disponibles para editar y exportar.
+
+El motor no recurre a servicios remotos. **Todavía falta preparar e instalar un paquete regional real de Misiones y probarlo en campo y en modo avión**; sin segmentos instalados la aplicación informa que falta cobertura y no devuelve rutas ficticias.
 
 ## Funciones reutilizadas del upstream
 

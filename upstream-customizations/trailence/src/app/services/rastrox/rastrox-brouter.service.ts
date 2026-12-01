@@ -8,6 +8,10 @@ export interface RastroxBRouterRegion {
   name: string;
   dataDate: string;
   attribution: string;
+  west: number;
+  south: number;
+  east: number;
+  north: number;
   segmentsInstalled: number;
 }
 

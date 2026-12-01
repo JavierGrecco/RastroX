@@ -74,19 +74,32 @@ public class RastroxBRouterPlugin extends Plugin {
     final String name;
     final String dataDate;
     final String attribution;
+    final double west;
+    final double south;
+    final double east;
+    final double north;
     final File directory;
     final File segments;
     final int segmentCount;
 
     InstalledRegion(String id, String name, String dataDate, String attribution,
+                    double west, double south, double east, double north,
                     File directory, File segments, int segmentCount) {
       this.id = id;
       this.name = name;
       this.dataDate = dataDate;
       this.attribution = attribution;
+      this.west = west;
+      this.south = south;
+      this.east = east;
+      this.north = north;
       this.directory = directory;
       this.segments = segments;
       this.segmentCount = segmentCount;
+    }
+
+    boolean contains(double latitude, double longitude) {
+      return longitude >= west && longitude <= east && latitude >= south && latitude <= north;
     }
   }
 
@@ -109,6 +122,10 @@ public class RastroxBRouterPlugin extends Plugin {
         item.put("name", region.name);
         item.put("dataDate", region.dataDate);
         item.put("attribution", region.attribution);
+        item.put("west", region.west);
+        item.put("south", region.south);
+        item.put("east", region.east);
+        item.put("north", region.north);
         item.put("segmentsInstalled", region.segmentCount);
         regions.put(item);
       }
@@ -164,6 +181,11 @@ public class RastroxBRouterPlugin extends Plugin {
           throw new IOException("Faltan paquetes regionales .rd5. Importá una región BRouter antes de calcular rutas.");
         }
         InstalledRegion region = selectRegion(availableRegions, requestedRegionId);
+        if (!region.contains(startLat, startLon) || !region.contains(endLat, endLon)) {
+          throw new IOException("El inicio y el destino deben estar dentro de la cobertura instalada de la región " +
+            region.name + " (Oeste " + region.west + ", Sur " + region.south +
+            ", Este " + region.east + ", Norte " + region.north + ").");
+        }
         File[] segmentFiles = region.segments.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".rd5"));
         if (segmentFiles == null || segmentFiles.length == 0) {
           throw new IOException("La región seleccionada no contiene segmentos .rd5 instalados.");
@@ -494,6 +516,14 @@ public class RastroxBRouterPlugin extends Plugin {
         JSONObject region = manifest.getJSONObject("region");
         String id = region.getString("id");
         if (!id.equals(directory.getName()) || !id.matches("[a-z0-9][a-z0-9_-]{0,63}")) continue;
+        JSONObject bounds = region.getJSONObject("bounds");
+        double west = bounds.getDouble("west");
+        double south = bounds.getDouble("south");
+        double east = bounds.getDouble("east");
+        double north = bounds.getDouble("north");
+        if (!Double.isFinite(west) || !Double.isFinite(south) || !Double.isFinite(east) ||
+            !Double.isFinite(north) || west < -180 || east > 180 || south < -90 || north > 90 ||
+            west >= east || south >= north) continue;
         JSONObject source = manifest.getJSONObject("source");
         File segments = new File(directory, "segments4");
         File[] files = segments.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".rd5"));
@@ -504,6 +534,10 @@ public class RastroxBRouterPlugin extends Plugin {
           region.optString("name", id),
           source.optString("dataDate", ""),
           source.optString("attribution", ""),
+          west,
+          south,
+          east,
+          north,
           directory,
           segments,
           count

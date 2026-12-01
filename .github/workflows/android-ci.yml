@@ -26,6 +26,7 @@ jobs:
         run: |
           bash -n scripts/rastrox.sh
           python3 -m py_compile scripts/create_rastrox_brouter_pack.py
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
