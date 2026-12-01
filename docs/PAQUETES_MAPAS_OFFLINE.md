@@ -88,3 +88,12 @@ El primer paquete de ruteo regional está guardado en `data/offline/brouter/`:
 El workflow oficial actualiza estos archivos desde los segmentos publicados por BRouter y conserva el ZIP como parte del repositorio. También publica una copia de CI para auditoría. Para evitar aumentar el tamaño de todos los APK, el paquete se mantiene como descarga independiente y se importa manualmente desde **Mapas sin conexión**.
 
 Actualmente no hay en el repositorio otros paquetes raster XYZ/TMS, MBTiles, PMTiles ni DEM regionales listos para instalar. El motor BRouter no reemplaza esa cartografía visual.
+
+
+## Comprobación de preparación desde una ruta
+
+El planificador de viajes ofrece **Comprobar preparación offline** después de seleccionar una ruta. La revisión local comprueba las teselas existentes para la geometría del track en los niveles 12, 14 y 16 (si la capa los soporta), verifica la voz offline seleccionada y comprueba que el recorrido se haya guardado en Mis recorridos.
+
+La comprobación no descarga teselas ni llama a servicios externos. Si encuentra teselas faltantes, el usuario puede preparar/importar un paquete para la capa indicada y repetir el análisis. Se trata de una verificación del corredor de la ruta, no de un inventario regional completo de todos los paquetes instalados. Tampoco prueba recepción GPS, audio o batería; esos puntos requieren dispositivo físico. Ver `docs/PLAN_VALIDACION_APK_PILOTO.md`.
+
+BRouter sigue siendo independiente. Su presencia se muestra como dato informativo para las actividades outdoor; no se presenta como motor de rutas para automóviles ni como requisito para seguir un track ya guardado.
