@@ -1,20 +1,22 @@
-# Seguimiento de tracks offline
+# Seguimiento y navegación de tracks offline
 
-El módulo `navigation/TrackGuidanceEngine` evalúa una posición GPS contra la geometría de un track importado. No calcula caminos nuevos ni valida la transitabilidad del terreno.
+El runtime Android de RastroX incorpora un servicio de navegación GPS en primer plano y un motor geométrico local. La implementación compartida se documenta en [NAVEGACION_GPS_VOZ.md](NAVEGACION_GPS_VOZ.md).
 
-## Comportamiento
-- Busca el segmento más cercano y proyecta la ubicación sobre él.
-- Calcula distancia lateral al track, progreso y distancia restante.
-- Devuelve el siguiente punto y un rumbo aproximado.
-- Marca desviación cuando la distancia supera 35 m por defecto.
-- Devuelve `null` para tracks con menos de dos puntos o geometría degenerada.
+## Seguimiento de rutas
 
-## Integración pendiente con Android
-1. Obtener fixes mediante Fused Location Provider o LocationManager.
-2. Rechazar/atenuar fixes con precisión horizontal deficiente.
-3. Aplicar histéresis (p. ej. entrar fuera de ruta a 45 m y salir a 25 m) para evitar alertas intermitentes.
-4. Evaluar cada segmento GPX por separado; no conectar gaps.
-5. Respetar pausas, permisos, foreground service y límites de batería.
-6. Validar con recorridos reales y comparar el resultado con OsmAnd antes de usar en campo.
+- Proyecta cada posición GPS sobre el tramo más cercano de la geometría importada.
+- Calcula distancia lateral al track, progreso y distancia restante aproximada.
+- Mantiene segmentos independientes; no conecta gaps ni pausas GPX.
+- Aplica histéresis para avisos de desvío: entrar después de varias posiciones a más de 45 m y considerar el regreso dentro de 25 m.
+- Genera avisos de giro geométricos y llegada; no proporciona todavía nombres de calles, carriles o semántica vial.
+- Ejecuta las comparaciones localmente, sin red, para rutas y archivos previamente descargados.
 
-El umbral de 35 m es un valor inicial configurable, no una garantía de seguridad. En senderos angostos la precisión GNSS puede ser peor que ese valor.
+## Actividades GPS
+
+Una grabación GPS libre inicia el mismo servicio de voz en segundo plano y anuncia hitos de distancia cada kilómetro. Cuando la grabación sigue un recorrido disponible, se envía la geometría al motor para recibir los avisos de giro y desvío. El cálculo geométrico no reemplaza la grabación original del track.
+
+## Límites
+
+El servicio exige permiso de ubicación precisa, GPS activo y una notificación persistente de Android. Una actividad sin trazado no puede ofrecer instrucciones de giro hacia un lugar. El aviso de desvío no calcula automáticamente una ruta nueva. La ruta importada tampoco acredita que el sendero siga transitable.
+
+Las pruebas unitarias cubren proyección, distancia restante, detección de desvío, giros y separación de segmentos. Aún se requieren pruebas físicas de GPS, pantalla apagada, voz offline es-419 y modo avión en dispositivos reales.
