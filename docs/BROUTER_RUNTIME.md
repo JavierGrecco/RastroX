@@ -18,11 +18,14 @@ Los perfiles empaquetados y habilitados por esta primera versión son `trekking`
 Nombre registrado: `RastroxBRouter`.
 
 - `getStatus()`: informa versión del motor, perfiles disponibles, cantidad de archivos `.rd5` instalados y si hay cobertura.
-- `calculateRoute({startLat, startLon, endLat, endLon, profile, timeoutSeconds})`: ejecuta BRouter en un executor local de un solo hilo y devuelve GeoJSON, distancia, ascenso, tiempo formateado, enlaces procesados y cantidad de segmentos disponibles.
+- `calculateRoute({startLat, startLon, endLat, endLon, regionId, profile, timeoutSeconds})`: ejecuta BRouter en un executor local de un solo hilo y devuelve GeoJSON, distancia, ascenso, tiempo formateado, región, fecha de datos y atribución.
+- Cada región vive en su propio directorio `regions/<id>/segments4`; los datos de dos fechas o extractos nunca se combinan. Si hay más de una región, la llamada debe identificarla explícitamente.
 
 El puente TypeScript está en `RastroxBRouterService`. Solo funciona en Android. En web no se sustituye por un servicio remoto. Se validan rangos de coordenadas, perfil permitido y tiempo máximo de ejecución (5–60 segundos).
 
 ## Importación de segmentos regionales
+
+El menú del mapa ofrece **Importar región BRouter** y **Calcular ruta offline**. El segundo solicita región y perfil, toma inicio/destino mediante dos toques en el mapa y dibuja una previsualización. La previsualización actual es temporal y todavía no crea un registro en Mis recorridos.
 
 El plugin nativo ofrece `importSegmentsPack()`, que abre el selector de documentos Android. El importador exige un manifiesto `rastrox-brouter-pack.json`, versión y motor compatibles, región con límites válidos, fuente y fecha, licencia ODbL-1.0, atribución OpenStreetMap, entre 1 y 32 archivos y checksums SHA-256. Cada segmento tiene un máximo de 256 MiB y el paquete un máximo total de 1 GiB. Los archivos se escriben primero en una carpeta temporal, se verifican y solo después se renombran al directorio privado; ante error, se restauran los archivos previos.
 
@@ -31,8 +34,8 @@ El generador local está en `scripts/create_rastrox_brouter_pack.py`. Recibe arc
 ## Qué falta antes de habilitar navegación en producto
 
 1. Generar y probar segmentos que cubran Misiones y accesos transfronterizos de Brasil; no se ha incluido aún ningún dataset regional.
-2. Incorporar UI de planificación, selección de perfil y puntos intermedios.
-3. Convertir el GeoJSON calculado al modelo Track de Trailence conservando puntos de elevación y metadatos del perfil.
+2. Convertir el GeoJSON calculado y la previsualización al modelo Track de Trailence conservando puntos de elevación y metadatos del perfil.
+3. Añadir puntos intermedios, edición de ruta y guardado directo en Mis recorridos.
 4. Validar rutas en modo avión y contrastarlas con vías legales/accesibles y pruebas de campo.
 
 Mientras no exista al menos un `.rd5` instalado, `getStatus()` devuelve `ready=false` y `calculateRoute()` rechaza la operación con un motivo explícito. El APK no consulta Internet ni presenta un resultado ficticio.

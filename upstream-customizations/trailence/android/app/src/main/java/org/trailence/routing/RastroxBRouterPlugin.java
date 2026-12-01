@@ -62,12 +62,31 @@ public class RastroxBRouterPlugin extends Plugin {
   private static final class RouterPaths {
     final File root;
     final File profiles;
-    final File segments;
 
-    RouterPaths(File root, File profiles, File segments) {
+    RouterPaths(File root, File profiles) {
       this.root = root;
       this.profiles = profiles;
+    }
+  }
+
+  private static final class InstalledRegion {
+    final String id;
+    final String name;
+    final String dataDate;
+    final String attribution;
+    final File directory;
+    final File segments;
+    final int segmentCount;
+
+    InstalledRegion(String id, String name, String dataDate, String attribution,
+                    File directory, File segments, int segmentCount) {
+      this.id = id;
+      this.name = name;
+      this.dataDate = dataDate;
+      this.attribution = attribution;
+      this.directory = directory;
       this.segments = segments;
+      this.segmentCount = segmentCount;
     }
   }
 
@@ -75,22 +94,29 @@ public class RastroxBRouterPlugin extends Plugin {
   public void getStatus(PluginCall call) {
     try {
       RouterPaths paths = ensureRouterPaths();
-      File[] segmentFiles = paths.segments.listFiles((dir, name) -> name.toLowerCase().endsWith(".rd5"));
-      int segmentCount = segmentFiles == null ? 0 : segmentFiles.length;
+      List<InstalledRegion> installedRegions = getInstalledRegions(paths);
+      int segmentCount = 0;
       JSArray profiles = new JSArray();
       for (String profile : SUPPORTED_PROFILES) {
         if (new File(paths.profiles, profile + ".brf").isFile()) profiles.put(profile);
       }
+
+      JSArray regions = new JSArray();
+      for (InstalledRegion region : installedRegions) {
+        segmentCount += region.segmentCount;
+        JSObject item = new JSObject();
+        item.put("id", region.id);
+        item.put("name", region.name);
+        item.put("dataDate", region.dataDate);
+        item.put("attribution", region.attribution);
+        item.put("segmentsInstalled", region.segmentCount);
+        regions.put(item);
+      }
+
       JSObject result = new JSObject();
       result.put("engineVersion", ENGINE_VERSION);
       result.put("profiles", profiles);
       result.put("segmentsInstalled", segmentCount);
-      File regionsDirectory = new File(paths.root, "regions");
-      File[] regionFiles = regionsDirectory.listFiles((dir, name) -> name.endsWith(".json"));
-      JSArray regions = new JSArray();
-      if (regionFiles != null) {
-        for (File regionFile : regionFiles) regions.put(regionFile.getName().substring(0, regionFile.getName().length() - 5));
-      }
       result.put("regions", regions);
       result.put("ready", segmentCount > 0 && profiles.length() > 0);
       result.put("requiresOfflineSegments", segmentCount == 0);
@@ -109,7 +135,8 @@ public class RastroxBRouterPlugin extends Plugin {
     final Double endLon = call.getDouble("endLon");
     String requestedProfile = call.getString("profile");
     final String profile = requestedProfile == null || requestedProfile.trim().isEmpty()
-      ? "trekking" : requestedProfile.trim().toLowerCase();
+      ? "trekking" : requestedProfile.trim().toLowerCase(Locale.ROOT);
+    final String requestedRegionId = call.getString("regionId");
 
     if (!validCoordinate(startLat, -90, 90) || !validCoordinate(endLat, -90, 90) ||
         !validCoordinate(startLon, -180, 180) || !validCoordinate(endLon, -180, 180)) {
@@ -131,9 +158,15 @@ public class RastroxBRouterPlugin extends Plugin {
         if (!profileFile.isFile()) {
           throw new IOException("No está instalado el perfil local " + profile + ".");
         }
-        File[] segmentFiles = paths.segments.listFiles((dir, name) -> name.toLowerCase().endsWith(".rd5"));
+
+        List<InstalledRegion> availableRegions = getInstalledRegions(paths);
+        if (availableRegions.isEmpty()) {
+          throw new IOException("Faltan paquetes regionales .rd5. Importá una región BRouter antes de calcular rutas.");
+        }
+        InstalledRegion region = selectRegion(availableRegions, requestedRegionId);
+        File[] segmentFiles = region.segments.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".rd5"));
         if (segmentFiles == null || segmentFiles.length == 0) {
-          throw new IOException("Faltan los segmentos offline .rd5. Importá un paquete regional de BRouter antes de calcular rutas.");
+          throw new IOException("La región seleccionada no contiene segmentos .rd5 instalados.");
         }
 
         RoutingParamCollector collector = new RoutingParamCollector();
@@ -154,7 +187,7 @@ public class RastroxBRouterPlugin extends Plugin {
         // select a path or a remote profile.
         context.localFunction = profileFile.getAbsolutePath();
 
-        RoutingEngine engine = new RoutingEngine(null, null, paths.segments, waypoints, context);
+        RoutingEngine engine = new RoutingEngine(null, null, region.segments, waypoints, context);
         engine.quite = true;
         engine.doRun(timeoutSeconds * 1000L);
 
@@ -172,6 +205,10 @@ public class RastroxBRouterPlugin extends Plugin {
         result.put("geojson", geoJson);
         result.put("profile", profile);
         result.put("engineVersion", ENGINE_VERSION);
+        result.put("regionId", region.id);
+        result.put("regionName", region.name);
+        result.put("dataDate", region.dataDate);
+        result.put("attribution", region.attribution);
         result.put("distanceMeters", engine.getDistance());
         result.put("ascentMeters", engine.getAscend());
         result.put("plainAscentMeters", engine.getPlainAscend());
@@ -224,17 +261,23 @@ public class RastroxBRouterPlugin extends Plugin {
     }
 
     Map<String, JSONObject> expected = new HashMap<>();
-    JSONObject manifest = null;
+    JSONObject manifest;
     long totalExpectedBytes = 0L;
     long totalInstalledBytes = 0L;
     Set<String> received = new HashSet<>();
-    Map<File, File> backups = new HashMap<>();
-    List<File> installed = new java.util.ArrayList<>();
-    File regionManifestTarget = null;
-    File regionManifestBackup = null;
 
-    InputStream raw = getContext().getContentResolver().openInputStream(uri);
-    if (raw == null) throw new IOException("No se pudo abrir el archivo seleccionado.");
+    InputStream raw;
+    try {
+      raw = getContext().getContentResolver().openInputStream(uri);
+    } catch (Exception error) {
+      deleteRecursively(stagingRoot);
+      throw error;
+    }
+    if (raw == null) {
+      deleteRecursively(stagingRoot);
+      throw new IOException("No se pudo abrir el archivo seleccionado.");
+    }
+
     try (InputStream input = raw; ZipInputStream zip = new ZipInputStream(input)) {
       ZipEntry first = zip.getNextEntry();
       if (first == null || !"rastrox-brouter-pack.json".equals(first.getName())) {
@@ -308,7 +351,7 @@ public class RastroxBRouterPlugin extends Plugin {
       throw error;
     }
 
-    if (manifest == null || received.size() != expected.size()) {
+    if (received.size() != expected.size()) {
       deleteRecursively(stagingRoot);
       throw new IOException("El paquete está incompleto: faltan segmentos declarados en el manifiesto.");
     }
@@ -318,45 +361,33 @@ public class RastroxBRouterPlugin extends Plugin {
     File regionsDirectory = new File(paths.root, "regions");
     if (!regionsDirectory.exists() && !regionsDirectory.mkdirs()) {
       deleteRecursively(stagingRoot);
-      throw new IOException("No se pudo crear el directorio de metadatos regionales.");
+      throw new IOException("No se pudo crear el directorio de regiones.");
     }
-    regionManifestTarget = new File(regionsDirectory, regionId + ".json");
-    File stagedManifest = new File(stagingRoot, "region.json");
-    writeText(stagedManifest, manifest.toString(2));
 
-    try {
-      File[] stagedFiles = stagedSegments.listFiles();
-      if (stagedFiles == null || stagedFiles.length != expected.size()) {
-        throw new IOException("No se validaron todos los segmentos antes de instalarlos.");
-      }
-      for (File stagedFile : stagedFiles) {
-        File destination = new File(paths.segments, stagedFile.getName());
-        if (destination.exists()) {
-          File backup = new File(backupDirectory, destination.getName());
-          if (!destination.renameTo(backup)) throw new IOException("No se pudo respaldar el segmento existente " + destination.getName());
-          backups.put(destination, backup);
-        }
-        if (!stagedFile.renameTo(destination)) throw new IOException("No se pudo activar el segmento " + stagedFile.getName());
-        installed.add(destination);
-      }
+    File stagedRegionDirectory = new File(stagingRoot, "region");
+    if (!stagedRegionDirectory.mkdirs()) {
+      deleteRecursively(stagingRoot);
+      throw new IOException("No se pudo preparar el directorio regional.");
+    }
+    File stagedRegionSegments = new File(stagedRegionDirectory, "segments4");
+    if (!stagedSegments.renameTo(stagedRegionSegments)) {
+      deleteRecursively(stagingRoot);
+      throw new IOException("No se pudieron preparar los segmentos regionales validados.");
+    }
+    writeText(new File(stagedRegionDirectory, "region.json"), manifest.toString(2));
 
-      if (regionManifestTarget.exists()) {
-        regionManifestBackup = new File(backupDirectory, "region-" + regionId + ".json");
-        if (!regionManifestTarget.renameTo(regionManifestBackup)) {
-          throw new IOException("No se pudo respaldar el manifiesto regional anterior.");
-        }
-      }
-      if (!stagedManifest.renameTo(regionManifestTarget)) {
-        throw new IOException("No se pudo guardar el manifiesto regional.");
-      }
-    } catch (Exception error) {
-      for (File file : installed) file.delete();
-      for (Map.Entry<File, File> backup : backups.entrySet()) backup.getValue().renameTo(backup.getKey());
-      if (regionManifestBackup != null && regionManifestBackup.exists()) {
-        regionManifestBackup.renameTo(regionManifestTarget);
+    File targetRegionDirectory = new File(regionsDirectory, regionId);
+    File backupRegionDirectory = new File(backupDirectory, "previous-region");
+    if (targetRegionDirectory.exists() && !targetRegionDirectory.renameTo(backupRegionDirectory)) {
+      deleteRecursively(stagingRoot);
+      throw new IOException("No se pudo respaldar la región anterior antes de reemplazarla.");
+    }
+    if (!stagedRegionDirectory.renameTo(targetRegionDirectory)) {
+      if (backupRegionDirectory.exists() && !backupRegionDirectory.renameTo(targetRegionDirectory)) {
+        throw new IOException("Falló la instalación y también la restauración de la región anterior.");
       }
       deleteRecursively(stagingRoot);
-      throw error;
+      throw new IOException("No se pudo activar la región validada.");
     }
 
     String attribution = manifest.getJSONObject("source").getString("attribution");
@@ -448,6 +479,54 @@ public class RastroxBRouterPlugin extends Plugin {
     file.delete();
   }
 
+  private List<InstalledRegion> getInstalledRegions(RouterPaths paths) throws Exception {
+    List<InstalledRegion> result = new java.util.ArrayList<>();
+    File regionsDirectory = new File(paths.root, "regions");
+    File[] directories = regionsDirectory.listFiles(File::isDirectory);
+    if (directories == null) return result;
+
+    for (File directory : directories) {
+      File manifestFile = new File(directory, "region.json");
+      if (!manifestFile.isFile() || manifestFile.length() > 1024L * 1024L) continue;
+      try {
+        JSONObject manifest = new JSONObject(readText(manifestFile));
+        if (!ENGINE_VERSION.equals(manifest.optString("engineVersion"))) continue;
+        JSONObject region = manifest.getJSONObject("region");
+        String id = region.getString("id");
+        if (!id.equals(directory.getName()) || !id.matches("[a-z0-9][a-z0-9_-]{0,63}")) continue;
+        JSONObject source = manifest.getJSONObject("source");
+        File segments = new File(directory, "segments4");
+        File[] files = segments.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".rd5"));
+        int count = files == null ? 0 : files.length;
+        if (count == 0) continue;
+        result.add(new InstalledRegion(
+          id,
+          region.optString("name", id),
+          source.optString("dataDate", ""),
+          source.optString("attribution", ""),
+          directory,
+          segments,
+          count
+        ));
+      } catch (Exception error) {
+        Logger.error("Ignoring invalid local BRouter region " + directory.getName(), error);
+      }
+    }
+    result.sort((left, right) -> left.name.compareToIgnoreCase(right.name));
+    return result;
+  }
+
+  private InstalledRegion selectRegion(List<InstalledRegion> regions, String requestedRegionId) throws IOException {
+    if (requestedRegionId == null || requestedRegionId.trim().isEmpty()) {
+      if (regions.size() == 1) return regions.get(0);
+      throw new IOException("Hay varias regiones instaladas; seleccioná una región para calcular la ruta.");
+    }
+    for (InstalledRegion region : regions) {
+      if (region.id.equals(requestedRegionId)) return region;
+    }
+    throw new IOException("La región solicitada no está instalada: " + requestedRegionId);
+  }
+
   private boolean validCoordinate(Double value, double min, double max) {
     return value != null && !value.isNaN() && !value.isInfinite() && value >= min && value <= max;
   }
@@ -455,12 +534,12 @@ public class RastroxBRouterPlugin extends Plugin {
   private RouterPaths ensureRouterPaths() throws IOException {
     File root = new File(getContext().getFilesDir(), "rastrox/brouter");
     File profiles = new File(root, "profiles2");
-    File segments = new File(root, "segments4");
+    File regions = new File(root, "regions");
     if (!profiles.exists() && !profiles.mkdirs()) throw new IOException("No se pudo crear el directorio de perfiles.");
-    if (!segments.exists() && !segments.mkdirs()) throw new IOException("No se pudo crear el directorio de segmentos.");
+    if (!regions.exists() && !regions.mkdirs()) throw new IOException("No se pudo crear el directorio de regiones.");
 
     installBundledProfiles(profiles);
-    return new RouterPaths(root, profiles, segments);
+    return new RouterPaths(root, profiles);
   }
 
   private void installBundledProfiles(File targetDirectory) throws IOException {
@@ -516,7 +595,8 @@ public class RastroxBRouterPlugin extends Plugin {
   }
 
   private String readText(File file) throws IOException {
-    byte[] bytes = new byte[(int) Math.min(file.length(), 4096)];
+    if (file.length() > 1024L * 1024L) throw new IOException("El archivo de metadatos supera 1 MiB.");
+    byte[] bytes = new byte[(int) file.length()];
     try (FileInputStream input = new FileInputStream(file)) {
       int offset = 0;
       while (offset < bytes.length) {

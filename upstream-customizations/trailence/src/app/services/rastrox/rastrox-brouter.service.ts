@@ -3,13 +3,21 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export type RastroxBRouterProfile = 'trekking' | 'fastbike' | 'gravel' | 'mtb';
 
+export interface RastroxBRouterRegion {
+  id: string;
+  name: string;
+  dataDate: string;
+  attribution: string;
+  segmentsInstalled: number;
+}
+
 export interface RastroxBRouterStatus {
   engineVersion: string;
   profiles: RastroxBRouterProfile[];
   segmentsInstalled: number;
   ready: boolean;
   requiresOfflineSegments: boolean;
-  regions: string[];
+  regions: RastroxBRouterRegion[];
 }
 
 export interface RastroxBRouterRouteRequest {
@@ -17,6 +25,7 @@ export interface RastroxBRouterRouteRequest {
   startLon: number;
   endLat: number;
   endLon: number;
+  regionId?: string;
   profile?: RastroxBRouterProfile;
   timeoutSeconds?: number;
 }
@@ -25,6 +34,10 @@ export interface RastroxBRouterRouteResult {
   geojson: string;
   profile: RastroxBRouterProfile;
   engineVersion: string;
+  regionId: string;
+  regionName: string;
+  dataDate: string;
+  attribution: string;
   distanceMeters: number;
   ascentMeters: number;
   plainAscentMeters: number;
