@@ -47,10 +47,13 @@ public class RastroxTripPlugin extends Plugin {
   @PluginMethod
   public void saveCredentials(PluginCall call) {
     try {
-      String openAi = call.getString("openAiApiKey");
-      String ors = call.getString("openRouteServiceApiKey");
-      if (openAi != null) saveSecret("openai", openAi);
-      if (ors != null) saveSecret("ors", ors);
+      String[] names = {"geminiApiKey", "groqApiKey", "openRouterApiKey", "cerebrasApiKey",
+        "openAiApiKey", "tavilyApiKey", "openRouteServiceApiKey"};
+      String[] providers = {"gemini", "groq", "openrouter", "cerebras", "openai", "tavily", "ors"};
+      for (int i = 0; i < names.length; i++) {
+        String value = call.getString(names[i]);
+        if (value != null) saveSecret(providers[i], value);
+      }
       call.resolve(new JSObject().put("saved", true));
     } catch (Exception e) {
       call.reject("No se pudieron guardar las credenciales en el almacén seguro.", e);
@@ -61,7 +64,12 @@ public class RastroxTripPlugin extends Plugin {
   public void getCredentialStatus(PluginCall call) {
     SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     JSObject result = new JSObject();
+    result.put("geminiConfigured", hasSecret(prefs, "gemini"));
+    result.put("groqConfigured", hasSecret(prefs, "groq"));
+    result.put("openRouterConfigured", hasSecret(prefs, "openrouter"));
+    result.put("cerebrasConfigured", hasSecret(prefs, "cerebras"));
     result.put("openAiConfigured", hasSecret(prefs, "openai"));
+    result.put("tavilyConfigured", hasSecret(prefs, "tavily"));
     result.put("openRouteServiceConfigured", hasSecret(prefs, "ors"));
     result.put("secureStoreAvailable", true);
     call.resolve(result);
@@ -70,7 +78,8 @@ public class RastroxTripPlugin extends Plugin {
   @PluginMethod
   public void clearCredentials(PluginCall call) {
     SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    prefs.edit().remove("openai").remove("ors").apply();
+    prefs.edit().remove("gemini").remove("groq").remove("openrouter").remove("cerebras")
+      .remove("openai").remove("tavily").remove("ors").apply();
     call.resolve(new JSObject().put("cleared", true));
   }
 
@@ -91,14 +100,23 @@ public class RastroxTripPlugin extends Plugin {
     requests.execute(() -> {
       HttpURLConnection connection = null;
       try {
-        String token = provider.equals("overpass") ? null : readSecret(provider);
-        if (!provider.equals("overpass") && (token == null || token.isEmpty())) {
+        String token = (provider.equals("overpass") || provider.equals("osrm") || provider.equals("photon"))
+          ? null : readSecret(provider);
+        if (!provider.equals("overpass") && !provider.equals("osrm") && !provider.equals("photon") &&
+            (token == null || token.isEmpty())) {
           throw new IllegalStateException("Falta configurar la credencial de " + provider + ".");
         }
 
         String base;
         if (provider.equals("openai")) base = "https://api.openai.com";
-        else if (provider.equals("ors")) base = "https://api.openrouteservice.org";
+        else if (provider.equals("gemini")) base = "https://generativelanguage.googleapis.com";
+        else if (provider.equals("groq")) base = "https://api.groq.com";
+        else if (provider.equals("openrouter")) base = "https://openrouter.ai";
+        else if (provider.equals("cerebras")) base = "https://api.cerebras.ai";
+        else if (provider.equals("tavily")) base = "https://api.tavily.com";
+        else if (provider.equals("ors")) base = "https://api.heigit.org";
+        else if (provider.equals("osrm")) base = "https://router.project-osrm.org";
+        else if (provider.equals("photon")) base = "https://photon.komoot.io";
         else base = "https://overpass-api.de";
 
         connection = (HttpURLConnection) new URL(base + path).openConnection();
@@ -109,18 +127,35 @@ public class RastroxTripPlugin extends Plugin {
         connection.setRequestProperty("Accept", "application/json");
         connection.setRequestProperty("User-Agent", "RastroX-Android/1.0 (personal trip planner)");
 
-        if (provider.equals("openai")) {
+        if (provider.equals("openai") || provider.equals("groq") || provider.equals("openrouter") ||
+            provider.equals("cerebras")) {
           connection.setRequestProperty("Authorization", "Bearer " + token);
+          connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        } else if (provider.equals("gemini")) {
+          connection.setRequestProperty("x-goog-api-key", token);
           connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         } else if (provider.equals("ors")) {
           connection.setRequestProperty("Authorization", token);
           connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        } else {
+        } else if (provider.equals("tavily")) {
+          connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        } else if (provider.equals("overpass")) {
           connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
         }
 
+        if (provider.equals("openrouter")) {
+          connection.setRequestProperty("HTTP-Referer", "https://github.com/JavierGrecco/RastroX");
+          connection.setRequestProperty("X-Title", "RastroX Personal Travel Planner");
+        }
+
         if (method.equals("POST")) {
-          byte[] payload = body.getBytes(StandardCharsets.UTF_8);
+          String outgoingBody = body;
+          if (provider.equals("tavily")) {
+            JSONObject searchBody = new JSONObject(body);
+            searchBody.put("api_key", token);
+            outgoingBody = searchBody.toString();
+          }
+          byte[] payload = outgoingBody.getBytes(StandardCharsets.UTF_8);
           connection.setDoOutput(true);
           connection.setFixedLengthStreamingMode(payload.length);
           try (OutputStream output = connection.getOutputStream()) {
@@ -146,7 +181,10 @@ public class RastroxTripPlugin extends Plugin {
   }
 
   private void validateRequest(String provider, String path, String method, String body) {
-    if (!provider.equals("openai") && !provider.equals("ors") && !provider.equals("overpass")) {
+    if (!provider.equals("gemini") && !provider.equals("groq") && !provider.equals("openrouter") &&
+        !provider.equals("cerebras") && !provider.equals("openai") && !provider.equals("tavily") &&
+        !provider.equals("ors") && !provider.equals("osrm") && !provider.equals("photon") &&
+        !provider.equals("overpass")) {
       throw new IllegalArgumentException("Proveedor no permitido.");
     }
     if (path == null || !path.startsWith("/") || path.startsWith("//") ||
@@ -160,8 +198,17 @@ public class RastroxTripPlugin extends Plugin {
       throw new IllegalArgumentException("La consulta supera el límite permitido.");
     }
 
-    if (provider.equals("openai") && (!method.equals("POST") || !path.equals("/v1/responses"))) {
-      throw new IllegalArgumentException("Solo se permite OpenAI Responses API.");
+    if (provider.equals("openai") && (!method.equals("POST") || !path.equals("/v1/chat/completions"))) {
+      throw new IllegalArgumentException("Solo se permite OpenAI Chat Completions.");
+    }
+    if ((provider.equals("gemini") && (!method.equals("POST") || !path.equals("/v1beta/openai/chat/completions"))) ||
+        (provider.equals("groq") && (!method.equals("POST") || !path.equals("/openai/v1/chat/completions"))) ||
+        (provider.equals("openrouter") && (!method.equals("POST") || !path.equals("/api/v1/chat/completions"))) ||
+        (provider.equals("cerebras") && (!method.equals("POST") || !path.equals("/v1/chat/completions")))) {
+      throw new IllegalArgumentException("Solo se permiten los endpoints de chat autorizados del proveedor.");
+    }
+    if (provider.equals("tavily") && (!method.equals("POST") || !path.equals("/search"))) {
+      throw new IllegalArgumentException("Solo se permite Tavily Search.");
     }
     if (provider.equals("ors")) {
       boolean geocode = method.equals("GET") && path.startsWith("/geocode/search?");
@@ -170,6 +217,13 @@ public class RastroxTripPlugin extends Plugin {
       if (!geocode && !directions) {
         throw new IllegalArgumentException("Solo se permiten geocodificación y rutas de OpenRouteService.");
       }
+    }
+    if (provider.equals("osrm") && (!method.equals("GET") ||
+        !path.matches("/route/v1/driving/[0-9.,;%-]+([?][A-Za-z0-9_=&,.-]+)?"))) {
+      throw new IllegalArgumentException("Solo se permite el servicio de rutas de conducción OSRM.");
+    }
+    if (provider.equals("photon") && (!method.equals("GET") || !path.startsWith("/api/?q="))) {
+      throw new IllegalArgumentException("Solo se permite la geocodificación Photon.");
     }
     if (provider.equals("overpass") && (!method.equals("POST") || !path.equals("/api/interpreter"))) {
       throw new IllegalArgumentException("Solo se permite Overpass Interpreter.");
