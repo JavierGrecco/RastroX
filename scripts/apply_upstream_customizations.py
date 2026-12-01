@@ -1207,6 +1207,21 @@ def main() -> None:
         """<app-header [title]="auth.email ? 'Trailence' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>""",
         """<app-header [title]="auth.email ? 'RastroX' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>""",
     )
+    replace_once(
+        "src/app/pages/home/home.page.html",
+        "              Trailence\\n            </div>",
+        "              RastroX\\n            </div>",
+    )
+    replace_once(
+        "src/app/pages/home/home.page.html",
+        "© {{year}} Trailence",
+        "© {{year}} RastroX",
+    )
+    replace_once(
+        "src/app/pages/home/home.page.html",
+        "https://github.com/trailence/trailence-front",
+        "https://github.com/JavierGrecco/RastroX",
+    )
 
     replace_once(
         "src/app/services/auth/auth.service.ts",
