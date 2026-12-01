@@ -62,7 +62,7 @@ No debe confundirse la muestra de voz de Ajustes con navegación por turnos: **l
 
 ## 6. Compilación y verificación
 
-El workflow de GitHub Actions `RastroX Android` ejecuta bootstrap, pruebas web y build de APK en cada actualización del PR. Las primeras ejecuciones detectaron y permitieron corregir errores en el script de personalización (JSON de traducciones y sintaxis Python). La ejecución posterior a esas correcciones debe quedar verde antes de integrar el cambio.
+El workflow de GitHub Actions `RastroX Android` ejecutó bootstrap, pruebas web, build de APK y carga del artefacto. En la ejecución `46660230410` todos los pasos terminaron correctamente, incluidas las pruebas web y `assembleDebug`. Las primeras ejecuciones detectaron errores en el script de personalización (JSON de traducciones y sintaxis Python), que se corrigieron antes de esta ejecución exitosa. El artefacto APK de depuración generado se conserva en GitHub Actions.
 
 Checklist pendiente:
 1. build completo y pruebas CI;
