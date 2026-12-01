@@ -218,3 +218,52 @@
     min-height: 190px;
   }
 }
+
+.catalog-search {
+  margin: 2px 0 7px;
+}
+
+.catalog-advanced-filter-panel,
+.catalog-place-more {
+  border: 1px solid var(--ion-color-step-150);
+  border-radius: 8px;
+  background: var(--ion-card-background, var(--ion-background-color));
+}
+
+.catalog-advanced-filter-panel {
+  margin: 0 0 8px;
+}
+
+.catalog-advanced-filter-panel > summary,
+.catalog-place-more > summary {
+  padding: 9px 11px;
+  color: var(--ion-color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.catalog-advanced-filter-panel > summary::-webkit-details-marker,
+.catalog-place-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.catalog-advanced-filter-panel[open] .catalog-filters {
+  margin: 0 8px 8px;
+}
+
+.catalog-place-more {
+  margin-top: 5px;
+}
+
+.catalog-place-more > div {
+  padding: 0 10px 7px;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.catalog-place-more p {
+  margin: 4px 0;
+}
