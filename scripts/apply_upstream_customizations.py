@@ -547,7 +547,7 @@ def install_tts_customizations() -> None:
     this.ttsPlayingVoice = voice.id;
     this.ttsError = '';
     try {
-      await this.ttsService.speak('En trescientos metros, girá a la derecha. Continuá por la avenida principal.', this.ttsSpeed, voice.id);
+      await this.ttsService.speak('RastroX. La próxima indicación está a trescientos metros. La ruta continúa por la avenida principal.', this.ttsSpeed, voice.id);
     } catch (error) {
       this.ttsError = error instanceof Error ? error.message : String(error);
     } finally {
