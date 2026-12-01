@@ -201,7 +201,6 @@ public class RastroXTtsPlugin extends Plugin {
         if (available) return selected;
 
         String firstSpanishAndroid = null;
-        String firstAndroid = null;
         String firstInstalledRastrox = null;
         for (int i = 0; i < voices.length(); i++) {
             JSONObject voice = voices.optJSONObject(i);
@@ -209,16 +208,18 @@ public class RastroXTtsPlugin extends Plugin {
             String id = voice.optString("id", "");
             String locale = voice.optString("locale", "");
             if ("android".equals(voice.optString("source"))) {
-                if (firstAndroid == null) firstAndroid = id;
-                if (firstSpanishAndroid == null && locale.toLowerCase(Locale.ROOT).startsWith("es")) {
+                boolean requiresNetwork = voice.optBoolean("requiresNetwork", true);
+                if (firstSpanishAndroid == null &&
+                    RastroxVoicePolicy.isOfflineLatinAmericanSpanish(locale, requiresNetwork)) {
                     firstSpanishAndroid = id;
                 }
             } else if (voice.optBoolean("installed", false) && firstInstalledRastrox == null) {
                 firstInstalledRastrox = id;
             }
         }
-        selected = firstSpanishAndroid != null ? firstSpanishAndroid :
-            (firstInstalledRastrox != null ? firstInstalledRastrox : firstAndroid);
+        // Never silently select an online, non-Spanish or Spain Spanish system
+        // voice for a feature advertised as Latin-American offline navigation.
+        selected = firstSpanishAndroid != null ? firstSpanishAndroid : firstInstalledRastrox;
         if (selected != null && !selected.isEmpty()) {
             getContext().getSharedPreferences(PREFS, 0).edit().putString(SELECTED_VOICE, selected).apply();
             return selected;
