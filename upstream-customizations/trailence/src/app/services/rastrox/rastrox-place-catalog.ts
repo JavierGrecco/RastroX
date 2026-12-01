@@ -52,7 +52,6 @@ export interface CatalogPlace {
 
 const CHECKED = '2026-11-30';
 const TOURISM = 'https://misiones.tur.ar/rincones-turisticos/';
-const PARKS = 'https://misiones.tur.ar/travesia-por-parques-y-reservas/';
 const RESERVES = 'https://ecologia.misiones.gob.ar/corredor-verde/';
 const FALLS_INDEX = 'https://misiones.com.ar/mejores/cataratas/';
 const PARKS_INDEX = 'https://misiones.com.ar/mejores/parques/';
