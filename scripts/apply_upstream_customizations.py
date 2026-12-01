@@ -1006,6 +1006,103 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
     )
 
 
+def install_geographic_route_location() -> None:
+    """Turn Trailence's searchable location field into a locality/province/country tuple."""
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.ts",
+        "  location!: string;\n",
+        "  location!: string;\n  locality = '';\n  province = '';\n  country = '';\n",
+    )
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.ts",
+        """  ngOnInit(): void {
+    this.location = this.trail.location;
+    this.networkSubscription = this.networkService.server$.subscribe(ping => {""",
+        """  ngOnInit(): void {
+    this.setLocation(this.trail.location);
+    this.networkSubscription = this.networkService.server$.subscribe(ping => {""",
+    )
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.ts",
+        """  save(): void {
+    const value = this.location.trim();
+    if (value !== this.trail.location) {""",
+        """  setLocation(value: string): void {
+    this.location = value;
+    const parts = value.split(/[·,]/).map(part => part.trim()).filter(Boolean);
+    if (parts.length >= 3) {
+      this.locality = parts.slice(0, -2).join(', ');
+      this.province = parts[parts.length - 2];
+      this.country = parts[parts.length - 1];
+    } else if (parts.length === 2) {
+      this.locality = parts[0];
+      this.province = parts[1];
+      this.country = '';
+    } else {
+      this.locality = parts[0] ?? '';
+      this.province = '';
+      this.country = '';
+    }
+  }
+
+  save(): void {
+    const value = [this.locality, this.province, this.country]
+      .map(part => part.trim())
+      .filter(Boolean)
+      .join(' · ') || this.location.trim();
+    if (value !== this.trail.location) {""",
+    )
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.html",
+        """  <ion-input
+    name="location"
+    fill="outline"
+    label="{{i18n.texts.pages.location_popup.location}}"
+    label-placement="floating"
+    [(ngModel)]="location"
+    [maxlength]="100"
+    [counter]="true"
+  ></ion-input>""",
+        """  <div class="rastrox-geography-fields">
+    <ion-input
+      name="locality"
+      fill="outline"
+      label="Localidad / paraje"
+      label-placement="floating"
+      [(ngModel)]="locality"
+      [maxlength]="100"
+    ></ion-input>
+    <ion-input
+      name="province"
+      fill="outline"
+      label="Provincia / estado"
+      label-placement="floating"
+      [(ngModel)]="province"
+      [maxlength]="100"
+    ></ion-input>
+    <ion-input
+      name="country"
+      fill="outline"
+      label="País"
+      label-placement="floating"
+      [(ngModel)]="country"
+      [maxlength]="100"
+    ></ion-input>
+  </div>
+  <p class="rastrox-geography-hint">La búsqueda de recorridos reconoce cualquiera de estos nombres. Se guardan juntos como Localidad · Provincia · País.</p>""",
+    )
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.html",
+        "(click)=" + '"location = place; $event.stopPropagation(); $event.preventDefault();"' + ">",
+        "(click)=" + '"setLocation(place); $event.stopPropagation(); $event.preventDefault();"' + ">",
+    )
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.scss",
+        "__RASTROX_GEO_STYLE_ANCHOR__",
+        ".",
+    ) if False else None
+
+
 def main() -> None:
     if not (UPSTREAM / "package.json").is_file():
         raise SystemExit("No se encontró upstream/trailence-front; ejecutar bootstrap primero.")
@@ -1948,6 +2045,7 @@ import org.trailence.routing.RastroxBRouterPlugin;
     install_destination_category_translations()
     install_import_descriptions()
     install_external_route_metadata()
+    install_geographic_route_location()
 
 
 if __name__ == "__main__":
