@@ -80,28 +80,25 @@
     <section class="hub-section">
       <h2>Mapas y herramientas offline</h2>
       <p>Prepará el teléfono para salir sin depender de la conexión.</p>
-      <ion-grid>
-        <ion-row>
-          <ion-col size="12" size-md="6">
-            <ion-card button (click)="go('/trails/collection/my_trails')">
-              <ion-card-header>
-                <ion-icon name="layers"></ion-icon>
-                <ion-card-title>Mapas y ruteo offline</ion-card-title>
-              </ion-card-header>
-              <ion-card-content>Desde el mapa podés importar paquetes de mapas, segmentos BRouter y calcular rutas sin conexión en las regiones instaladas.</ion-card-content>
-            </ion-card>
-          </ion-col>
-          <ion-col size="12" size-md="6">
-            <ion-card button (click)="go('/rastrox-settings')">
-              <ion-card-header>
-                <ion-icon name="options"></ion-icon>
-                <ion-card-title>Servicios, IA y configuración</ion-card-title>
-              </ion-card-header>
-              <ion-card-content>Administrá claves cifradas, prioridades de proveedores, investigación web y límites de uso.</ion-card-content>
-            </ion-card>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
+      <ion-card button (click)="go('/trails/collection/my_trails')">
+        <ion-card-header>
+          <ion-icon name="layers"></ion-icon>
+          <ion-card-title>Preparar mapas y ruteo offline</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>Entrá a Mis recorridos, abrí el mapa y usá sus herramientas para importar paquetes visuales, instalar segmentos BRouter y calcular rutas sin conexión en las regiones instaladas.</ion-card-content>
+      </ion-card>
+    </section>
+
+    <section class="hub-section">
+      <h2>Configuración y privacidad</h2>
+      <p>Controlá los servicios externos y qué datos se comparten al planificar.</p>
+      <ion-card button (click)="go('/rastrox-settings')">
+        <ion-card-header>
+          <ion-icon name="options"></ion-icon>
+          <ion-card-title>Servicios, IA y configuración</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>Administrá claves cifradas, prioridades de proveedores, investigación web, límites de uso y respaldos pagos opcionales.</ion-card-content>
+      </ion-card>
     </section>
 
     <section class="hub-footnote">
