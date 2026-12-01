@@ -25,12 +25,13 @@ Los modelos neuronales no se incorporan al APK base. Así la instalación inicia
 
 ## 3. Catálogo de voces y límites reales
 
-| Voz | Región / fonemizador | Perfil | Calidad | Licencia | Estado en esta rama |
+| Voz | Región / fonemizador | Perfil | Calidad / tamaño | Licencia | Estado en esta rama |
 |---|---|---|---|---|---|
-| Daniela | Argentina (`es_AR`) | Femenina | Alta | MIT | Paquete Piper int8; hash SHA-256 fijado |
-| Laura | México (`es-419`) | Femenina | Alta | CC BY-NC 4.0 | Descarga opcional, requiere aceptar uso no comercial; se convierte a formato sherpa localmente |
-| Ald | México (`es_MX`) | Masculina | Media | MIT | Paquete Piper int8; hash SHA-256 fijado |
-| Claude | México (`es_MX`) | Pendiente de validar | Alta | MIT | Paquete Piper int8; aparece como perfil no verificado y no se cuenta todavía como segundo hombre |
+| Daniela | Argentina (`es_AR`, espeak `es-419`) | Femenina | Alta · 35 MB | MIT | Voz oficial Piper; paquete int8 y hash SHA-256 fijado |
+| Laura | México (`es-419`) | Femenina | Alta · tamaño del ONNX indicado al descargar | CC BY-NC 4.0 | Descarga opcional, requiere aceptar uso no comercial; se convierte a formato sherpa localmente |
+| Ald | México (`es_MX`, espeak `es-419`) | Masculina | Media · 21 MB | MIT | Voz oficial Piper; paquete int8 y hash SHA-256 fijado |
+| Alejo | Colombia (`es-CO`, fonemas `es-419`) | Masculina | x_high experimental · 114 MB | CC BY-SA 4.0 | Descarga opcional desde un revision fijado; verificación SHA-256 y conversión local a sherpa |
+| Claude | México (`es_MX`, fonemas `es-419`) | Sin clasificación de género | Alta · 21 MB | MIT | Alternativa adicional; perfil no verificado, no se cuenta dentro de las dos voces masculinas |
 
 Hashes fijados para los paquetes oficiales de sherpa-onnx:
 - Daniela: `7218f0a119e4c16533ac187f71ab3019f2092f1594e43fef8392ae1f5b64abab`
@@ -39,9 +40,9 @@ Hashes fijados para los paquetes oficiales de sherpa-onnx:
 
 Se investigó además [Farid Dieck — Spanish (MX)](https://piperhub.org/es/model/farid-dieck-spanish-mx-medium/): la ficha lo marca masculino y `es-419`, pero declara licencia **no indicada**. No se habilita en RastroX hasta obtener permiso verificable del titular.
 
-El modelo Laura proviene de [HirCoir/Piper-TTS-Laura](https://huggingface.co/HirCoir/Piper-TTS-Laura), está marcado con licencia CC BY-NC 4.0 y declara `es-419` en su configuración. Su descarga se fija a una revisión inmutable y el archivo ONNX se verifica con SHA-256 `c1415da8e5409734e9be7623d34914461674eb1efc83873d5e6332cb61ed1068` (véase nota de validación más abajo). Laura no debe usarse con fines comerciales. La app exige aceptación explícita antes de descargarla y atribuye el modelo a HirCoir.
+El modelo Laura proviene de [HirCoir/Piper-TTS-Laura](https://huggingface.co/HirCoir/Piper-TTS-Laura), está marcado con licencia CC BY-NC 4.0 y declara `es-419` en su configuración. **Alejo** proviene de [igortamara/slr-co-male-training-piper](https://huggingface.co/datasets/igortamara/slr-co-male-training-piper), model card fijada a `bf81351f9c32b00fbbfdf1fd55f8c39f77f462b9`, que lo identifica como voz masculina colombiana sobre el corpus OpenSLR 72 y publica CC BY-SA 4.0. Su descarga se fija a una revisión inmutable y el archivo ONNX se verifica con SHA-256 `c1415da8e5409734e9be7623d34914461674eb1efc83873d5e6332cb61ed1068` (véase nota de validación más abajo). Laura no debe usarse con fines comerciales. La app exige aceptación explícita antes de descargarla y atribuye el modelo a HirCoir.
 
-**Todavía no puedo certificar el requisito exacto de dos voces masculinas:** Ald está identificado como masculino; Claude queda disponible para escucha, pero no se etiqueta como masculino confirmado hasta validar el audio. No se rellena ese cupo inventando el género del modelo.
+La combinación de catálogo queda ahora en cuatro perfiles con género declarado por sus fichas/model cards: **Daniela y Laura (femeninas), Ald y Alejo (masculinas)**. Laura conserva su restricción no comercial; Alejo es grande y experimental (114 MB, CC BY-SA 4.0). Claude permanece como quinta alternativa de género no clasificado y no se contabiliza entre las cuatro opciones principales. La clasificación de género procede del catálogo/model card; la calidad de voz, la pronunciación local y el rendimiento real todavía requieren escucha y prueba en dispositivos.
 
 ## 4. Reglas de idioma y fallback
 
