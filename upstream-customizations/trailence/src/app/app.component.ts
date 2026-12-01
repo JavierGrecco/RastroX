@@ -67,8 +67,11 @@ export class AppComponent {
     // Keep the active RastroX navigation session visible across every app module.
     const navigation = injector.get(RastroxNavigationService);
     navigation.status$.subscribe(status => {
+      const wasActive = !!this.navigationStatus;
       this.navigationStatus = status.active ? status : undefined;
-      this.injector.get(ChangeDetectorRef).detectChanges();
+      if (status.active || wasActive) {
+        this.injector.get(ChangeDetectorRef).detectChanges();
+      }
     });
     void navigation.refreshStatus();
 
@@ -194,7 +197,6 @@ export class AppComponent {
   private async runNavigationAction(action: () => Promise<void>): Promise<void> {
     try {
       await action();
-      await this.injector.get(RastroxNavigationService).refreshStatus();
     } catch (error) {
       logger.warn('No se pudo ejecutar el control de navegación RastroX.', error);
     }
