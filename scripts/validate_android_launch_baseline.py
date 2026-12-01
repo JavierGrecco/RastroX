@@ -160,6 +160,33 @@ def validate() -> None:
     if "WebView.setWebContentsDebuggingEnabled(true);" in main_activity:
         fail("WebView debugging is hard-coded on")
 
+    trailence_plugin = read("android/app/src/main/java/org/trailence/TrailencePlugin.java")
+    keep_on_screen_method = trailence_plugin.split("public void setKeepOnScreenLock(PluginCall call)", 1)[1].split(
+        "public void getKeepOnScreenLock", 1
+    )[0]
+    if "WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON" not in keep_on_screen_method:
+        fail("navigation screen lock must use FLAG_KEEP_SCREEN_ON")
+    if "setShowWhenLocked" in keep_on_screen_method or "FLAG_SHOW_WHEN_LOCKED" in keep_on_screen_method:
+        fail("navigation screen lock must prevent display sleep, not merely show over the lock screen")
+
+    navigation_service = read("src/app/services/rastrox/rastrox-navigation.service.ts")
+    for marker in (
+        "ScreenLockService",
+        "this.setScreenAwake(next.active && !next.paused)",
+        "private async setScreenAwake(enabled: boolean)",
+    ):
+        if marker not in navigation_service:
+            fail(f"active navigation must manage the Android screen-awake flag: {marker}")
+
+    map_component = read("src/app/components/map/map.component.ts")
+    if "status.active && this.visible && !this.isFullScreen" not in map_component:
+        fail("visible map must enter fullscreen automatically during active GPS navigation")
+    if "else if (!status.active && this.isFullScreen) this.exitFullScreen()" not in map_component:
+        fail("map fullscreen must be released when navigation ends")
+    map_template = read("src/app/components/map/map.component.html")
+    if map_template.count('[itemMinWidth]="64"') != 2 or map_template.count('[itemMaxWidth]="64"') != 2:
+        fail("map toolbars must have readable minimum widths on phones")
+
     privacy_page = read("src/app/pages/privacy-policy/privacy-policy.page.ts")
     for lang in ("es", "en", "de", "fr", "it", "pt"):
         privacy = read(f"src/assets/privacy-policy.3.{lang}.html")
