@@ -112,9 +112,28 @@
       </ion-grid>
     </section>
 
+    <section class="hub-section offline-readiness">
+      <h2>Preparar una salida sin conexión</h2>
+      <p>Antes de salir de una zona con señal, revisá estos elementos. Están relacionados, pero no son lo mismo.</p>
+      <ion-card class="hub-card offline-readiness-card">
+        <ion-card-content>
+          <ol>
+            <li><strong>Mapa que vas a ver.</strong> Importá la cartografía de la zona como paquete de mapas XYZ/TMS. RastroX no descarga mapas base automáticamente.</li>
+            <li><strong>Datos para calcular rutas.</strong> Importá el paquete BRouter de la región si querés crear o recalcular recorridos sin Internet. La cobertura de Misiones es parcial.</li>
+            <li><strong>Tu recorrido y la voz.</strong> Guardá o importá el track y descargá antes una voz offline desde Ajustes → Voz de navegación. La primera descarga necesita conexión.</li>
+            <li><strong>Probalo antes de salir.</strong> Activá modo avión, dejá Ubicación encendida y abrí el recorrido. Comprobá que se vean el mapa y la traza y que la voz funcione.</li>
+          </ol>
+          <p class="offline-readiness-note">Importante: BRouter aporta datos para calcular una ruta; no es el mapa visual. Tener un GPX guardado tampoco garantiza que las teselas del área estén disponibles.</p>
+        </ion-card-content>
+        <div class="card-action">
+          <ion-button fill="outline" (click)="go('/rastrox-destinations')">Abrir mapa y herramientas offline</ion-button>
+        </div>
+      </ion-card>
+    </section>
+
     <section class="hub-footnote">
       <ion-icon name="shield-checkmark"></ion-icon>
-      <ion-text>Tus recorridos y destinos se guardan localmente. RastroX no sincroniza ni descarga mapas de forma automática. Las consultas online del planificador requieren una confirmación explícita.</ion-text>
+      <ion-text>Tus recorridos y destinos se guardan en este dispositivo y no se sincronizan automáticamente. Antes de desinstalar o cambiar de teléfono, exportá una copia manual. El respaldo actual incluye recorridos y destinos, pero no teselas de mapas ni fotos georreferenciadas. Las consultas online del planificador requieren tu confirmación.</ion-text>
     </section>
   </main>
 </ion-content>
