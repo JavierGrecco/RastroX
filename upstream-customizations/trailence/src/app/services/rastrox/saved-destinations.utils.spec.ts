@@ -74,7 +74,7 @@ describe('RastroX saved destinations utilities', () => {
     expect(imported[0].description).toBe('Base del cerro');
     expect(imported[0].latitude).toBe(-41.168);
     expect(imported[0].longitude).toBe(-71.44);
-    expect(imported[0].source).toBe('manual');
+    expect(imported[0].source).toBe('import');
     expect(imported[0].id).not.toBe('old-id');
   });
 
