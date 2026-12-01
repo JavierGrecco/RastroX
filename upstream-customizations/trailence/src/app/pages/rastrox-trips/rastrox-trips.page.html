@@ -94,6 +94,7 @@
               @if (place.locality) { <p>Localidad: {{place.locality}}</p> }
               <p>A {{place.directDistanceFromRouteKm.toFixed(1)}} km en línea recta del corredor. No es el desvío por carretera.</p>
               @if (place.website) { <a [href]="place.website" target="_blank" rel="noopener noreferrer">Sitio web del lugar</a> }
+              <a [href]="googleMapsUrl(place)" target="_blank" rel="noopener noreferrer">Consultar ficha y reseñas actuales en Google Maps</a>
               <div class="place-actions">
                 <ion-button size="small" fill="outline" (click)="calculateDetour(place)" [disabled]="loading">Calcular desvío real</ion-button>
                 <ion-button size="small" fill="clear" (click)="savePlace(place)">Guardar destino</ion-button>
@@ -102,6 +103,11 @@
                 <div class="detour-result">
                   <strong>Desvío calculado por carretera:</strong>
                   {{formatDistance(selectedDetour.distanceMeters)}} · {{formatDuration(selectedDetour.durationSeconds)}}
+                  @if (detourDistanceDifferenceKm >= 0) {
+                    <p>Frente a la ruta seleccionada: +{{detourDistanceDifferenceKm.toFixed(1)}} km y +{{detourDurationDifferenceMinutes.toFixed(0)}} min.</p>
+                  } @else {
+                    <p>Frente a la ruta seleccionada: {{detourDistanceDifferenceKm.toFixed(1)}} km y {{detourDurationDifferenceMinutes.toFixed(0)}} min.</p>
+                  }
                   <p>Compará la línea violeta en el mapa. Revisá siempre el acceso, horarios y estado del camino.</p>
                   <ion-button size="small" (click)="saveSelectedRoute()">Guardar esta variante</ion-button>
                 </div>
