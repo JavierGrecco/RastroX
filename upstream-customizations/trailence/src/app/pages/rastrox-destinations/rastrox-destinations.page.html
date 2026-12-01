@@ -37,6 +37,7 @@
         {{i18n.texts.pages.rastrox_destinations.read_link}}
       </ion-button>
     </ion-item>
+    <p class="shared-location-help">También podés importar marcadores KML de Google My Maps, waypoints GPX o lugares GeoJSON desde archivos que vos exportaste.</p>
 
     @if (destinationView === 'saved') {
     <div class="destination-actions portable-actions">
@@ -46,7 +47,7 @@
       </ion-button>
       <ion-button expand="block" fill="outline" (click)="importDestinations()">
         <ion-icon name="cloud-upload" slot="start"></ion-icon>
-        {{i18n.texts.pages.rastrox_destinations.import_geojson}}
+        Importar lugares (GeoJSON, KML o GPX)
       </ion-button>
     </div>
     }
