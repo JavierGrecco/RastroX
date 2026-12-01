@@ -1742,8 +1742,12 @@ function isAllowedLocalRequest(rawUrl: string): boolean {
     const apiPath = url.pathname === '/api' || url.pathname.startsWith('/api/');
     const localAsset = url.origin === globalThis.location.origin && !apiPath;
     // One visible OSM raster tile per request; no arbitrary host, API or bulk download.
+    const tileParts = url.pathname.split('/');
+    const numericTilePath = tileParts.length === 4 && tileParts[0] === '' &&
+      /^[0-9]+$/.test(tileParts[1]) && /^[0-9]+$/.test(tileParts[2]) &&
+      /^[0-9]+[.]png$/.test(tileParts[3]);
     const osmViewportTile = url.origin === 'https://tile.openstreetmap.org' &&
-      new RegExp('^/[0-9]+/[0-9]+/[0-9]+[.]png
+      numericTilePath && !url.search && !url.hash;
     return localAsset || osmViewportTile;
   } catch {
     return false;
@@ -2303,38 +2307,6 @@ import org.trailence.routing.RastroxTripPlugin;
     install_geographic_route_location()
 
 
-if __name__ == "__main__":
-    main()
-).test(url.pathname) && !url.search && !url.hash;
-    return localAsset || osmViewportTile;
-  } catch {
-    return false;
-  }
-}
-
-const originalFetch = globalThis.fetch.bind(globalThis);
-globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  if (!isAllowedLocalRequest(rawUrl)) {
-    return Promise.reject(new TypeError(RASTROX_LOCAL_ONLY_MESSAGE));
-  }
-  return originalFetch(input, init);
-};
-
-const rastroxLocalOnlyInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!isAllowedLocalRequest(request.url)) {
-    return new Observable(subscriber => subscriber.error(new Error(RASTROX_LOCAL_ONLY_MESSAGE)));
-  }
-  return next(request);
-};
-
-if (globalThis.navigator.serviceWorker) {
-  void globalThis.navigator.serviceWorker.getRegistrations()
-    .then(registrations => Promise.all(registrations.map(registration => registration.unregister())));
-}
-
-""",
-    )
     replace_once(
         "src/main.ts",
         "provideHttpClient(withXhr()),",
