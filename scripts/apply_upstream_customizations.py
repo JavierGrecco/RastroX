@@ -972,16 +972,21 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
         }""",
     )
 
-    replace_once(
-        "src/app/components/map/map.component.ts",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxWikilocImportTool } from './tools/rastrox-wikiloc-import-tool';\nimport { RastroxTripPlannerTool } from './tools/rastrox-trip-planner-tool';\nimport { RastroxTripSettingsTool } from './tools/rastrox-trip-settings-tool';\n",
-    )
-    replace_once(
-        "src/app/components/map/map.component.ts",
-        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
-        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxWikilocImportTool().toMenuItem(() => this.getToolContext()),\n      new RastroxTripPlannerTool().toMenuItem(() => this.getToolContext()),\n      new RastroxTripSettingsTool().toMenuItem(() => this.getToolContext())",
-    )
+    map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
+    map_component_content = map_component_path.read_text(encoding="utf-8")
+    if "import { RastroxTripPlannerTool }" in map_component_content:
+        print("Ya personalizadas: herramientas Wikiloc y planificador en el mapa")
+    else:
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+            "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxWikilocImportTool } from './tools/rastrox-wikiloc-import-tool';\nimport { RastroxTripPlannerTool } from './tools/rastrox-trip-planner-tool';\nimport { RastroxTripSettingsTool } from './tools/rastrox-trip-settings-tool';\n",
+        )
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+            "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxWikilocImportTool().toMenuItem(() => this.getToolContext()),\n      new RastroxTripPlannerTool().toMenuItem(() => this.getToolContext()),\n      new RastroxTripSettingsTool().toMenuItem(() => this.getToolContext())",
+        )
 
     replace_once(
         "src/app/components/trail/trail.component.ts",
@@ -2132,21 +2137,26 @@ import org.trailence.routing.RastroxTripPlugin;
 """,
     )
 
-    replace_once(
-        "src/app/components/map/map.component.ts",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';\n",
-    )
-    replace_once(
-        "src/app/components/map/map.component.ts",
-        "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);",
-        "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);\n    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);",
-    )
-    replace_once(
-        "src/app/components/map/map.component.ts",
-        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
-        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxNavigationTool().toMenuItem(() => this.getToolContext())",
-    )
+    map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
+    map_component_content = map_component_path.read_text(encoding="utf-8")
+    if "import { RastroxNavigationTool }" in map_component_content:
+        print("Ya personalizada: herramienta de navegación global en el mapa")
+    else:
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+            "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';\n",
+        )
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);",
+            "    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);\n    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);",
+        )
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+            "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxNavigationTool().toMenuItem(() => this.getToolContext())",
+        )
 
     # Spanish UI defaults to Latin American Spanish; Android speech remains es-419.
     replace_once(
