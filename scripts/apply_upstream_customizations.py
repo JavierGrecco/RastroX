@@ -974,12 +974,12 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
     replace_once(
         "src/app/components/map/map.component.ts",
         "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
-        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxWikilocImportTool } from './tools/rastrox-wikiloc-import-tool';\n",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxWikilocImportTool } from './tools/rastrox-wikiloc-import-tool';\nimport { RastroxTripPlannerTool } from './tools/rastrox-trip-planner-tool';\nimport { RastroxTripSettingsTool } from './tools/rastrox-trip-settings-tool';\n",
     )
     replace_once(
         "src/app/components/map/map.component.ts",
         "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
-        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxWikilocImportTool().toMenuItem(() => this.getToolContext())",
+        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxWikilocImportTool().toMenuItem(() => this.getToolContext()),\n      new RastroxTripPlannerTool().toMenuItem(() => this.getToolContext()),\n      new RastroxTripSettingsTool().toMenuItem(() => this.getToolContext())",
     )
 
     replace_once(
