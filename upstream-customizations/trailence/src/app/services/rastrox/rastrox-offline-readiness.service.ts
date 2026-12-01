@@ -143,7 +143,7 @@ export class RastroxOfflineReadinessService {
       if (status) {
         const region = sampled
           ? findRegionCoveringRoute(
-              sampled.coordinates,
+              coordinates,
               status.regions,
             )
           : undefined;
