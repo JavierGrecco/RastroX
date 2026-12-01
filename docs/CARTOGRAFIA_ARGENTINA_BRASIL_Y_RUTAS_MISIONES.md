@@ -101,7 +101,7 @@ Para Misiones y los ríos Paraná, Uruguay e Iguazú, no debe inferirse navegabi
 
 ## Decisión de integración
 
-- **BRouter:** el repositorio completo ya está incorporado en `upstream/brouter/`, fijado a `v1.7.10` (`4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, MIT) y validado en CI con su Gradle Wrapper. Es integración de fuente, no integración runtime: el APK aún no invoca el motor y todavía faltan el plugin Capacitor y los segmentos `.rd5` regionales.
+- **BRouter:** el repositorio completo ya está incorporado en `upstream/brouter/`, fijado a `v1.7.10` (`4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, MIT) y validado en CI con su Gradle Wrapper. Es integración de fuente, no integración runtime: el APK principal ya incluye los cinco módulos runtime y el plugin Capacitor; calcula rutas con segmentos locales instalados, guarda recorridos GPX en Trailence y no realiza fallback remoto. El primer pipeline regional prepara dos segmentos oficiales para Misiones; el paquete debe probarse en campo antes de recomendar rutas.
 - **Copernicus DEM:** incorporar como datos regionales procesados, no como una API online; GLO-90 es la vía inicial más predecible si no se dispone de autorización para GLO-30 Public.
 - **OpenSeaMap:** capa temática opcional con sus licencias y límites, no carta oficial.
 - **Mapsforge:** el prototipo Kotlin ya lo explora, pero no es el renderer del APK principal; estudiar integración con el mapa activo.
@@ -109,4 +109,4 @@ Para Misiones y los ríos Paraná, Uruguay e Iguazú, no debe inferirse navegabi
 
 ## Estado de cobertura
 
-A fecha 30/11/2026 RastroX todavía no contiene un paquete cartográfico regional completo de Argentina/Brasil. El importador ZIP raster ya funciona como infraestructura de entrada, pero faltan el pipeline PBF → mapas/ruteo regional y el renderer vectorial si queremos mapas que no sean imágenes raster.
+A fecha 30/11/2026 RastroX todavía no contiene una cartografía visual completa de Argentina/Brasil: el mapa offline visible sigue dependiendo de paquetes raster. Para ruteo, el pipeline regional ya prepara los dos tiles BRouter que cubren el primer recorte de Misiones y su franja fronteriza, pero deben importarse y validarse con rutas de referencia. El renderer vectorial MVT/PMTiles sigue siendo una tarea distinta y pendiente.
