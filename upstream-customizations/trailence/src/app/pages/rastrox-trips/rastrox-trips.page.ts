@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import {
   IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle,
-  IonCheckbox, IonContent, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonSpinner,
+  IonCheckbox, IonContent, IonInput, IonItem, IonLabel, IonList, IonIcon, IonSelect, IonSelectOption, IonSpinner,
   IonTextarea, IonText,
 } from '@ionic/angular';
 import { BehaviorSubject } from 'rxjs';
@@ -56,7 +56,7 @@ class TripPlaceMapElement implements MapElement {
   imports: [
     FormsModule, HeaderComponent, MapComponent,
     IonCheckbox, IonContent, IonInput, IonButton, IonItem, IonLabel, IonList, IonSelect, IonSelectOption,
-    IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonBadge, IonSpinner, IonTextarea, IonText,
+    IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonBadge, IonIcon, IonSpinner, IonTextarea, IonText,
   ],
 })
 export class RastroxTripsPage {
