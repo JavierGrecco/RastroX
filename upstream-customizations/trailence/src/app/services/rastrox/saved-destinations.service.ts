@@ -55,6 +55,8 @@ export interface SavedDestination {
   geography?: DestinationGeography;
   activities?: string[];
   sourceUrl?: string;
+  /** Stable link to the seed catalogue record. */
+  catalogPlaceId?: string;
   access?: DestinationAccess;
   verification?: 'user' | 'official' | 'community' | 'needs-review';
   /** Private, user-entered rating; never copied from Google or another provider. */
