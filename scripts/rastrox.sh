@@ -92,6 +92,7 @@ apply_patches() {
     done
   fi
   python3 "$ROOT_DIR/scripts/apply_upstream_customizations.py"
+  python3 "$ROOT_DIR/scripts/apply_tts_customizations.py"
 }
 
 install_dependencies() {
@@ -166,6 +167,10 @@ build_debug() {
   # Compile only BRouter's Java runtime modules and package them into Trailence's existing app/libs.
   # The independent BRouter Android application and its Gradle build are not included in this APK.
   prepare_brouter_android_runtime
+
+  # Download the pinned sherpa-onnx Android JNI runtime; voice models remain
+  # user-selected, verified on-demand downloads in app-private storage.
+  python3 "$ROOT_DIR/scripts/download_sherpa_android_runtime.py" "$UPSTREAM_DIR/android/app/src/main/jniLibs"
 
   # El build Gradle upstream importa keys.gradle incluso para debug.
   # Un archivo local vacío basta para assembleDebug y está ignorado por Git.
