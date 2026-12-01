@@ -40,8 +40,9 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
         self.assertIn("app_name", self.baseline)
         self.assertIn("RastroX", self.baseline)
 
-    def test_native_receiver_is_not_exported(self) -> None:
-        self.assertIn('InstallReceiver', self.baseline)
+    def test_native_receiver_is_not_exported_when_present(self) -> None:
+        self.assertIn("receiver_before =", self.baseline)
+        self.assertIn("if receiver_before in manifest_text:", self.baseline)
         self.assertIn('android:exported="false"', self.baseline)
 
     def test_privacy_notice_is_localized_and_missing_translations_fall_back(self) -> None:
