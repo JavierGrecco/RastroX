@@ -484,6 +484,8 @@ def install_tts_customizations() -> None:
         """  async stopTtsVoice(): Promise<void> {
     try {
       await this.ttsService.stop();
+    } catch (error) {
+      this.ttsError = error instanceof Error ? error.message : String(error);
     } finally {
       this.ttsPlayingVoice = '';
       this.ttsBusy = false;
@@ -633,6 +635,11 @@ def install_tts_customizations() -> None:
             {{i18n.texts.pages.preferences.rastrox_tts_noncommercial_accept}}
           </ion-toggle>
         </div>
+        @if (ttsBusy) {
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+        }
         <div style="margin-top: 12px;">
           <div class="sub-title">{{i18n.texts.pages.preferences.rastrox_tts_speed}} · {{ttsSpeed.toFixed(2)}}×</div>
           <ion-range min="0.75" max="1.35" step="0.05" [value]="ttsSpeed" (ionChange)="setTtsSpeed($event.detail.value)"></ion-range>
