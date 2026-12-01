@@ -939,10 +939,14 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
 """,
     )
 
-    replace_once(
-        "src/app/utils/formats/gpx-format-raw.ts",
-        "        const location = XmlUtils.getChildText(extensions, 'location');",
-        """        const externalMetadataNode = XmlUtils.getChild(extensions, 'external_metadata');
+    gpx_raw_content = gpx_raw_path.read_text(encoding="utf-8")
+    if "const externalMetadataNode = XmlUtils.getChild(extensions, 'external_metadata');" in gpx_raw_content:
+        print("Ya personalizado: importación GPX de metadatos externos")
+    else:
+        replace_once(
+            "src/app/utils/formats/gpx-format-raw.ts",
+            "        const location = XmlUtils.getChildText(extensions, 'location');",
+            """        const externalMetadataNode = XmlUtils.getChild(extensions, 'external_metadata');
         if (externalMetadataNode?.textContent) {
           try {
             const value = JSON.parse(externalMetadataNode.textContent);
@@ -952,7 +956,7 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
           } catch { /* Ignore malformed optional source metadata. */ }
         }
         const location = XmlUtils.getChildText(extensions, 'location');""",
-    )
+        )
 
     replace_once(
         "src/app/utils/formats/gpx-format.ts",
@@ -1236,9 +1240,14 @@ def main() -> None:
                  "      publicationData: this.publicationData,\n      fitSummary: this.fitSummary,\n")
 
     # Preserve RastroX FIT-specific GPX extensions when importing/exporting tracks.
-    replace_once("src/app/utils/formats/gpx-format-raw.ts",
-                 "        const location = XmlUtils.getChildText(extensions, 'location');",
-                 """        const fitSummaryNode = XmlUtils.getChild(extensions, 'fit_summary');
+    gpx_raw_path = UPSTREAM / "src" / "app" / "utils" / "formats" / "gpx-format-raw.ts"
+    gpx_raw_content = gpx_raw_path.read_text(encoding="utf-8")
+    if "const fitSummaryNode = XmlUtils.getChild(extensions, 'fit_summary');" in gpx_raw_content:
+        print("Ya personalizado: importación GPX de resúmenes FIT")
+    else:
+        replace_once("src/app/utils/formats/gpx-format-raw.ts",
+                     "        const location = XmlUtils.getChildText(extensions, 'location');",
+                     """        const fitSummaryNode = XmlUtils.getChild(extensions, 'fit_summary');
         if (fitSummaryNode?.textContent) {
           try {
             const value = JSON.parse(fitSummaryNode.textContent);
