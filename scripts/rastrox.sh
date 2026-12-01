@@ -149,6 +149,7 @@ prepare_brouter_android_runtime() {
     exit 1
   fi
   echo "BRouter runtime preparado: 5 módulos Java, perfiles y lookups incluidos en Android."
+  cd "$UPSTREAM_DIR"
 }
 
 build_debug() {
