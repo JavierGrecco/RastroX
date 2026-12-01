@@ -29,7 +29,7 @@ Los specs `rastrox-offline-readiness.utils.spec.ts` y `rastrox-offline-readiness
 - falta de track persistido, teselas faltantes y voz que requiere red;
 - ausencia de BRouter sin bloquear el seguimiento de una ruta ya guardada.
 
-La CI de RastroX también ejecuta validaciones del script de compilación, FIT Parser, BRouter, pruebas de Trailence/RastroX y generación del APK debug.
+La CI de RastroX también ejecuta validaciones del script de compilación, FIT Parser, BRouter, pruebas de Trailence/RastroX y generación del APK debug. La configuración Android reemplaza el servicio web por `capacitor/services/network/network.service.ts`; por eso hay pruebas específicas para esa implementación nativa, que usa el plugin de red del dispositivo y no realiza pings remotos.
 
 ## Checklist antes de instalar en el teléfono
 
