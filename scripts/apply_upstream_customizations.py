@@ -2164,6 +2164,29 @@ import org.trailence.routing.RastroxTripPlugin;
   if (Object.keys(AvailableLocales).includes(lang)) return lang as LocaleKey;""",
     )
 
+    # Use Latin American Spanish as the default regardless of the Android/browser locale.
+    # An explicit ?lang= URL parameter remains available for deliberate testing/overrides.
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        """    s = globalThis.navigator.language;
+    if (s) {
+      if (s.length > 2) s = s.substring(0, 2);
+      s = s.toLowerCase();
+      if (Object.keys(defaultPreferences).includes(s)) {
+        return s as LocaleKey;
+      }
+    }
+    for (s in globalThis.navigator.languages) {
+      if (s.length > 2) s = s.substring(0, 2);
+      s = s.toLowerCase();
+      if (Object.keys(defaultPreferences).includes(s)) {
+        return s as LocaleKey;
+      }
+    }
+    return DEFAULT_LOCALE_KEY;""",
+        "    return DEFAULT_LOCALE_KEY;",
+    )
+
     # All GPS activity recordings start the same local voice companion. When the
     # recording follows an imported trail, the exact track is passed for turn cues.
     replace_once(
