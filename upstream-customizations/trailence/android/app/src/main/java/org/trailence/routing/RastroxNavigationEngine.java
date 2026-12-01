@@ -264,7 +264,8 @@ public final class RastroxNavigationEngine {
                                   double maximumForwardMeters) {
     if (route == null || route.segments.isEmpty() || route.totalDistanceMeters <= 0.5) return null;
     boolean constrain = Double.isFinite(previousAlongMeters) && previousAlongMeters >= 0.0 &&
-      Double.isFinite(maximumForwardMeters) && maximumForwardMeters >= 0.0;
+      (Double.isFinite(maximumForwardMeters) && maximumForwardMeters >= 0.0 ||
+        maximumForwardMeters == Double.POSITIVE_INFINITY);
     double minimumAlong = constrain
       ? Math.max(0.0, previousAlongMeters - GPS_BACKTRACK_TOLERANCE_METERS) : 0.0;
     double maximumAlong = constrain
