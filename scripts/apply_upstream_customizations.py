@@ -1901,32 +1901,30 @@ if (globalThis.navigator.serviceWorker) {
   }""",
     )
 
-    # Enforce the offline contract at Android manifest-merger level.
-    # A remove directive also strips the permission if a native plugin declares it.
+    # Networking remains opt-in and is available only through the native allowlisted RastroxTripPlugin.
+    # Keep INTERNET permission for that bounded bridge; WebView fetch/XHR and generic HTTP APIs stay blocked.
     for manifest_path in [
         "android/app/src/main/AndroidManifest.xml",
         "android/environments/fdroid/app/src/main/AndroidManifest.xml",
         "android/environments/playstore/app/src/main/AndroidManifest.xml",
         "android/environments/appgallery/app/src/main/AndroidManifest.xml",
     ]:
-        replace_once(
-            manifest_path,
-            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-            '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">',
-        )
-        replace_once(
-            manifest_path,
-            '    <uses-permission android:name="android.permission.INTERNET" />',
-            '    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />',
-        )
+        manifest = UPSTREAM / manifest_path
+        if manifest.is_file() and 'android.permission.INTERNET' not in manifest.read_text(encoding="utf-8"):
+            current = manifest.read_text(encoding="utf-8")
+            anchor = '    <!-- Permissions -->'
+            if anchor not in current:
+                raise SystemExit(f"No se pudo habilitar conectividad opt-in en {manifest_path}: falta ancla de permisos.")
+            manifest.write_text(current.replace(anchor, anchor + '\\n    <uses-permission android:name="android.permission.INTERNET" />', 1), encoding="utf-8")
 
-    # Register the embedded, local-only BRouter runtime in the main Trailence Android activity.
+    # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
         """import org.trailence.storage.LocalFilesPlugin;
 """,
         """import org.trailence.storage.LocalFilesPlugin;
 import org.trailence.routing.RastroxBRouterPlugin;
+import org.trailence.routing.RastroxTripPlugin;
 """,
     )
     replace_once(
@@ -1935,6 +1933,7 @@ import org.trailence.routing.RastroxBRouterPlugin;
 """,
         """    registerPlugin(CameraPlugin.class);
     registerPlugin(RastroxBRouterPlugin.class);
+    registerPlugin(RastroxTripPlugin.class);
 """,
     )
 
