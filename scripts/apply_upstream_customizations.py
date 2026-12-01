@@ -2100,6 +2100,168 @@ import org.trailence.routing.RastroxTripPlugin;
     install_destination_category_translations()
     install_import_descriptions()
     install_external_route_metadata()
+
+    # Register the persistent native guidance service and the shared map controls.
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "import org.trailence.routing.RastroxTripPlugin;\\n",
+        "import org.trailence.routing.RastroxTripPlugin;\\nimport org.trailence.routing.RastroxNavigationPlugin;\\n",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "    registerPlugin(RastroxTripPlugin.class);\\n",
+        "    registerPlugin(RastroxTripPlugin.class);\\n    registerPlugin(RastroxNavigationPlugin.class);\\n",
+    )
+    replace_once(
+        "android/app/src/main/AndroidManifest.xml",
+        """      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService"
+""",
+        """      <service
+        android:name="org.trailence.routing.RastroxNavigationService"
+        android:enabled="true"
+        android:exported="false"
+        android:foregroundServiceType="location" />
+      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService"
+""",
+    )
+
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\\n",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\\nimport { RastroxNavigationTool } from './tools/rastrox-navigation-tool';\\n",
+    )
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\\n      new RastroxNavigationTool().toMenuItem(() => this.getToolContext())",
+    )
+
+    # Spanish UI defaults to Latin American Spanish; Android speech remains es-419.
+    replace_once(
+        "src/app/services/i18n/available-locales.ts",
+        "displayName: 'Español',",
+        "displayName: 'Español (Latinoamérica)',",
+    )
+    replace_once(
+        "src/app/services/i18n/available-locales.ts",
+        "export const DEFAULT_LOCALE_KEY: LocaleKey = 'en';",
+        "export const DEFAULT_LOCALE_KEY: LocaleKey = 'es';",
+    )
+    replace_once(
+        "src/app/services/i18n/available-locales.ts",
+        """  lang = lang.toLowerCase();
+  if (Object.keys(AvailableLocales).includes(lang)) return lang as LocaleKey;""",
+        """  lang = lang.toLowerCase().replace('_', '-');
+  if (lang === 'es-419' || lang.startsWith('es-')) return 'es';
+  if (lang.startsWith('pt-')) return 'pt';
+  if (Object.keys(AvailableLocales).includes(lang)) return lang as LocaleKey;""",
+    )
+
+    # All GPS activity recordings start the same local voice companion. When the
+    # recording follows an imported trail, the exact track is passed for turn cues.
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "import { RotateMode } from '@trailence/components/map/map-state';",
+        "import { RotateMode } from '@trailence/components/map/map-state';\\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    private readonly networkService: NetworkService,",
+        "    private readonly networkService: NetworkService,\\n    private readonly rastroxNavigation: RastroxNavigationService,",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\\n      void this.screenLockService.set(true);",
+        "      this.geolocation.watchPosition(this.i18n.texts.trace_recorder.notif_message, this._geolocationListener);\\n      this.startVoiceGuidanceForRecording(recording);\\n      void this.screenLockService.set(true);",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "  private newPositionReceived(position: PointDto, recording: Recording): void { // NOSONAR",
+        """  private startVoiceGuidanceForRecording(recording: Recording): void {
+    void (async () => {
+      try {
+        if (recording.followingTrackUuid && recording.followingTrailOwner) {
+          const followedTrack = await firstValueFrom(
+            this.trackService.getFullTrackReady$(recording.followingTrackUuid, recording.followingTrailOwner)
+              .pipe(filterDefined(), timeout(15000))
+          );
+          const segments = followedTrack.getAllPositionsSegmented().map(segment =>
+            segment.map(point => ({lat: point.lat, lng: point.lng}))
+          );
+          if (segments.some(segment => segment.length >= 2)) {
+            await this.rastroxNavigation.startRoute(recording.trail.name, segments);
+            return;
+          }
+        }
+        await this.rastroxNavigation.startActivity(recording.trail.name);
+      } catch (error) {
+        logger.warn('RastroX voice guidance is unavailable; GPS recording continues.', error);
+      }
+    })();
+  }
+
+  private newPositionReceived(position: PointDto, recording: Recording): void { // NOSONAR""",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    this.stopRecording(recording);\\n    this.save(recording);\\n    this._recording$.next(recording);",
+        "    this.stopRecording(recording);\\n    void this.rastroxNavigation.pause().catch(error => logger.warn('Could not pause voice guidance', error));\\n    this.save(recording);\\n    this._recording$.next(recording);",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    return this.startRecording(recording);\\n  }",
+        "    void this.rastroxNavigation.resume().catch(error => logger.warn('Could not resume voice guidance', error));\\n    return this.startRecording(recording);\\n  }",
+    )
+    replace_once(
+        "src/app/services/trace-recorder/trace-recorder.service.ts",
+        "    this._recording$.next(null);\\n    this.stopRecording(recording);",
+        "    this._recording$.next(null);\\n    this.stopRecording(recording);\\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));",
+    )
+
+    # The same route preview can start guidance without creating a new recording.
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "import { LiveGroupDto } from '@trailence/model/dto/live-group';",
+        "import { LiveGroupDto } from '@trailence/model/dto/live-group';\\nimport { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        """       .setAction(() => this.startTrail()),
+     new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
+        """       .setAction(() => this.startTrail()),
+     new MenuItem().setIcon('location').setFixedLabel('Navegar con GPS y voz')
+       .setVisible(() => !!this.trail1 && !this.trail2 && !this.recording &&
+         this.tracks$.value[0]?.getAllPositionsSegmented().some(segment => segment.length >= 2) === true)
+       .setAction(() => this.startRastroxNavigation()),
+     new MenuItem().setIcon('check-list').setI18nLabel('publications.checklist')""",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "  startTrail(): void {",
+        """  async startRastroxNavigation(): Promise<void> {
+    const trail = this.trail1;
+    const track = this.tracks$.value[0];
+    if (!trail || !track) return;
+    const segments = track.getAllPositionsSegmented().map(segment =>
+      segment.map(point => ({lat: point.lat, lng: point.lng}))
+    );
+    try {
+      await this.injector.get(RastroxNavigationService).startRoute(trail.name, segments);
+      this.setTab('map');
+    } catch (error) {
+      const toast = await this.injector.get(ToastController).create({
+        message: error instanceof Error ? error.message : String(error),
+        duration: 6000,
+        color: 'danger',
+      });
+      await toast.present();
+    }
+  }
+
+  startTrail(): void {""",
+    )
     install_geographic_route_location()
 
 
