@@ -1,0 +1,474 @@
+import { Injectable } from '@angular/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
+
+export interface RastroxTripCredentialStatus {
+  openRouterConfigured: boolean;
+  geminiConfigured: boolean;
+  groqConfigured: boolean;
+  cerebrasConfigured: boolean;
+  deepSeekConfigured: boolean;
+  openAiConfigured: boolean;
+  tavilyConfigured: boolean;
+  openRouteServiceConfigured: boolean;
+  secureStoreAvailable: boolean;
+}
+
+interface NativeTripPlugin {
+  saveCredentials(credentials: {
+    geminiApiKey?: string;
+    groqApiKey?: string;
+    openRouterApiKey?: string;
+    cerebrasApiKey?: string;
+    deepSeekApiKey?: string;
+    openAiApiKey?: string;
+    tavilyApiKey?: string;
+    openRouteServiceApiKey?: string;
+  }): Promise<{saved: boolean}>;
+  getCredentialStatus(): Promise<RastroxTripCredentialStatus>;
+  clearCredentials(): Promise<{cleared: boolean}>;
+  request(request: {
+    provider: string;
+    path: string;
+    method?: 'GET' | 'POST';
+    body?: string;
+  }): Promise<{status: number; body: string; contentType: string}>;
+}
+
+const nativeTrip = registerPlugin<NativeTripPlugin>('RastroxTrip');
+
+export interface RastroxTripSettings {
+  providerOrder: RastroxAiProvider[];
+  models: Partial<Record<RastroxAiProvider, string>>;
+  useAiRanking: boolean;
+  useWebResearch: boolean;
+  maxPois: number;
+  searchRadiusMeters: number;
+}
+
+export interface RastroxGeoPoint {
+  latitude: number;
+  longitude: number;
+}
+
+export interface RastroxTripPlace {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+  locality?: string;
+  website?: string;
+  wikipedia?: string;
+  wikidata?: string;
+  osmType: string;
+  osmId: number;
+  tags: Record<string, string>;
+  directDistanceFromRouteKm: number;
+  source: 'OpenStreetMap';
+}
+
+export interface RastroxTripRoute {
+  id: string;
+  label: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  geometry: GeoJSON.LineString;
+  summary?: string;
+  source: string;
+}
+
+export interface RastroxTripPlan {
+  originLabel: string;
+  destinationLabel: string;
+  origin: RastroxGeoPoint;
+  destination: RastroxGeoPoint;
+  routes: RastroxTripRoute[];
+  places: RastroxTripPlace[];
+  recommendations: string;
+  providerUsed?: RastroxAiProvider;
+  sources: {name: string; url: string; note: string}[];
+  createdAt: number;
+  warnings: string[];
+}
+
+interface NativeJsonResult {
+  status: number;
+  body: string;
+  contentType: string;
+}
+
+const DEFAULT_SETTINGS: RastroxTripSettings = {
+  providerOrder: ['openrouter', 'gemini', 'groq', 'cerebras', 'deepseek', 'openai'],
+  models: {
+    openrouter: 'openrouter/free',
+    deepseek: 'deepseek-flash',
+    // Gemini, Groq, Cerebras and OpenAI model names can be set to current
+    // available models in settings; provider quotas and model availability change.
+  },
+  useAiRanking: true,
+  useWebResearch: false,
+  maxPois: 45,
+  searchRadiusMeters: 7000,
+};
+
+const SETTINGS_KEY = 'rastrox.trip.settings.v1';
+
+const PROVIDER_PATHS: Record<RastroxAiProvider, string> = {
+  openrouter: '/api/v1/chat/completions',
+  gemini: '/v1beta/openai/chat/completions',
+  groq: '/openai/v1/chat/completions',
+  cerebras: '/v1/chat/completions',
+  deepseek: '/chat/completions',
+  openai: '/v1/chat/completions',
+};
+
+const PROVIDER_CONFIGURED_FIELD: Record<RastroxAiProvider, keyof RastroxTripCredentialStatus> = {
+  openrouter: 'openRouterConfigured',
+  gemini: 'geminiConfigured',
+  groq: 'groqConfigured',
+  cerebras: 'cerebrasConfigured',
+  deepseek: 'deepSeekConfigured',
+  openai: 'openAiConfigured',
+};
+
+export const RASTROX_AI_PROVIDERS: {
+  id: RastroxAiProvider;
+  label: string;
+  cost: string;
+  notes: string;
+  defaultFreePriority: number;
+}[] = [
+  {id: 'openrouter', label: 'OpenRouter · modelos gratuitos', cost: 'Gratis con límites', notes: 'Usa openrouter/free para elegir un modelo gratuito disponible. La cuota free publicada es limitada.', defaultFreePriority: 1},
+  {id: 'gemini', label: 'Google Gemini API', cost: 'Nivel gratuito y pago', notes: 'Solo ciertos modelos tienen cuota gratuita. La política de datos del nivel gratuito es distinta a la de pago.', defaultFreePriority: 2},
+  {id: 'groq', label: 'GroqCloud', cost: 'Nivel gratuito y pago', notes: 'Cuotas por modelo y cuenta; al agotarse se prueba el siguiente proveedor.', defaultFreePriority: 3},
+  {id: 'cerebras', label: 'Cerebras Inference', cost: 'Crédito inicial y pago', notes: 'La oferta publicada incluye crédito inicial; no se asume gratuidad permanente.', defaultFreePriority: 4},
+  {id: 'deepseek', label: 'DeepSeek API', cost: 'Pago por tokens / saldo promocional', notes: 'No es gratuito por defecto; deepseek-flash es el modelo económico por defecto.', defaultFreePriority: 5},
+  {id: 'openai', label: 'OpenAI API', cost: 'Pago por uso', notes: 'Respaldo opcional; no se usa mientras haya un proveedor anterior disponible.', defaultFreePriority: 6},
+];
+
+export class RastroxProviderError extends Error {
+  constructor(
+    public readonly provider: string,
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RastroxProviderError';
+  }
+}
+
+@Injectable({providedIn: 'root'})
+export class RastroxTripPlanningService {
+
+  public isSupported(): boolean {
+    return Capacitor.getPlatform() === 'android';
+  }
+
+  public getSettings(): RastroxTripSettings {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return {...DEFAULT_SETTINGS, models: {...DEFAULT_SETTINGS.models}};
+      const value = JSON.parse(raw) as Partial<RastroxTripSettings>;
+      const order = Array.isArray(value.providerOrder)
+        ? value.providerOrder.filter((p): p is RastroxAiProvider => RASTROX_AI_PROVIDERS.some(v => v.id === p))
+        : DEFAULT_SETTINGS.providerOrder;
+      const uniqueOrder = [...new Set(order)];
+      for (const provider of DEFAULT_SETTINGS.providerOrder) if (!uniqueOrder.includes(provider)) uniqueOrder.push(provider);
+      return {
+        ...DEFAULT_SETTINGS,
+        ...value,
+        providerOrder: uniqueOrder,
+        models: {...DEFAULT_SETTINGS.models, ...(value.models ?? {})},
+      };
+    } catch {
+      return {...DEFAULT_SETTINGS, models: {...DEFAULT_SETTINGS.models}};
+    }
+  }
+
+  public saveSettings(settings: Partial<RastroxTripSettings>): RastroxTripSettings {
+    const current = this.getSettings();
+    const next = {...current, ...settings, models: {...current.models, ...(settings.models ?? {})}};
+    next.providerOrder = [...new Set(next.providerOrder.filter(p => RASTROX_AI_PROVIDERS.some(v => v.id === p)))];
+    for (const provider of DEFAULT_SETTINGS.providerOrder) if (!next.providerOrder.includes(provider)) next.providerOrder.push(provider);
+    next.maxPois = Math.max(10, Math.min(100, Math.round(next.maxPois || 45)));
+    next.searchRadiusMeters = Math.max(1500, Math.min(20000, Math.round(next.searchRadiusMeters || 7000)));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  public async saveCredentials(credentials: Parameters<NativeTripPlugin['saveCredentials']>[0]): Promise<void> {
+    this.ensureAndroid();
+    await nativeTrip.saveCredentials(credentials);
+  }
+
+  public async credentialStatus(): Promise<RastroxTripCredentialStatus> {
+    this.ensureAndroid();
+    return nativeTrip.getCredentialStatus();
+  }
+
+  public async clearCredentials(): Promise<void> {
+    this.ensureAndroid();
+    await nativeTrip.clearCredentials();
+  }
+
+  public async geocode(query: string): Promise<{label: string; point: RastroxGeoPoint}> {
+    const value = query.trim();
+    if (!value) throw new Error('Ingresá una localidad, dirección o lugar.');
+    const path = '/api/?q=' + encodeURIComponent(value) + '&limit=1';
+    const response = await this.request('photon', path, 'GET');
+    this.assertSuccess('Photon', response);
+    const data = JSON.parse(response.body) as {features?: {properties?: {name?: string; city?: string; state?: string; country?: string}; geometry?: {coordinates?: number[]}}[]};
+    const feature = data.features?.[0];
+    const coords = feature?.geometry?.coordinates;
+    if (!coords || coords.length < 2) throw new Error('No se encontró la ubicación: ' + value);
+    const props = feature?.properties ?? {};
+    return {
+      label: [props.name, props.city, props.state, props.country].filter(Boolean).join(', ') || value,
+      point: {longitude: Number(coords[0]), latitude: Number(coords[1])},
+    };
+  }
+
+  public async calculateDrivingRoutes(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    alternatives = 3,
+  ): Promise<RastroxTripRoute[]> {
+    const status = await this.credentialStatus();
+    if (!status.openRouteServiceConfigured) {
+      throw new Error('Para calcular rutas entre países configurá una clave gratuita de HeiGIT / openrouteservice. BRouter permanece disponible offline para las regiones que tengas instaladas.');
+    }
+    const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+      coordinates: [
+        [origin.longitude, origin.latitude],
+        [destination.longitude, destination.latitude],
+      ],
+      instructions: true,
+      elevation: false,
+      alternative_routes: {
+        target_count: Math.max(1, Math.min(3, alternatives)),
+        share_factor: 0.6,
+        weight_factor: 1.4,
+      },
+    }));
+    this.assertSuccess('HeiGIT / openrouteservice', response);
+    const data = JSON.parse(response.body) as {
+      features?: {
+        geometry?: {type: string; coordinates?: number[][]};
+        properties?: {summary?: {distance?: number; duration?: number}; segments?: unknown[]; extras?: unknown};
+      }[];
+    };
+    const routes: RastroxTripRoute[] = (data.features ?? []).flatMap((feature, index) => {
+      const coords = feature.geometry?.coordinates;
+      if (!coords || coords.length < 2) return [];
+      const summary = feature.properties?.summary;
+      return [{
+        id: 'ors-' + (index + 1),
+        label: index === 0 ? 'Ruta recomendada por el motor' : 'Alternativa ' + (index + 1),
+        distanceMeters: Number(summary?.distance ?? 0),
+        durationSeconds: Number(summary?.duration ?? 0),
+        geometry: {type: 'LineString', coordinates: coords},
+        summary: 'Ruta calculada por OpenStreetMap/HeiGIT',
+        source: 'HeiGIT openrouteservice · OpenStreetMap',
+      }];
+    });
+    if (routes.length === 0) throw new Error('El motor no devolvió alternativas de ruta utilizables.');
+    return routes;
+  }
+
+  public async findPlacesAlongRoutes(
+    routes: RastroxTripRoute[],
+    destination: RastroxGeoPoint,
+  ): Promise<RastroxTripPlace[]> {
+    const settings = this.getSettings();
+    const samplePoints = this.routeSamplePoints(routes[0].geometry.coordinates, 18);
+    samplePoints.push(destination);
+    const around = samplePoints.map(point => {
+      const lat = point.latitude.toFixed(5);
+      const lon = point.longitude.toFixed(5);
+      const radius = settings.searchRadiusMeters;
+      return [
+        `node(around:${radius},${lat},${lon})["name"]["tourism"];`,
+        `way(around:${radius},${lat},${lon})["name"]["tourism"];`,
+        `relation(around:${radius},${lat},${lon})["name"]["tourism"];`,
+        `node(around:${radius},${lat},${lon})["name"]["natural"~"waterfall|beach|hot_spring|cave"]; `,
+        `way(around:${radius},${lat},${lon})["name"]["natural"~"waterfall|beach|hot_spring|cave"]; `,
+        `node(around:4500,${lat},${lon})["name"]["historic"];`,
+        `way(around:4500,${lat},${lon})["name"]["historic"];`,
+        `node(around:4500,${lat},${lon})["name"]["amenity"="restaurant"];`,
+        `way(around:4500,${lat},${lon})["name"]["amenity"="restaurant"];`,
+        `node(around:4500,${lat},${lon})["name"]["leisure"~"nature_reserve|park|beach_resort"]; `,
+        `way(around:4500,${lat},${lon})["name"]["leisure"~"nature_reserve|park|beach_resort"]; `,
+      ].join('\n');
+    }).join('\n');
+    const query = '[out:json][timeout:45];(\n' + around + '\n);out center tags;';
+    const response = await this.request('overpass', '/api/interpreter', 'POST', 'data=' + encodeURIComponent(query));
+    this.assertSuccess('OpenStreetMap Overpass', response);
+    const data = JSON.parse(response.body) as {elements?: {
+      type: string; id: number; lat?: number; lon?: number; center?: {lat: number; lon: number};
+      tags?: Record<string, string>;
+    }[]};
+    const seen = new Set<string>();
+    const places: RastroxTripPlace[] = [];
+    for (const element of data.elements ?? []) {
+      const tags = element.tags ?? {};
+      const coords = element.center ?? {lat: element.lat, lon: element.lon};
+      if (!coords || typeof coords.lat !== 'number' || typeof coords.lon !== 'number') continue;
+      const name = tags['name']?.trim();
+      if (!name) continue;
+      const id = element.type + '/' + element.id;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const category = tags['tourism'] ?? tags['natural'] ?? tags['historic'] ?? tags['amenity'] ?? tags['leisure'] ?? 'point-of-interest';
+      const description = [
+        tags['description'], tags['cuisine'] ? 'Gastronomía: ' + tags['cuisine'] : undefined,
+        tags['opening_hours'] ? 'Horario informado: ' + tags['opening_hours'] : undefined,
+      ].filter(Boolean).join(' · ');
+      places.push({
+        id, name, category, description,
+        latitude: coords.lat, longitude: coords.lon,
+        website: tags['website'] ?? tags['contact:website'],
+        wikipedia: tags['wikipedia'], wikidata: tags['wikidata'],
+        osmType: element.type, osmId: element.id, tags,
+        directDistanceFromRouteKm: this.minimumDistanceToRouteKm({latitude: coords.lat, longitude: coords.lon}, samplePoints),
+        source: 'OpenStreetMap',
+      });
+    }
+    return places
+      .sort((a, b) => a.directDistanceFromRouteKm - b.directDistanceFromRouteKm)
+      .slice(0, settings.maxPois);
+  }
+
+  public async rankPlacesWithAi(
+    originLabel: string,
+    destinationLabel: string,
+    routes: RastroxTripRoute[],
+    places: RastroxTripPlace[],
+  ): Promise<{text: string; provider: RastroxAiProvider}> {
+    const candidates = places.map(place => ({
+      id: place.id,
+      name: place.name,
+      category: place.category,
+      description: place.description,
+      locality: place.locality,
+      directDistanceFromRouteKm: Number(place.directDistanceFromRouteKm.toFixed(1)),
+      website: place.website,
+      wikipedia: place.wikipedia,
+    }));
+    const prompt = [
+      'Eres un planificador de viajes responsable y verificable para RastroX.',
+      'Origen: ' + originLabel,
+      'Destino: ' + destinationLabel,
+      'Rutas alternativas calculadas (no inventes kilómetros): ' + JSON.stringify(routes.map(route => ({
+        label: route.label, km: Number((route.distanceMeters / 1000).toFixed(1)),
+        hours: Number((route.durationSeconds / 3600).toFixed(1)), source: route.source,
+      }))),
+      'Lugares detectados desde OpenStreetMap: ' + JSON.stringify(candidates),
+      'Selecciona lugares turísticos, naturaleza, playas, parques, patrimonio, miradores y restaurantes de interés.',
+      'Prioriza lugares extraordinarios y bien ubicados, y no escondas atractivos que merezcan un desvío razonable.',
+      'Separa lugares cercanos a la ruta de los cercanos al destino.',
+      'La distancia indicada en candidatos es línea recta al corredor de ruta, NO kilómetros de desvío en carretera.',
+      'Nunca inventes reseñas, puntuaciones, accesos, horarios o datos que no estén en los candidatos.',
+      'Distingue datos OSM de inferencias. Si un dato falta, indícalo.',
+      'Responde en español, con una lista corta priorizada, explicación del interés y preguntas concretas a verificar.',
+    ].join('\n\n');
+    const result = await this.askAiWithFallback(prompt);
+    return {text: result.text, provider: result.provider};
+  }
+
+  public async askAiWithFallback(prompt: string): Promise<{text: string; provider: RastroxAiProvider}> {
+    this.ensureAndroid();
+    const settings = this.getSettings();
+    const credentials = await this.credentialStatus();
+    const failures: string[] = [];
+    for (const provider of settings.providerOrder) {
+      if (!credentials[PROVIDER_CONFIGURED_FIELD[provider]]) continue;
+      const model = (settings.models[provider] ?? '').trim() ||
+        (provider === 'openrouter' ? 'openrouter/free' : provider === 'deepseek' ? 'deepseek-flash' : '');
+      if (!model) {
+        failures.push(provider + ': falta elegir el modelo');
+        continue;
+      }
+      try {
+        const response = await this.request(provider, PROVIDER_PATHS[provider], 'POST', JSON.stringify({
+          model,
+          messages: [
+            {role: 'system', content: 'Responde en español. No inventes datos; separa hechos de supuestos y cita URLs concretas cuando estén disponibles.'},
+            {role: 'user', content: prompt},
+          ],
+          temperature: 0.2,
+          max_tokens: 2500,
+        }));
+        this.assertSuccess(provider, response);
+        const data = JSON.parse(response.body) as {choices?: {message?: {content?: string}}[]};
+        const text = data.choices?.[0]?.message?.content?.trim();
+        if (!text) throw new Error('El proveedor devolvió una respuesta vacía.');
+        return {text, provider};
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(provider + ': ' + message);
+        // Deliberately continue for missing balance (402), quota/rate limits (429),
+        // authentication problems (401), temporary server issues and timeouts.
+      }
+    }
+    throw new Error(failures.length
+      ? 'No respondió ningún proveedor de IA configurado. ' + failures.join(' · ')
+      : 'No hay claves de IA configuradas. Guardá al menos una clave gratuita o de pago en Configurar APIs.');
+  }
+
+  private async request(provider: string, path: string, method: 'GET' | 'POST', body = ''): Promise<NativeJsonResult> {
+    this.ensureAndroid();
+    return nativeTrip.request({provider, path, method, body});
+  }
+
+  private assertSuccess(provider: string, result: NativeJsonResult): void {
+    if (result.status < 200 || result.status >= 300) {
+      let detail = result.body.slice(0, 600);
+      try {
+        const json = JSON.parse(result.body);
+        detail = json.error?.message ?? json.message ?? detail;
+      } catch {
+        // Keep the bounded response excerpt.
+      }
+      throw new RastroxProviderError(provider, result.status, provider + ' devolvió HTTP ' + result.status + ': ' + detail);
+    }
+  }
+
+  private routeSamplePoints(coordinates: number[][], maxSamples: number): RastroxGeoPoint[] {
+    if (coordinates.length < 2) return [];
+    const step = Math.max(1, Math.ceil(coordinates.length / maxSamples));
+    const result: RastroxGeoPoint[] = [];
+    for (let i = 0; i < coordinates.length; i += step) {
+      const point = coordinates[i];
+      if (point?.length >= 2) result.push({longitude: point[0], latitude: point[1]});
+    }
+    const last = coordinates[coordinates.length - 1];
+    if (last?.length >= 2) result.push({longitude: last[0], latitude: last[1]});
+    return result;
+  }
+
+  private minimumDistanceToRouteKm(point: RastroxGeoPoint, routeSamples: RastroxGeoPoint[]): number {
+    let minimum = Number.POSITIVE_INFINITY;
+    for (const sample of routeSamples) minimum = Math.min(minimum, this.distanceKm(point, sample));
+    return Number.isFinite(minimum) ? minimum : 0;
+  }
+
+  private distanceKm(a: RastroxGeoPoint, b: RastroxGeoPoint): number {
+    const rad = (value: number) => value * Math.PI / 180;
+    const dLat = rad(b.latitude - a.latitude);
+    const dLon = rad(b.longitude - a.longitude);
+    const lat1 = rad(a.latitude);
+    const lat2 = rad(b.latitude);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
+  private ensureAndroid(): void {
+    if (!this.isSupported()) {
+      throw new Error('La planificación online asistida por APIs está disponible en Android. Los recorridos guardados y los mapas offline siguen funcionando localmente.');
+    }
+  }
+
+}
