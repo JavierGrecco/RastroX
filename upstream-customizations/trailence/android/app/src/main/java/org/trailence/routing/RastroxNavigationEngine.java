@@ -125,14 +125,17 @@ public final class RastroxNavigationEngine {
     public final double distanceAlongRouteMeters;
     public final double progress;
     public final int segmentIndex;
+    /** False when the nearest GPS projection lies outside the plausible forward window. */
+    public final boolean progressWindowMatched;
 
     private Guidance(double distanceFromRoute, double remaining, double along,
-                     double progress, int segmentIndex) {
+                     double progress, int segmentIndex, boolean progressWindowMatched) {
       this.distanceFromRouteMeters = distanceFromRoute;
       this.distanceRemainingMeters = remaining;
       this.distanceAlongRouteMeters = along;
       this.progress = progress;
       this.segmentIndex = segmentIndex;
+      this.progressWindowMatched = progressWindowMatched;
     }
   }
 
@@ -284,6 +287,7 @@ public final class RastroxNavigationEngine {
     double bestDistance = Double.POSITIVE_INFINITY;
     double bestAlong = 0.0;
     int bestSegment = 0;
+    boolean progressWindowMatched = true;
 
     for (int segmentIndex = 0; segmentIndex < route.segments.size(); segmentIndex++) {
       Segment segment = route.segments.get(segmentIndex);
@@ -315,7 +319,10 @@ public final class RastroxNavigationEngine {
           }
         }
       }
-      if (constrain) bestAlong = Math.max(minimumAlong, Math.min(maximumAlong, bestAlong));
+      if (constrain) {
+        bestAlong = Math.max(minimumAlong, Math.min(maximumAlong, bestAlong));
+        progressWindowMatched = false;
+      }
     } else if (constrain) {
       // Never move progress backwards because of normal GPS jitter.
       bestAlong = Math.max(previousAlongMeters, bestAlong);
@@ -327,7 +334,8 @@ public final class RastroxNavigationEngine {
       Math.max(0, route.totalDistanceMeters - bestAlong),
       bestAlong,
       progress,
-      bestSegment
+      bestSegment,
+      progressWindowMatched
     );
   }
 
