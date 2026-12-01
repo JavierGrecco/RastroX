@@ -82,6 +82,45 @@ jobs:
       - name: Build RastroX Android debug APK
         run: ./scripts/rastrox.sh build-debug
 
+      - name: Install and launch APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            APK="upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk"
+            adb install "$APK"
+            adb shell am start -W -n org.rastrox.app/org.trailence.MainActivity
+            for attempt in $(seq 1 30); do
+              if adb shell pidof org.rastrox.app >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
+            adb shell pidof org.rastrox.app
+            adb shell dumpsys activity activities | grep -F "org.trailence.MainActivity"
+            sleep 10
+            if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.app"; then
+              echo "RastroX crashed during Android emulator startup."
+              exit 1
+            fi
+            adb exec-out screencap -p > rastrox-emulator-startup.png
+            adb logcat -d -v threadtime > rastrox-emulator-logcat.txt
+            test -s rastrox-emulator-startup.png
+      - name: Upload Android emulator smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastrox-emulator-smoke-${{ github.sha }}
+          path: |
+            rastrox-emulator-startup.png
+            rastrox-emulator-logcat.txt
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
