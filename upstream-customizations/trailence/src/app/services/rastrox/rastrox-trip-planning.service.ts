@@ -375,7 +375,7 @@ export class RastroxTripPlanningService {
   ): Promise<RastroxTripPlace[]> {
     const settings = this.getSettings();
     const samplePoints = routes.slice(0, 3).flatMap(route =>
-      this.routeSamplePoints(route.geometry.coordinates, Math.max(2, Math.floor(6 / Math.min(3, routes.length))))
+      this.routeSamplePoints(route.geometry.coordinates, Math.max(8, Math.floor(24 / Math.min(3, routes.length))))
     );
     samplePoints.push(destination);
     const around = samplePoints.map(point => {
