@@ -144,6 +144,18 @@ public class RastroxBRouterPlugin extends Plugin {
     }
   }
 
+  private JSArray buildTurnHints(OsmTrack track, RoutingContext context) {
+    JSArray result = new JSArray();
+    for (Map<String, Object> hint : btools.router.RastroxVoiceHintAdapter.toList(track, context)) {
+      JSObject item = new JSObject();
+      for (Map.Entry<String, Object> field : hint.entrySet()) {
+        item.put(field.getKey(), field.getValue());
+      }
+      result.put(item);
+    }
+    return result;
+  }
+
   @PluginMethod
   public void calculateRoute(PluginCall call) {
     final Double startLat = call.getDouble("startLat");
@@ -228,7 +240,7 @@ public class RastroxBRouterPlugin extends Plugin {
         String geoJson = new FormatJson(context).format(track);
         JSObject result = new JSObject();
         result.put("geojson", geoJson);
-        result.put("turnHints", btools.router.RastroxVoiceHintAdapter.toJson(track, context));
+        result.put("turnHints", buildTurnHints(track, context));
         result.put("profile", profile);
         result.put("engineVersion", ENGINE_VERSION);
         result.put("regionId", region.id);
