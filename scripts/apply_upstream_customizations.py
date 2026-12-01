@@ -2222,8 +2222,8 @@ import org.trailence.routing.RastroxTripPlugin;
 
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
-        "      this._recording$.next(null);\\n      this._db.close();",
-        "      this._recording$.next(null);\\n      void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance after closing recorder DB', error));\\n      this._db.close();",
+        "      this._recording$.next(null);\n      this._db.close();",
+        "      this._recording$.next(null);\n      void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance after closing recorder DB', error));\n      this._db.close();",
     )
 
     # The same route preview can start guidance without creating a new recording.
