@@ -22,6 +22,7 @@ import { OpenFileRequest } from '@trailence/services/file/file.interface';
 import { BehaviorSubject, Observable, combineLatest, firstValueFrom, map } from 'rxjs';
 import Trailence from '@trailence/services/trailence.service';
 import { Capacitor } from '@capacitor/core';
+import { parseGpxDestinationWaypoints, parseKmlDestinationPoints } from '@trailence/services/rastrox/rastrox-external-place-import';
 
 class CatalogPlaceMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -485,15 +486,34 @@ export class RastroxDestinationsPage {
       [
         {mime: 'application/geo+json', extensions: ['geojson']},
         {mime: 'application/json', extensions: ['json']},
+        {mime: 'application/gpx+xml', extensions: ['gpx']},
+        {mime: 'application/vnd.google-earth.kml+xml', extensions: ['kml']},
       ],
       false,
       () => Promise.resolve(undefined),
-      async (_index, _count, _state, _filename, fileContent) => {
+      async (_index, _count, _state, filename, fileContent) => {
         const sourceText = new TextDecoder('utf-8', {fatal: true}).decode(fileContent);
-        const imported = parseDestinationsGeoJson(sourceText);
+        const extension = filename.toLowerCase().split('.').pop();
+        const imported = extension === 'gpx'
+          ? parseGpxDestinationWaypoints(sourceText)
+          : extension === 'kml'
+            ? parseKmlDestinationPoints(sourceText)
+            : parseDestinationsGeoJson(sourceText);
         if (imported.length === 0) return 0;
-        await firstValueFrom(this.destinations.saveMany(imported));
-        return imported.length;
+
+        const existing = await this.destinations.getAll();
+        const accepted: SavedDestination[] = [];
+        for (const candidate of imported) {
+          const normalizedName = candidate.name.trim().toLocaleLowerCase('es');
+          const isDuplicate = [...existing, ...accepted].some(saved =>
+            saved.name.trim().toLocaleLowerCase('es') === normalizedName &&
+            Math.abs(saved.latitude - candidate.latitude) < 0.00015 &&
+            Math.abs(saved.longitude - candidate.longitude) < 0.00015,
+          );
+          if (!isDuplicate) accepted.push(candidate);
+        }
+        if (accepted.length > 0) await firstValueFrom(this.destinations.saveMany(accepted));
+        return accepted.length;
       },
       (_state, results, errors) => {
         if (errors.length > 0) {
