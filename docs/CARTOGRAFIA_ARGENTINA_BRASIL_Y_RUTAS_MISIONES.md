@@ -101,11 +101,13 @@ Para Misiones y los ríos Paraná, Uruguay e Iguazú, no debe inferirse navegabi
 
 ## Decisión de integración
 
-- **BRouter:** el repositorio completo ya está incorporado en `upstream/brouter/`, fijado a `v1.7.10` (`4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, MIT) y validado en CI con su Gradle Wrapper. Es integración de fuente, no integración runtime: el APK principal ya incluye los cinco módulos runtime y el plugin Capacitor; calcula rutas con segmentos locales instalados, guarda recorridos GPX en Trailence y no realiza fallback remoto. El primer pipeline regional prepara dos segmentos oficiales para Misiones; el paquete debe probarse en campo antes de recomendar rutas.
+- **BRouter:** el repositorio completo ya está incorporado en `upstream/brouter/`, fijado a `v1.7.10` (`4d2639af77ea5ed9c30d3e400764eb6f9e8522da`, MIT) y validado en CI con su Gradle Wrapper. Es integración runtime en el APK principal: incluye cinco módulos Java y el plugin Capacitor; calcula rutas con segmentos locales instalados, guarda recorridos GPX en Trailence y no realiza fallback remoto. El primer pipeline regional prepara dos segmentos oficiales para Misiones; el paquete debe probarse en campo antes de recomendar rutas.
 - **Copernicus DEM:** incorporar como datos regionales procesados, no como una API online; GLO-90 es la vía inicial más predecible si no se dispone de autorización para GLO-30 Public.
 - **OpenSeaMap:** capa temática opcional con sus licencias y límites, no carta oficial.
 - **Mapsforge:** el prototipo Kotlin ya lo explora, pero no es el renderer del APK principal; estudiar integración con el mapa activo.
-- **Wikiloc:** fuente de descubrimiento y archivos GPX obtenidos por el usuario, nunca scraping masivo.
+- **Wikiloc:** fuente de descubrimiento y archivos GPX obtenidos por el usuario, nunca scraping masivo. RastroX añade un flujo de importación guiada y conserva la procedencia/metadatos disponibles en el GPX.
+- **Catálogo geográfico de destinos:** 122 fichas semilla de Misiones (saltos/cascadas, reservas y parques, patrimonio, geología, aves, Mate Points y recreación); cada una conserva fuente, verificación y estado de acceso. Ver `docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md`.
+- **Google Maps:** no copiar reseñas, estrellas, rankings ni contenido de Places a la biblioteca offline. Su uso futuro debe ser consulta externa/en vivo bajo las políticas de Google; RastroX mantiene valoración personal privada y datos abiertos/ oficiales para uso sin conexión.
 
 ## Estado de cobertura
 
