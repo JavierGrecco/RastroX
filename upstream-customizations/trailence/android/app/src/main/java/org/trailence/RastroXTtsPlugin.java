@@ -170,9 +170,10 @@ public class RastroXTtsPlugin extends Plugin {
                         }
                     }
                 }
+                String selectedVoice = ensureSelectedVoice(list);
                 JSObject result = new JSObject();
                 result.put("voices", list);
-                result.put("selectedVoice", getSelectedVoice());
+                result.put("selectedVoice", selectedVoice);
                 result.put("engine", "sherpa-onnx-v1.13.8 + Android TextToSpeech");
                 result.put("androidEngineAvailable", status == TextToSpeech.SUCCESS);
                 call.resolve(result);
@@ -182,6 +183,47 @@ public class RastroXTtsPlugin extends Plugin {
                 if (holder[0] != null) holder[0].shutdown();
             }
         });
+    }
+
+    private String ensureSelectedVoice(JSArray voices) {
+        String selected = getSelectedVoice();
+        boolean available = false;
+        if (selected != null && !selected.isEmpty()) {
+            for (int i = 0; i < voices.length(); i++) {
+                JSObject voice = voices.optJSObject(i);
+                if (voice != null && selected.equals(voice.optString("id")) &&
+                    voice.optBoolean("installed", false)) {
+                    available = true;
+                    break;
+                }
+            }
+        }
+        if (available) return selected;
+
+        String firstSpanishAndroid = null;
+        String firstAndroid = null;
+        String firstInstalledRastrox = null;
+        for (int i = 0; i < voices.length(); i++) {
+            JSObject voice = voices.optJSObject(i);
+            if (voice == null) continue;
+            String id = voice.optString("id", "");
+            String locale = voice.optString("locale", "");
+            if ("android".equals(voice.optString("source"))) {
+                if (firstAndroid == null) firstAndroid = id;
+                if (firstSpanishAndroid == null && locale.toLowerCase(Locale.ROOT).startsWith("es")) {
+                    firstSpanishAndroid = id;
+                }
+            } else if (voice.optBoolean("installed", false) && firstInstalledRastrox == null) {
+                firstInstalledRastrox = id;
+            }
+        }
+        selected = firstSpanishAndroid != null ? firstSpanishAndroid :
+            (firstInstalledRastrox != null ? firstInstalledRastrox : firstAndroid);
+        if (selected != null && !selected.isEmpty()) {
+            getContext().getSharedPreferences(PREFS, 0).edit().putString(SELECTED_VOICE, selected).apply();
+            return selected;
+        }
+        return "";
     }
 
     @PluginMethod
