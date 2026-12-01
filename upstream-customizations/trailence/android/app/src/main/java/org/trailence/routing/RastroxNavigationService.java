@@ -31,6 +31,7 @@ import com.getcapacitor.Logger;
 
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -67,6 +68,7 @@ public class RastroxNavigationService extends Service {
   static final String KEY_OFF_ROUTE = "off_route";
   static final String KEY_ARRIVED = "arrived";
   static final String KEY_SEGMENTS = "segments";
+  static final String KEY_TURN_HINTS = "turn_hints";
 
   private static final String CHANNEL_ID = "rastrox-live-navigation";
   private static final int NOTIFICATION_ID = 48321;
@@ -155,7 +157,9 @@ public class RastroxNavigationService extends Service {
       speechLanguage = "es-419";
       String segmentsJson = intent.getStringExtra(KEY_SEGMENTS);
       if (segmentsJson == null) segmentsJson = "[]";
-      route = parseRoute(segmentsJson);
+      String turnHintsJson = intent.getStringExtra(KEY_TURN_HINTS);
+      if (turnHintsJson == null) turnHintsJson = "[]";
+      route = parseRoute(segmentsJson, turnHintsJson);
       if ("route".equals(mode) && (route == null || route.totalDistanceMeters <= 0.5)) {
         throw new IllegalArgumentException("El recorrido no tiene segmentos suficientes para navegar.");
       }
@@ -177,6 +181,7 @@ public class RastroxNavigationService extends Service {
         .putString(KEY_MODE, mode)
         .putString(KEY_LANGUAGE, speechLanguage)
         .putString(KEY_SEGMENTS, segmentsJson)
+        .putString(KEY_TURN_HINTS, turnHintsJson)
         .putBoolean(KEY_ARRIVED, false)
         .apply();
       initializeSpeech();
@@ -208,7 +213,10 @@ public class RastroxNavigationService extends Service {
       mode = "activity".equals(preferences().getString(KEY_MODE, "route")) ? "activity" : "route";
       speechLanguage = "es-419";
       paused = preferences().getBoolean(KEY_PAUSED, false);
-      route = parseRoute(preferences().getString(KEY_SEGMENTS, "[]"));
+      route = parseRoute(
+        preferences().getString(KEY_SEGMENTS, "[]"),
+        preferences().getString(KEY_TURN_HINTS, "[]")
+      );
       initializeSpeech();
       if (!paused) requestGpsUpdates();
       updateNotification(paused ? "Navegación pausada" : "Navegación recuperada");
@@ -416,11 +424,11 @@ public class RastroxNavigationService extends Service {
       }
       if (ahead <= TURN_NOW_METERS) {
         completedCues.add(key);
-        speak("Ahora, " + cue.direction + ".");
+        speak("Ahora, " + cue.instruction + ".");
         return;
       }
       if (ahead <= TURN_PREANNOUNCE_METERS && preannouncedCues.add(key)) {
-        speak("En " + roundedDistance(ahead) + ", girá " + cue.direction + ".");
+        speak("En " + roundedDistance(ahead) + ", " + cue.instruction + ".");
         return;
       }
       if (ahead > TURN_PREANNOUNCE_METERS) return;
@@ -452,9 +460,21 @@ public class RastroxNavigationService extends Service {
     }
   }
 
-  private RastroxNavigationEngine.Route parseRoute(String json) throws JSONException {
+  private RastroxNavigationEngine.Route parseRoute(String json, String hintsJson) throws JSONException {
     JSONArray root = new JSONArray(json == null ? "[]" : json);
     List<List<RastroxNavigationEngine.Point>> segments = new ArrayList<>();
+    List<RastroxNavigationEngine.Instruction> instructions = new ArrayList<>();
+    JSONArray hints = new JSONArray(hintsJson == null ? "[]" : hintsJson);
+    for (int i = 0; i < hints.length() && i < 5000; i++) {
+      JSONObject hint = hints.optJSONObject(i);
+      if (hint == null) continue;
+      double latitude = hint.optDouble("latitude", Double.NaN);
+      double longitude = hint.optDouble("longitude", Double.NaN);
+      if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) continue;
+      instructions.add(new RastroxNavigationEngine.Instruction(
+        latitude, longitude, hint.optString("command", ""), hint.optInt("exitNumber", 0)
+      ));
+    }
     int totalPoints = 0;
     for (int i = 0; i < root.length(); i++) {
       JSONArray sourceSegment = root.optJSONArray(i);
@@ -471,7 +491,7 @@ public class RastroxNavigationService extends Service {
       }
       if (segment.size() >= 2) segments.add(segment);
     }
-    return RastroxNavigationEngine.create(segments);
+    return RastroxNavigationEngine.create(segments, instructions);
   }
 
   private void pauseSession() {
