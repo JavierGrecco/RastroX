@@ -141,6 +141,19 @@ def validate() -> None:
         if values.get("package_name") != "org.rastrox.app":
             fail(f"{flavor} package_name resource must match org.rastrox.app")
 
+    preferences_ts = read("src/app/pages/preferences/preferences.page.ts")
+    for marker in (
+        "import { RastroXTtsService, RastroXTtsVoice }",
+        "  ttsVoices: RastroXTtsVoice[] = [];",
+        "  ttsSelectedVoice = 'daniela-ar';",
+        "  ttsAcceptLaura = false;",
+    ):
+        if preferences_ts.count(marker) != 1:
+            fail(f"Preferences TTS customization must appear exactly once: {marker}")
+    global_styles = read("src/global.scss")
+    if global_styles.count('@use "style/rastrox-theme.scss";') != 1:
+        fail("RastroX theme stylesheet must be imported exactly once")
+
     main_activity = read("android/app/src/main/java/org/trailence/MainActivity.java")
     if "WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);" not in main_activity:
         fail("WebView debugging must be enabled only when the installed package is debuggable")
