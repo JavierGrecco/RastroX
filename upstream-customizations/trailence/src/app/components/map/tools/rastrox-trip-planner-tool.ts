@@ -13,6 +13,9 @@ export class RastroxTripPlannerTool extends MapTool {
 
   private routeLayers: L.Layer[] = [];
   private placeMarkers: L.Layer[] = [];
+  private tripOrigin?: {latitude: number; longitude: number};
+  private tripDestination?: {latitude: number; longitude: number};
+  private baselineRoute?: RastroxTripRoute;
 
   constructor() {
     super();
@@ -84,6 +87,9 @@ export class RastroxTripPlannerTool extends MapTool {
     const destination = await service.geocode(destinationText);
     await this.notify(ctx, 'Calculando rutas alternativas…', 'primary', 2500);
     const routes = await service.calculateDrivingRoutes(origin.point, destination.point, 3);
+    this.tripOrigin = origin.point;
+    this.tripDestination = destination.point;
+    this.baselineRoute = routes[0];
     this.drawRoutes(ctx.map, routes);
 
     await this.notify(ctx, 'Buscando atractivos y restaurantes a lo largo de las rutas…', 'primary', 2500);
@@ -171,6 +177,7 @@ export class RastroxTripPlannerTool extends MapTool {
         {text: 'Cerrar', role: 'cancel'},
         {text: 'Abrir Google Maps', role: 'google'},
         {text: 'Guardar en Mis destinos', role: 'save'},
+        {text: 'Calcular desvío por carretera', role: 'detour'},
       ],
     });
     await alert.present();
@@ -180,6 +187,49 @@ export class RastroxTripPlannerTool extends MapTool {
       const query = [place.name, place.locality].filter(Boolean).join(', ');
       const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
       await Trailence.openLink({link: url});
+    }
+    if (result.role === 'detour') await this.calculateAndShowDetour(ctx, place);
+  }
+
+  private async calculateAndShowDetour(ctx: MapToolContext, place: RastroxTripPlace): Promise<void> {
+    if (!this.tripOrigin || !this.tripDestination || !this.baselineRoute) {
+      throw new Error('Primero calculá un viaje para poder medir el desvío.');
+    }
+    await this.notify(ctx, 'Calculando la ruta por carretera que pasa por ' + place.name + '…', 'primary', 3000);
+    const detour = await ctx.injector.get(RastroxTripPlanningService).calculateDetour(
+      this.tripOrigin,
+      this.tripDestination,
+      {latitude: place.latitude, longitude: place.longitude},
+    );
+    const line = L.polyline(
+      detour.geometry.coordinates.map(coord => [coord[1], coord[0]] as L.LatLngTuple),
+      {color: '#a21caf', weight: 6, opacity: 0.95, dashArray: '6 5'},
+    ).bindTooltip('Desvío por ' + place.name);
+    line.addTo(ctx.map);
+    this.routeLayers.push(line);
+    const differenceKm = (detour.distanceMeters - this.baselineRoute.distanceMeters) / 1000;
+    const differenceMinutes = (detour.durationSeconds - this.baselineRoute.durationSeconds) / 60;
+    const differenceText = differenceKm >= 0
+      ? 'El desvío agrega aproximadamente ' + differenceKm.toFixed(1) + ' km y ' + Math.round(differenceMinutes) + ' min.'
+      : 'La variante por este sitio es ' + Math.abs(differenceKm).toFixed(1) + ' km más corta y ' +
+        Math.abs(Math.round(differenceMinutes)) + ' min ' + (differenceMinutes < 0 ? 'más rápida' : 'más lenta') + ' que la ruta principal.';
+    const alert = await ctx.injector.get(AlertController).create({
+      header: 'Desvío por ' + this.escapeHtml(place.name),
+      message: [
+        '<b>Ruta por el atractivo:</b> ' + (detour.distanceMeters / 1000).toFixed(1) + ' km · ' + this.formatDuration(detour.durationSeconds),
+        '<b>Ruta principal:</b> ' + (this.baselineRoute.distanceMeters / 1000).toFixed(1) + ' km · ' + this.formatDuration(this.baselineRoute.durationSeconds),
+        '<b>Diferencia:</b> ' + differenceText,
+        '<br>Fuente: ' + this.escapeHtml(detour.source) + '. Es un cálculo de ruta, pero verificá el acceso real al lugar, horarios, estado de caminos y condiciones locales.',
+      ].join('<br>'),
+      buttons: [
+        {text: 'Cerrar', role: 'cancel'},
+        {text: 'Guardar variante con desvío', role: 'confirm'},
+      ],
+    });
+    await alert.present();
+    const result = await alert.onDidDismiss();
+    if (result.role === 'confirm') {
+      await this.saveRoute(ctx, {...detour, label: 'Desvío por ' + place.name});
     }
   }
 
