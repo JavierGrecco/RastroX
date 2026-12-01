@@ -94,6 +94,67 @@ public class RastroxNavigationEngineTest {
   }
 
   @Test
+  public void anchorsBRouterHintToTrackIndexWhenCoordinatesRepeat() {
+    RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(
+      Collections.singletonList(Arrays.asList(
+        new RastroxNavigationEngine.Point(-27.0, -55.0),
+        new RastroxNavigationEngine.Point(-27.0, -54.999),
+        new RastroxNavigationEngine.Point(-27.001, -54.999),
+        new RastroxNavigationEngine.Point(-27.001, -55.0),
+        new RastroxNavigationEngine.Point(-27.0, -55.0),
+        new RastroxNavigationEngine.Point(-27.0, -54.999)
+      )),
+      Collections.singletonList(new RastroxNavigationEngine.Instruction(
+        -27.0, -55.0, "TR", 0, 4, 92.0, 80.0, "Turn right"
+      ))
+    );
+
+    assertEquals(1, route.cues.size());
+    assertEquals(4, route.cues.get(0).pointIndex);
+    assertTrue("The cue must use the second visit to the repeated coordinate",
+      route.cues.get(0).distanceFromStartMeters > 400.0);
+  }
+
+  @Test
+  public void keepsGpsProgressOnTheCurrentOccurrenceAtRepeatedCoordinates() {
+    RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(Collections.singletonList(Arrays.asList(
+      new RastroxNavigationEngine.Point(-27.0, -55.0),
+      new RastroxNavigationEngine.Point(-27.0, -54.999),
+      new RastroxNavigationEngine.Point(-27.001, -54.999),
+      new RastroxNavigationEngine.Point(-27.001, -55.0),
+      new RastroxNavigationEngine.Point(-27.0, -55.0),
+      new RastroxNavigationEngine.Point(-27.0, -54.999)
+    )));
+    RastroxNavigationEngine.Point repeatedCoordinate = new RastroxNavigationEngine.Point(-27.0, -55.0);
+
+    RastroxNavigationEngine.Guidance guidance = RastroxNavigationEngine.evaluate(
+      route, repeatedCoordinate, 380.0, 100.0
+    );
+
+    assertNotNull(guidance);
+    assertTrue("GPS progress must not snap back to the first occurrence",
+      guidance.distanceAlongRouteMeters > 400.0);
+    assertTrue(guidance.distanceFromRouteMeters < 2.0);
+  }
+
+  @Test
+  public void boundsGpsProgressToThePlausibleForwardWindow() {
+    RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(Collections.singletonList(Arrays.asList(
+      new RastroxNavigationEngine.Point(-27.0, -55.0),
+      new RastroxNavigationEngine.Point(-27.0, -54.999),
+      new RastroxNavigationEngine.Point(-27.0, -54.998),
+      new RastroxNavigationEngine.Point(-27.0, -54.997)
+    )));
+    RastroxNavigationEngine.Guidance guidance = RastroxNavigationEngine.evaluate(
+      route, new RastroxNavigationEngine.Point(-27.0, -54.997), 80.0, 50.0
+    );
+
+    assertNotNull(guidance);
+    assertTrue("A single fix must not jump several hundred meters forward",
+      guidance.distanceAlongRouteMeters <= 130.1);
+  }
+
+  @Test
   public void detectsAnOffRoutePosition() {
     RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(Collections.singletonList(
       Arrays.asList(
