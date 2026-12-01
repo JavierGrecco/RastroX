@@ -1,14 +1,18 @@
-<app-header [title]="i18n.texts.pages.rastrox_destinations.title"></app-header>
+<app-header [title]="destinationView === 'explore' ? 'Explorar lugares' : 'Mis lugares'"></app-header>
 
 <ion-content [fullscreen]="true">
   <div class="rastrox-destinations-page">
+    <ion-segment [value]="destinationView" (ionChange)="setDestinationView($event.detail.value)">
+      <ion-segment-button value="explore"><ion-label>Explorar</ion-label></ion-segment-button>
+      <ion-segment-button value="saved"><ion-label>Mis lugares</ion-label></ion-segment-button>
+    </ion-segment>
     <div class="map-region">
       <app-map
         mapId="rastrox-destinations"
         [elements$]="mapElements$"
         (mouseClick)="mapClick($event)"
       ></app-map>
-      <div class="map-hint">{{i18n.texts.pages.rastrox_destinations.tap_map}}</div>
+      <div class="map-hint">{{destinationView === 'explore' ? 'Explorá los atractivos de Misiones y guardá los que te interesen.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
     </div>
 
     <div class="destination-actions">
@@ -34,6 +38,7 @@
       </ion-button>
     </ion-item>
 
+    @if (destinationView === 'saved') {
     <div class="destination-actions portable-actions">
       <ion-button expand="block" fill="outline" (click)="exportDestinations()">
         <ion-icon name="download" slot="start"></ion-icon>
@@ -44,14 +49,16 @@
         {{i18n.texts.pages.rastrox_destinations.import_geojson}}
       </ion-button>
     </div>
+    }
 
     @if (formError) {
       <div class="page-error">{{formError}}</div>
     }
 
+    @if (destinationView === 'saved') {
     <div class="destination-list-header">
       <h2>{{i18n.texts.pages.rastrox_destinations.list_title}}</h2>
-      <p>Tu biblioteca personal. Cada lugar conserva país, provincia, departamento, localidad, actividad y fuente.</p>
+      <p>Tu biblioteca personal. Guardá, clasificá y filtrá lugares propios, importados o descubiertos en el catálogo.</p>
     </div>
 
     @if (destinations$ | async; as saved) {
@@ -167,6 +174,9 @@
       }
     }
 
+    }
+
+    @if (destinationView === 'explore') {
     <section class="catalog-section">
       @if (destinations$ | async; as catalogSaved) {
       <div class="destination-list-header">
@@ -227,6 +237,7 @@
       <p class="catalog-disclaimer">El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma. Las coordenadas que cargues se guardan en tu copia personal de esta ficha y se muestran en adelante, sin crear duplicados.</p>
       }
     </section>
+    }
   </div>
 </ion-content>
 
