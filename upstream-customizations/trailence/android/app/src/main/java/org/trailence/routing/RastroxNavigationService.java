@@ -70,6 +70,8 @@ public class RastroxNavigationService extends Service {
   static final String KEY_ARRIVED = "arrived";
   static final String KEY_SEGMENTS = "segments";
   static final String KEY_TURN_HINTS = "turn_hints";
+  static final String KEY_DISTANCE_ALONG = "distance_along";
+  static final String KEY_LAST_GPS_TIME = "last_gps_time";
 
   private static final String CHANNEL_ID = "rastrox-live-navigation";
   private static final int NOTIFICATION_ID = 48321;
@@ -80,6 +82,7 @@ public class RastroxNavigationService extends Service {
   private static final int ON_ROUTE_CONFIRMATION_FIXES = 2;
   private static final double TURN_PREANNOUNCE_METERS = 250.0;
   private static final double TURN_NOW_METERS = 45.0;
+  private static final double TURN_PASSED_GRACE_METERS = 50.0;
   private static final double ARRIVAL_METERS = 22.0;
   private static final double ACTIVITY_SPLIT_METERS = 1000.0;
 
@@ -101,6 +104,8 @@ public class RastroxNavigationService extends Service {
   private boolean paused;
   private boolean offRoute;
   private boolean arrived;
+  private double lastDistanceAlongMeters;
+  private long lastAcceptedLocationTimeMs;
   private int offRouteFixes;
   private int onRouteFixes;
   private Location lastActivityLocation;
@@ -169,6 +174,8 @@ public class RastroxNavigationService extends Service {
       paused = false;
       offRoute = false;
       arrived = false;
+      lastDistanceAlongMeters = 0.0;
+      lastAcceptedLocationTimeMs = 0L;
       offRouteFixes = 0;
       onRouteFixes = 0;
       preannouncedCues.clear();
@@ -185,6 +192,8 @@ public class RastroxNavigationService extends Service {
         .putString(KEY_LANGUAGE, speechLanguage)
         .putString(KEY_SEGMENTS, segmentsJson)
         .putString(KEY_TURN_HINTS, turnHintsJson)
+        .putFloat(KEY_DISTANCE_ALONG, 0f)
+        .putLong(KEY_LAST_GPS_TIME, 0L)
         .putBoolean(KEY_ARRIVED, false)
         .apply();
       initializeSpeech();
@@ -216,6 +225,8 @@ public class RastroxNavigationService extends Service {
       mode = "activity".equals(preferences().getString(KEY_MODE, "route")) ? "activity" : "route";
       speechLanguage = "es-419";
       paused = preferences().getBoolean(KEY_PAUSED, false);
+      lastDistanceAlongMeters = Math.max(0.0, preferences().getFloat(KEY_DISTANCE_ALONG, 0f));
+      lastAcceptedLocationTimeMs = Math.max(0L, preferences().getLong(KEY_LAST_GPS_TIME, 0L));
       route = parseRoute(
         preferences().getString(KEY_SEGMENTS, "[]"),
         preferences().getString(KEY_TURN_HINTS, "[]")
@@ -428,11 +439,21 @@ public class RastroxNavigationService extends Service {
       processActivityLocation(location);
       return;
     }
+    long fixTimeMs = location.getTime();
+    double maximumForwardMeters = maximumPlausibleAdvanceMeters(location);
+    double previousAlongMeters = lastAcceptedLocationTimeMs > 0L
+      ? lastDistanceAlongMeters : Double.NaN;
     RastroxNavigationEngine.Guidance guidance = RastroxNavigationEngine.evaluate(
       route,
-      new RastroxNavigationEngine.Point(location.getLatitude(), location.getLongitude())
+      new RastroxNavigationEngine.Point(location.getLatitude(), location.getLongitude()),
+      previousAlongMeters,
+      maximumForwardMeters
     );
     if (guidance == null) return;
+    lastAcceptedLocationTimeMs = fixTimeMs > 0L ? fixTimeMs : System.currentTimeMillis();
+    if (guidance.distanceFromRouteMeters <= OFF_ROUTE_ENTER_METERS) {
+      lastDistanceAlongMeters = Math.max(lastDistanceAlongMeters, guidance.distanceAlongRouteMeters);
+    }
 
     if (guidance.distanceFromRouteMeters > OFF_ROUTE_ENTER_METERS) {
       offRouteFixes++;
@@ -466,6 +487,8 @@ public class RastroxNavigationService extends Service {
       .putBoolean(KEY_OFF_ROUTE, offRoute)
       .putFloat(KEY_DISTANCE_REMAINING, (float) guidance.distanceRemainingMeters)
       .putFloat(KEY_PROGRESS, (float) guidance.progress)
+      .putFloat(KEY_DISTANCE_ALONG, (float) lastDistanceAlongMeters)
+      .putLong(KEY_LAST_GPS_TIME, lastAcceptedLocationTimeMs)
       .apply();
     publishCurrent(offRoute ? "off-route" : "on-route",
       offRoute ? "Posible desvío · " + formatMeters(guidance.distanceFromRouteMeters) + " fuera del trazado" :
@@ -477,13 +500,24 @@ public class RastroxNavigationService extends Service {
     }
   }
 
+  private double maximumPlausibleAdvanceMeters(Location location) {
+    if (lastAcceptedLocationTimeMs <= 0L) return Double.POSITIVE_INFINITY;
+    long elapsedMs = location.getTime() - lastAcceptedLocationTimeMs;
+    if (elapsedMs <= 0L) return 80.0;
+    double elapsedSeconds = Math.min(300.0, elapsedMs / 1000.0);
+    double accuracy = location.hasAccuracy() ? Math.min(60.0, location.getAccuracy()) : 30.0;
+    // 25 m/s accommodates fast cycling while bounding impossible jumps at
+    // crossings. Accuracy contributes a small margin without controlling cues.
+    return Math.min(7500.0, Math.max(80.0, elapsedSeconds * 25.0 + accuracy * 1.5 + 20.0));
+  }
+
   private void announceNextTurn(double distanceAlongMeters) {
     if (route == null) return;
     for (RastroxNavigationEngine.TurnCue cue : route.cues) {
       String key = cue.getKey();
       if (completedCues.contains(key)) continue;
       double ahead = cue.distanceFromStartMeters - distanceAlongMeters;
-      if (ahead < -25.0) {
+      if (ahead < -TURN_PASSED_GRACE_METERS) {
         completedCues.add(key);
         continue;
       }
@@ -537,7 +571,14 @@ public class RastroxNavigationService extends Service {
       double longitude = hint.optDouble("longitude", Double.NaN);
       if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) continue;
       instructions.add(new RastroxNavigationEngine.Instruction(
-        latitude, longitude, hint.optString("command", ""), hint.optInt("exitNumber", 0)
+        latitude,
+        longitude,
+        hint.optString("command", ""),
+        hint.optInt("exitNumber", 0),
+        hint.optInt("trackIndex", -1),
+        hint.optDouble("angle", 0.0),
+        hint.optDouble("distanceToNextMeters", 0.0),
+        hint.optString("message", "")
       ));
     }
     int totalPoints = 0;
@@ -594,7 +635,11 @@ public class RastroxNavigationService extends Service {
       .putBoolean(KEY_PAUSED, false)
       .putBoolean(KEY_OFF_ROUTE, false)
       .putBoolean(KEY_ARRIVED, false)
+      .putFloat(KEY_DISTANCE_ALONG, 0f)
+      .putLong(KEY_LAST_GPS_TIME, 0L)
       .apply();
+    lastDistanceAlongMeters = 0.0;
+    lastAcceptedLocationTimeMs = 0L;
     publish("stopped", "Navegación finalizada.");
     stopForeground(STOP_FOREGROUND_REMOVE);
     stopSelf();
