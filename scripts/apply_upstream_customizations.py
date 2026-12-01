@@ -717,6 +717,17 @@ def main() -> None:
     )
 
     install_custom_files()
+    install_tts_customizations()
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "    registerPlugin(CameraPlugin.class);",
+        "    registerPlugin(CameraPlugin.class);\n    registerPlugin(RastroXTtsPlugin.class);",
+    )
+    replace_once(
+        "android/app/build.gradle",
+        "    implementation project(':capacitor-android')",
+        "    implementation project(':capacitor-android')\n    implementation \"org.apache.commons:commons-compress:1.28.0\"\n    implementation \"commons-io:commons-io:2.20.0\"\n    implementation \"commons-codec:commons-codec:1.19.0\"",
+    )
     install_fit_parser_dependency()
 
     insert_before_once(
