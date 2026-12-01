@@ -10,6 +10,7 @@ UPSTREAM = ROOT / "upstream" / "trailence-front"
 
 TTS_TRANSLATIONS = {
     "en": {
+        "rastrox_theme_intermediate": "Soft",
         "rastrox_tts_section_title": "Navigation voice",
         "rastrox_tts_explanation": "Choose any voice installed in Android or download a RastroX offline voice. Android voices marked as online may need a connection.",
         "rastrox_tts_download": "Download",
@@ -29,6 +30,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_local": "RastroX · offline after download"
     },
     "es": {
+        "rastrox_theme_intermediate": "Intermedio",
         "rastrox_tts_section_title": "Voz de navegación",
         "rastrox_tts_explanation": "Elegí cualquier voz instalada en Android o descargá una voz offline de RastroX. Las voces Android marcadas como online pueden necesitar conexión.",
         "rastrox_tts_download": "Descargar",
@@ -48,6 +50,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_local": "RastroX · offline después de descargar"
     },
     "de": {
+        "rastrox_theme_intermediate": "Gedämpft",
         "rastrox_tts_section_title": "Navigationsstimme",
         "rastrox_tts_explanation": "Wähle eine in Android installierte Stimme oder lade eine Offline-Stimme von RastroX herunter. Als online markierte Android-Stimmen benötigen möglicherweise eine Verbindung.",
         "rastrox_tts_download": "Herunterladen",
@@ -67,6 +70,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_local": "RastroX · nach Download offline"
     },
     "fr": {
+        "rastrox_theme_intermediate": "Intermédiaire",
         "rastrox_tts_section_title": "Voix de navigation",
         "rastrox_tts_explanation": "Choisissez une voix installée dans Android ou téléchargez une voix hors ligne RastroX. Les voix Android marquées en ligne peuvent nécessiter une connexion.",
         "rastrox_tts_download": "Télécharger",
@@ -86,6 +90,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_local": "RastroX · hors ligne après téléchargement"
     },
     "it": {
+        "rastrox_theme_intermediate": "Intermedio",
         "rastrox_tts_section_title": "Voce di navigazione",
         "rastrox_tts_explanation": "Scegli una voce installata in Android oppure scarica una voce offline RastroX. Le voci Android online possono richiedere una connessione.",
         "rastrox_tts_download": "Scarica",
@@ -105,6 +110,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_local": "RastroX · offline dopo il download"
     },
     "pt": {
+        "rastrox_theme_intermediate": "Intermediário",
         "rastrox_tts_section_title": "Voz de navegação",
         "rastrox_tts_explanation": "Escolha qualquer voz instalada no Android ou baixe uma voz offline do RastroX. Vozes Android marcadas como online podem precisar de conexão.",
         "rastrox_tts_download": "Baixar",
@@ -124,6 +130,64 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_local": "RastroX · offline após o download"
     }
 }
+
+RastroX_NAV_MENU_TRANSLATIONS = {
+    "en": {
+        "start_trace": "Start activity",
+        "current_trace": "Activity in progress",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "My places",
+        "rastrox_trips": "Trips",
+        "rastrox_collections": "My collections",
+        "rastrox_settings": "RastroX settings",
+    },
+    "es": {
+        "start_trace": "Iniciar actividad",
+        "current_trace": "Actividad en curso",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Mis lugares",
+        "rastrox_trips": "Viajes",
+        "rastrox_collections": "Mis colecciones",
+        "rastrox_settings": "Ajustes RastroX",
+    },
+    "de": {
+        "start_trace": "Aktivität starten",
+        "current_trace": "Aktivität läuft",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Meine Orte",
+        "rastrox_trips": "Reisen",
+        "rastrox_collections": "Meine Sammlungen",
+        "rastrox_settings": "RastroX-Einstellungen",
+    },
+    "fr": {
+        "start_trace": "Démarrer une activité",
+        "current_trace": "Activité en cours",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Mes lieux",
+        "rastrox_trips": "Voyages",
+        "rastrox_collections": "Mes collections",
+        "rastrox_settings": "Paramètres RastroX",
+    },
+    "it": {
+        "start_trace": "Avvia attività",
+        "current_trace": "Attività in corso",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "I miei luoghi",
+        "rastrox_trips": "Viaggi",
+        "rastrox_collections": "Le mie raccolte",
+        "rastrox_settings": "Impostazioni RastroX",
+    },
+    "pt": {
+        "start_trace": "Iniciar atividade",
+        "current_trace": "Atividade em andamento",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Meus lugares",
+        "rastrox_trips": "Viagens",
+        "rastrox_collections": "Minhas coleções",
+        "rastrox_settings": "Configurações RastroX",
+    },
+}
+
 
 
 def replace_once(relative_path: str, before: str, after: str) -> None:
@@ -386,9 +450,136 @@ def install_tts_preferences() -> None:
             if key in page and page[key] != value:
                 raise SystemExit(f"Conflicto de traducción TTS en {lang}: {key}")
         merged = {**page, **values}
-        if merged != page:
+        menu = data.setdefault("menu", {})
+        menu_values = RastroX_NAV_MENU_TRANSLATIONS[lang]
+        menu_changed = any(menu.get(key) != value for key, value in menu_values.items())
+        if merged != page or menu_changed:
             page.update(values)
+            menu.update(menu_values)
             lang_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+
+def install_rastrox_menu_shortcuts() -> None:
+    menu = "src/app/components/menus/global-menu/menu.component.html"
+    anchor = "  @if (liveGroups.length === 0 && !isAnonymous) {"
+    shortcuts = """  <div class="menu-section" id="section-rastrox-shortcuts">
+    <div class="menu-section-header no-separator-before">
+      <ion-icon name="compass" class="left-icon"></ion-icon>
+      <div class="section-title">{{i18n.texts.menu.rastrox_section_title}}</div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/rastrox-destinations'); close();"
+      (keydown.enter)="goTo('/rastrox-destinations'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/rastrox-destinations'); close();">
+      <ion-icon name="map" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_places}}</div></div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/rastrox-trips'); close();"
+      (keydown.enter)="goTo('/rastrox-trips'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/rastrox-trips'); close();">
+      <ion-icon name="car" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_trips}}</div></div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/trails/all-collections'); close();"
+      (keydown.enter)="goTo('/trails/all-collections'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/trails/all-collections'); close();">
+      <ion-icon name="albums" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_collections}}</div></div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/rastrox-settings'); close();"
+      (keydown.enter)="goTo('/rastrox-settings'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/rastrox-settings'); close();">
+      <ion-icon name="settings" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_settings}}</div></div>
+    </div>
+  </div>
+
+"""
+    replace_once(menu, anchor, shortcuts + anchor)
+
+
+def install_intermediate_theme() -> None:
+    replace_once(
+        "src/app/services/preferences/preferences.ts",
+        "export type ThemeType = 'DARK' | 'LIGHT' | 'SYSTEM';",
+        "export type ThemeType = 'DARK' | 'LIGHT' | 'INTERMEDIATE' | 'SYSTEM';",
+    )
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        "  private readonly _systemTheme: 'DARK' | 'LIGHT';",
+        "  private _systemTheme: 'DARK' | 'LIGHT';\n"
+        "  private readonly _systemThemeMedia: MediaQueryList;\n"
+        "  private readonly _systemThemeListener: (event: MediaQueryListEvent) => void;",
+    )
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        "    this._systemTheme = (globalThis.matchMedia('(prefers-color-scheme: dark)').matches) ? 'DARK' : 'LIGHT';",
+        "    this._systemThemeMedia = globalThis.matchMedia('(prefers-color-scheme: dark)');\n"
+        "    this._systemTheme = this._systemThemeMedia.matches ? 'DARK' : 'LIGHT';",
+    )
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        "    this._computed$ = new BehaviorSubject<ComputedPreferences>(this.compute(this._prefs$.value));",
+        "    this._computed$ = new BehaviorSubject<ComputedPreferences>(this.compute(this._prefs$.value));\n"
+        "    this._systemThemeListener = event => {\n"
+        "      this._systemTheme = event.matches ? 'DARK' : 'LIGHT';\n"
+        "      if (this._prefs$.value.theme === 'SYSTEM') this._prefs$.next(this._prefs$.value);\n"
+        "    };\n"
+        "    this._systemThemeMedia.addEventListener('change', this._systemThemeListener);",
+    )
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        "    this.subscription?.unsubscribe();",
+        "    this.subscription?.unsubscribe();\n"
+        "    this._systemThemeMedia.removeEventListener('change', this._systemThemeListener);",
+    )
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        "      globalThis.document.body.classList.remove('dark-theme', 'light-theme');\n"
+        "      const theme = computed.theme === 'SYSTEM' ? this._systemTheme : computed.theme;\n"
+        "      globalThis.document.body.classList.add(theme.toLowerCase() + '-theme');\n"
+        "      document.documentElement.style.colorScheme = theme;",
+        "      globalThis.document.body.classList.remove('dark-theme', 'light-theme', 'intermediate-theme');\n"
+        "      const theme = computed.theme === 'SYSTEM' ? this._systemTheme : computed.theme;\n"
+        "      globalThis.document.body.classList.add(theme.toLowerCase() + '-theme');\n"
+        "      document.documentElement.style.colorScheme = theme === 'DARK' ? 'dark' : 'light';",
+    )
+    replace_once(
+        "src/app/services/preferences/preferences.service.ts",
+        "      case 'LIGHT': return 'LIGHT';\n"
+        "      default: return this._systemTheme;",
+        "      case 'LIGHT': return 'LIGHT';\n"
+        "      case 'INTERMEDIATE': return 'LIGHT';\n"
+        "      default: return this._systemTheme;",
+    )
+    replace_once(
+        "src/app/pages/preferences/preferences.page.html",
+        "          <ion-segment-button value=\"DARK\">",
+        "          <ion-segment-button value=\"INTERMEDIATE\" layout=\"icon-top\">\n"
+        "            <ion-icon name=\"partly-sunny\"></ion-icon>\n"
+        "            <ion-label>{{i18n.texts.pages.preferences.rastrox_theme_intermediate}}</ion-label>\n"
+        "          </ion-segment-button>\n"
+        "          <ion-segment-button value=\"DARK\" layout=\"icon-top\">",
+    )
+    replace_once(
+        "src/app/pages/preferences/preferences.page.html",
+        "          <ion-segment-button value=\"SYSTEM\">",
+        "          <ion-segment-button value=\"SYSTEM\" layout=\"icon-top\">",
+    )
+    replace_once(
+        "src/app/pages/preferences/preferences.page.html",
+        "        <ion-segment [value]=\"preferences.preferences.theme\" mode=\"ios\"",
+        "        <ion-segment aria-label=\"Tema visual\" [value]=\"preferences.preferences.theme\" mode=\"ios\"",
+    )
+    replace_once(
+        "src/global.scss",
+        '@use "style/accessibility.scss";',
+        '@use "style/accessibility.scss";\n@use "style/rastrox-theme.scss";',
+    )
 
 
 def install_android_plugin() -> None:
@@ -424,7 +615,9 @@ def install_brouter_hint_adapter() -> None:
 def main() -> None:
     if not (UPSTREAM / "package.json").is_file():
         raise SystemExit("No se encontró upstream/trailence-front; ejecutá bootstrap primero.")
+    install_intermediate_theme()
     install_tts_preferences()
+    install_rastrox_menu_shortcuts()
     install_android_plugin()
     install_brouter_hint_adapter()
 

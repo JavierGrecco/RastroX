@@ -54,6 +54,10 @@ El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, ca
 
 El motor no recurre a servicios remotos. El paquete versionado se genera desde segmentos oficiales semanales `W60_S30.rd5` y `W55_S30.rd5`, verificando fecha, tamaños y SHA-256. El ZIP, manifiesto y checksum se conservan en `data/offline/brouter/` y también se publican como artefacto de CI. El paquete no se incrusta en el APK: se importa desde **Mapas sin conexión** para mantener liviana la instalación. La cobertura tiene límites `[-57.5, -28.5, -53.5, -25.5]`; es parcial y debe validarse con rutas reales, especialmente en bordes y accesos brasileños.
 
+## Apariencia y accesibilidad
+
+Ajustes ofrece cuatro modos visuales: **Claro**, **Intermedio** (paleta cálida de bajo brillo), **Oscuro** y **Sistema** (sigue cambios del dispositivo). Los componentes propios comparten tokens de color y foco con Ionic; los overlays GPS y el panel de navegación se adaptan al tema. La suite automatizada comprueba contrastes WCAG AA para las paletas y colores semánticos. Ver `docs/REVISION_UX_VISUAL.md`.
+
 ## Navegación GPS y voces offline
 
 La guía giro a giro en Android usa GPS en primer plano y voces en español latinoamericano. El APK incluye el runtime sherpa-onnx; los modelos de voz se descargan desde **Ajustes → Voz de navegación** y funcionan offline después de instalarse. Daniela (Argentina) es la voz inicial recomendada. La selección se conecta a las instrucciones de BRouter y a la navegación de tracks. Las voces Android que requieren Internet no se consideran aptas para navegación en modo avión. Ver `docs/VOZ_TTS_OFFLINE.md`, `docs/NAVEGACION_GPS_VOZ.md` y `docs/PRUEBA_PILOTO_ANDROID.md`.
@@ -111,6 +115,8 @@ Documentación:
 - `docs/VOZ_TTS_OFFLINE.md`
 - `docs/NAVEGACION_GPS_VOZ.md`
 - `docs/INTEGRACIONES_EXTERNAS.md`
+- `docs/REVISION_UX_VISUAL.md`
+- `docs/REVISION_UX_VISUAL.md`
 
 ## Qué desarrollaremos nosotros
 

@@ -155,6 +155,18 @@ La barra persistente requiere adaptar y probar la navegación base de Trailence/
 - El usuario ve “Mapas sin conexión”; BRouter se mantiene como motor interno y se menciona solo donde aporta contexto.
 - La importación desde Wikiloc se comunica como importación de archivo descargado por el usuario, no como catálogo integrado.
 
+El menú principal de RastroX añade accesos directos traducidos a **Mis lugares**, **Viajes**, **Mis colecciones** y **Ajustes RastroX**. Se conserva **Iniciar actividad** como acción de grabación directa. Los accesos nuevos son activables con Enter y Espacio, además de toque; las herramientas de cartografía y BRouter permanecen contextuales dentro del mapa.
+
+## Consistencia visual, accesibilidad y temas
+
+Ajustes → Preferencias visuales ofrece cuatro opciones: **Claro**, **Intermedio**, **Oscuro** y **Sistema**. Intermedio es una paleta cálida de bajo brillo, independiente del tema del teléfono. Sistema sigue en vivo los cambios de apariencia del sistema operativo. Las preferencias permanecen en el dispositivo.
+
+Los componentes de aplicación usan variables semánticas Ionic y tokens RastroX para fondo, superficie, texto principal/secundario, acción primaria, estados y foco. El panel de navegación GPS, avisos de posición y acciones flotantes se adaptan al tema activo; el panel mantiene acciones grandes y etiquetas accesibles. Los controles de mapa conservan una superficie contrastada respecto de la cartografía, cuyo modo claro/oscuro es independiente del tema de la interfaz.
+
+La nueva prueba automatizada `scripts/tests/test_rastrox_theme_contrast.py` comprueba ratios de contraste WCAG AA (4,5:1 como mínimo) para texto, botones, estados y foco en las tres paletas manuales. La prueba no sustituye inspección de cada componente real ni pruebas de legibilidad con imágenes o datos de usuario.
+
+La inspección manual previa a una entrega debe recorrer pantallas principales en los cuatro modos, tamaño de texto normal/ampliado, objetivos táctiles normales/ampliados, pantalla compacta, pantalla grande y orientación horizontal. La guía de comprobación y los límites de la auditoría están en [REVISION_UX_VISUAL.md](REVISION_UX_VISUAL.md).
+
 ## Próximas mejoras de UX
 
 1. Crear un flujo “Iniciar actividad” directo y evidente, sin tener que deducir que se empieza desde la colección/mapa.
