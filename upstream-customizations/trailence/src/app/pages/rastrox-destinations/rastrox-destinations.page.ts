@@ -179,7 +179,7 @@ export class RastroxDestinationsPage {
     );
   }
 
-  setDestinationView(value: string): void {
+  setDestinationView(value: string | undefined): void {
     this.destinationView = value === 'saved' ? 'saved' : 'explore';
     this.destinationViewSubject.next(this.destinationView);
     this.formError = '';
