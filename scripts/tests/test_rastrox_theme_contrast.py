@@ -144,6 +144,17 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn('"short_name": "RastroX"', self.branding_customizer)
         self.assertIn('>RastroX {{versionName}}</div>', self.branding_customizer)
 
+    def test_primary_menu_has_translated_keyboard_accessible_rastrox_shortcuts(self) -> None:
+        self.assertIn("def install_rastrox_menu_shortcuts()", self.customizer)
+        for key in ("rastrox_places", "rastrox_trips", "rastrox_collections", "rastrox_settings"):
+            self.assertIn(key, self.customizer)
+        self.assertIn('role="button"', self.customizer)
+        self.assertIn('tabindex="0"', self.customizer)
+        self.assertIn("(keydown.enter)", self.customizer)
+        self.assertIn("(keydown.space)", self.customizer)
+        for locale in ('"en": {', '"es": {', '"de": {', '"fr": {', '"it": {', '"pt": {'):
+            self.assertIn(locale, self.customizer)
+
 
 if __name__ == "__main__":
     unittest.main()
