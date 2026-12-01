@@ -650,6 +650,11 @@ export class RastroxDestinationsPage {
       if (!region) {
         throw new Error('No hay cobertura BRouter offline instalada que incluya tu posición GPS y este destino. No se enviará tu ubicación a un servicio externo.');
       }
+      if (activities.some(value =>
+        ['driving', 'motorcycling', 'four-wheel-drive', 'canoe', 'kayak', 'on-water'].includes(value)
+      )) {
+        throw new Error('Este destino está asociado a una actividad motorizada o acuática. Para vehículos, usá una ruta seleccionada en Planificar un viaje; BRouter offline ofrece perfiles de trekking y bicicleta.');
+      }
       const profile: RastroxBRouterProfile = activities.some(value =>
         ['mountain-biking', 'mtb', 'moutain-biking'].includes(value)
       ) ? 'mtb' : activities.some(value =>
