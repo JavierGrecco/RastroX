@@ -637,13 +637,19 @@ export class RastroxDestinationsPage {
         throw new Error('La navegación offline a destinos está disponible en Android.');
       }
       const current = await this.geolocation.getCurrentPosition();
+      const currentLatitude = current.l;
+      const currentLongitude = current.n;
+      if (typeof currentLatitude !== 'number' || !Number.isFinite(currentLatitude) ||
+          typeof currentLongitude !== 'number' || !Number.isFinite(currentLongitude)) {
+        throw new Error('No se pudo obtener una posición GPS válida para calcular la ruta.');
+      }
       const routerStatus = await this.brouter.getStatus();
       if (!routerStatus || !routerStatus.ready || routerStatus.regions.length === 0) {
         throw new Error('No hay regiones BRouter instaladas. Importá un paquete regional .rd5 desde Mapas sin conexión.');
       }
       const region = routerStatus.regions.find(candidate =>
-        current.n >= candidate.west && current.n <= candidate.east &&
-        current.l >= candidate.south && current.l <= candidate.north &&
+        currentLongitude >= candidate.west && currentLongitude <= candidate.east &&
+        currentLatitude >= candidate.south && currentLatitude <= candidate.north &&
         longitude >= candidate.west && longitude <= candidate.east &&
         latitude >= candidate.south && latitude <= candidate.north,
       );
@@ -667,8 +673,8 @@ export class RastroxDestinationsPage {
       }
       this.navigationStatusText = 'Calculando una ruta ' + profile + ' con datos offline de ' + region.name + '…';
       const result = await this.brouter.calculateRoute({
-        startLat: current.l,
-        startLon: current.n,
+        startLat: currentLatitude,
+        startLon: currentLongitude,
         endLat: latitude,
         endLon: longitude,
         regionId: region.id,
