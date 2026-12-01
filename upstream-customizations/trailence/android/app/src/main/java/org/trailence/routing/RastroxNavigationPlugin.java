@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
 
 import androidx.core.content.ContextCompat;
 
@@ -164,7 +165,10 @@ public class RastroxNavigationPlugin extends Plugin {
   @PluginMethod
   public void openVoiceSettings(PluginCall call) {
     try {
-      Intent settings = new Intent(Settings.ACTION_TEXT_TO_SPEECH_SETTINGS);
+      Intent settings = new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA);
+      if (settings.resolveActivity(getContext().getPackageManager()) == null) {
+        settings = new Intent(Settings.ACTION_SETTINGS);
+      }
       settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
       getContext().startActivity(settings);
       call.resolve(new JSObject().put("opened", true));
