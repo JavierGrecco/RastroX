@@ -85,13 +85,21 @@ public final class RastroxNavigationEngine {
     public final String instruction;
     public final int segmentIndex;
     public final int pointIndex;
+    public final double angle;
+    public final double distanceToNextMeters;
+    public final String sourceMessage;
 
-    private TurnCue(double distance, String direction, String instruction, int segmentIndex, int pointIndex) {
+    private TurnCue(double distance, String direction, String instruction, int segmentIndex, int pointIndex,
+                    double angle, double distanceToNextMeters, String sourceMessage) {
       this.distanceFromStartMeters = distance;
       this.direction = direction;
       this.instruction = instruction;
       this.segmentIndex = segmentIndex;
       this.pointIndex = pointIndex;
+      this.angle = Double.isFinite(angle) ? angle : 0.0;
+      this.distanceToNextMeters = Double.isFinite(distanceToNextMeters)
+        ? Math.max(0.0, distanceToNextMeters) : 0.0;
+      this.sourceMessage = sourceMessage == null ? "" : sourceMessage;
     }
 
     public String getKey() {
@@ -160,7 +168,8 @@ public final class RastroxNavigationEngine {
         double distanceFromStart = segment.baseMeters + segment.cumulativeMeters[i];
         if (distanceFromStart - lastCueDistance < MIN_DISTANCE_BETWEEN_CUES_METERS) continue;
         String direction = magnitude >= 145.0 ? "giro en U" : (delta > 0 ? "a la derecha" : "a la izquierda");
-        cues.add(new TurnCue(distanceFromStart, direction, "girá " + direction, segmentIndex, i));
+        cues.add(new TurnCue(distanceFromStart, direction, "girá " + direction,
+          segmentIndex, i, 0.0, 0.0, ""));
         lastCueDistance = distanceFromStart;
       }
     }
@@ -199,7 +208,8 @@ public final class RastroxNavigationEngine {
           }
           cueDistance = Math.max(previousHintDistance, cueDistance);
           String phrase = instructionFor(instruction.command, instruction.exitNumber);
-          brouterCues.add(new TurnCue(cueDistance, instruction.command, phrase, cueSegment, cuePoint));
+          brouterCues.add(new TurnCue(cueDistance, instruction.command, phrase, cueSegment, cuePoint,
+            instruction.angle, instruction.distanceToNextMeters, instruction.message));
           previousHintDistance = cueDistance;
           fallbackIndex++;
         } catch (IllegalArgumentException ignored) {
