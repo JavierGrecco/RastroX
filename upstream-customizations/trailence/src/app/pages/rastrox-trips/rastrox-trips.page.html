@@ -59,6 +59,10 @@
         <ion-button expand="block" fill="outline" (click)="saveSelectedRoute()" [disabled]="loading">
           <ion-icon name="save" slot="start"></ion-icon> Guardar ruta seleccionada en Mis recorridos
         </ion-button>
+        <ion-button expand="block" (click)="navigateSelectedRoute()" [disabled]="loading">
+          <ion-icon name="navigate" slot="start"></ion-icon> Navegar en vivo con GPS y voz · también offline
+        </ion-button>
+        <p class="status-text">Las indicaciones de voz se emiten en español latinoamericano. Para usarlas sin Internet, el teléfono debe tener instalada una voz offline compatible.</p>
       </section>
 
       <section class="trip-section">
