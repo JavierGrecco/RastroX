@@ -139,13 +139,15 @@ export class RastroxNavigationService {
   }
 
   public async pause(): Promise<void> {
-    if (!this.supported || !this.active) return;
+    if (!this.supported || !this.active || this.paused) return;
     await nativeNavigation.pauseNavigation();
+    this.applyStatus({active: true, paused: true, status: 'paused', message: 'Navegación pausada.'});
   }
 
   public async resume(): Promise<void> {
-    if (!this.supported || !this.active) return;
+    if (!this.supported || !this.active || !this.paused) return;
     await nativeNavigation.resumeNavigation();
+    this.applyStatus({active: true, paused: false, status: 'active', message: 'Navegación reanudada.'});
   }
 
   public async repeatInstruction(): Promise<void> {
