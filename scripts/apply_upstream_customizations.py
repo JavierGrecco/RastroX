@@ -389,7 +389,7 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
 
     raise SystemExit(
         f"Conflicto de personalización en {relative_path}: "
-        "f"texto original={before_count}, texto RastroX=0. "
+        f"texto original={before_count}, texto RastroX=0. "
         "No se modificó el archivo."
     )
 
