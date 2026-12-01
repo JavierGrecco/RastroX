@@ -32,6 +32,17 @@ class ReplaceOnceTests(unittest.TestCase):
         self.customizer.replace_once("sample.txt", "before value", "after value")
         self.assertEqual(target.read_text(encoding="utf-8"), "after value")
 
+    def test_replacement_that_preserves_anchor_is_idempotent(self) -> None:
+        target = self.root / "preferences.ts"
+        before = "import { DropFileTarget } from '@trailence/utils/drop-file-target.directive';"
+        after = "import { RastroXTtsService } from '@trailence/services/rastrox/rastrox-tts.service';\\n" + before
+        target.write_text(before + "\\n", encoding="utf-8")
+        self.customizer.replace_once("preferences.ts", before, after)
+        expected = after + "\\n"
+        self.assertEqual(target.read_text(encoding="utf-8"), expected)
+        self.customizer.replace_once("preferences.ts", before, after)
+        self.assertEqual(target.read_text(encoding="utf-8"), expected)
+
     def test_replacement_does_not_skip_when_target_is_substring_of_sibling(self) -> None:
         target = self.root / "menu.scss"
         target.write_text(
