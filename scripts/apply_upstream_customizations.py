@@ -1428,6 +1428,12 @@ def main() -> None:
 ];""",
     )
 
+    replace_once(
+        "src/app/routes/parts/app.routes.ts",
+        "export const appDefaultAuthRoute = 'trails/collection/my_trails';",
+        "export const appDefaultAuthRoute = 'rastrox';",
+    )
+
     insert_before_once(
         "src/app/components/header-user-menu/header-user-menu.component.html",
         """        <ion-item button (click)="router.navigateByUrl('/myaccount'); accountPopover.dismiss();" lines="full">""",
