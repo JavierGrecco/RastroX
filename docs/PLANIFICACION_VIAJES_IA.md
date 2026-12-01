@@ -27,7 +27,7 @@ El mapa dibuja las alternativas y los candidatos. La distancia de un POI al corr
 
 ## Proveedores IA y orden free-first
 
-El orden predeterminado es OpenRouter, Gemini, Groq, Cerebras, DeepSeek y OpenAI. Cada proveedor puede reordenarse desde Servicios e IA. RastroX continúa con el siguiente cuando hay error de autenticación, cuota, saldo, rate limit, timeout o error temporal.
+El orden predeterminado es OpenRouter, Gemini, Groq, Cerebras, DeepSeek y OpenAI. Cada proveedor puede reordenarse desde Servicios e IA. RastroX continúa con el siguiente cuando hay error de autenticación, cuota, saldo, rate limit, timeout o error temporal. Cerebras (crédito promocional), DeepSeek y OpenAI se omiten por defecto: hay que activar explícitamente “Permitir proveedores con crédito o de pago” para que puedan generar consumo después de las opciones gratuitas.
 
 - OpenRouter: modelo openrouter/free para elegir un modelo gratuito disponible. Las variantes gratuitas publican límites por minuto y día.
 - Gemini: cuota gratuita en modelos seleccionados; revisar política de datos del nivel gratuito.
