@@ -1686,7 +1686,7 @@ def main() -> None:
     # The public OSM tile server forbids bulk downloads and offline tile packs.
     replace_once(
         "src/app/services/map/map-tiles-layer-offline.ts",
-        "      img.crossOrigin = 'anonymous';\\n",
+        "      img.crossOrigin = 'anonymous';\n",
         "",
     )
 
@@ -1741,10 +1741,9 @@ function isAllowedLocalRequest(rawUrl: string): boolean {
     const url = new URL(rawUrl, globalThis.location.href);
     const apiPath = url.pathname === '/api' || url.pathname.startsWith('/api/');
     const localAsset = url.origin === globalThis.location.origin && !apiPath;
-    // The only browser network exception is one visible raster tile from the
-    // standard OSM host. This does not permit search, APIs, prefetch or downloads.
+    // One visible OSM raster tile per request; no arbitrary host, API or bulk download.
     const osmViewportTile = url.origin === 'https://tile.openstreetmap.org' &&
-      /^\\/\\d+\\/\\d+\\/\\d+\\.png$/.test(url.pathname) && !url.search && !url.hash;
+      /^\/\d+\/\d+\/\d+\.png$/.test(url.pathname) && !url.search && !url.hash;
     return localAsset || osmViewportTile;
   } catch {
     return false;
@@ -1933,8 +1932,8 @@ if (globalThis.navigator.serviceWorker) {
     # Identify visible map tile requests as RastroX, as required by the public tile provider.
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
-        "    super.onCreate(savedInstanceState);\\n    WebView.setWebContentsDebuggingEnabled(true);",
-        "    super.onCreate(savedInstanceState);\\n    WebView webView = this.getBridge().getWebView();\\n    String userAgent = webView.getSettings().getUserAgentString();\\n    if (userAgent != null && !userAgent.contains(\\"RastroX/\\")) {\\n      webView.getSettings().setUserAgentString(userAgent + \\" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\\");\\n    }\\n    WebView.setWebContentsDebuggingEnabled(true);",
+        "    super.onCreate(savedInstanceState);\n    WebView.setWebContentsDebuggingEnabled(true);",
+        "    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }\n    WebView.setWebContentsDebuggingEnabled(true);",
     )
 
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
