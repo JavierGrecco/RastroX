@@ -196,14 +196,13 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
     if not path.is_file():
         raise SystemExit(f"Falta el archivo upstream esperado: {path}")
     current = path.read_text(encoding="utf-8")
-    # An empty replacement means deterministic deletion; do not use the
-    # generic "after already exists" check because "" is contained in every string.
-    if after:
-        if after in current:
-            return
-    elif before not in current:
-        return
+    # Prefer checking the original first: the replacement can be a substring
+    # of an already-updated sibling declaration (for example CSS indentation).
     count = current.count(before)
+    if count == 0:
+        if after and after in current:
+            return
+        return
     if count != 1:
         raise SystemExit(
             f"Conflicto de personalización en {relative_path}: "
