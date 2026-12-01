@@ -209,6 +209,7 @@ public class RastroXTtsPlugin extends Plugin {
                 result.put("sampleCount", audio.getSamples().length);
                 call.resolve(result);
             } catch (Exception e) {
+                if (generation != speechGeneration.get()) return;
                 call.reject("Falló la síntesis offline: " + e.getMessage(), e);
             } finally {
                 if (engine != null) engine.release();
@@ -249,9 +250,12 @@ public class RastroXTtsPlugin extends Plugin {
             }
         }
         while (audioTrack == track && generation == speechGeneration.get() && track.getPlaybackHeadPosition() < samples.length) Thread.sleep(20);
-        if (audioTrack == track) audioTrack = null;
-        try { track.stop(); } catch (Exception ignored) {}
-        track.release();
+        // stopPlayback() owns release when another call cancels this track.
+        if (audioTrack == track) {
+            audioTrack = null;
+            try { track.stop(); } catch (Exception ignored) {}
+            track.release();
+        }
     }
 
     private void stopPlayback() {
