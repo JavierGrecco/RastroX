@@ -16,3 +16,36 @@
 .detour-result { border-left: 3px solid var(--ion-color-secondary); padding: 8px 12px; margin-top: 10px; background: var(--ion-color-step-50); }
 .recommendations { white-space: pre-wrap; line-height: 1.55; }
 .provider-label { font-size: 12px; color: var(--ion-color-medium); }
+
+.offline-readiness-card {
+  margin-top: 16px;
+}
+.offline-readiness-card ion-card-content > p {
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.offline-readiness-card ion-list {
+  margin-top: 10px;
+}
+.offline-readiness-card ion-item h3 {
+  font-size: 14px;
+  font-weight: 650;
+}
+.offline-readiness-card ion-item p {
+  margin: 5px 0;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.offline-readiness-card ion-badge {
+  flex: 0 0 auto;
+  margin-left: 8px;
+}
+.offline-readiness-note {
+  margin: 14px 0 2px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--ion-color-warning);
+  border-radius: 4px;
+  background: var(--ion-item-background, var(--ion-background-color));
+}
