@@ -32,6 +32,39 @@
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
   --ion-color-secondary-shade: #694725;
   --ion-color-secondary-tint: #85613f;
+
+  --ion-color-tertiary: #2a6484;
+  --ion-color-tertiary-rgb: 42, 100, 132;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #255877;
+  --ion-color-tertiary-tint: #3f7493;
+
+  --ion-color-success: #166534;
+  --ion-color-success-rgb: 22, 101, 52;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #145a2e;
+  --ion-color-success-tint: #2e7548;
+
+  --ion-color-warning: #805500;
+  --ion-color-warning-rgb: 128, 85, 0;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #714b00;
+  --ion-color-warning-tint: #8d661a;
+
+  --ion-color-danger: #ab2430;
+  --ion-color-danger-rgb: 171, 36, 48;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #971f2a;
+  --ion-color-danger-tint: #b53a45;
+
+  --ion-color-medium: #505a52;
+  --ion-color-medium-rgb: 80, 90, 82;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
 }
 
 .dark-theme {
@@ -56,6 +89,36 @@
   --ion-color-primary-rgb: 0, 80, 0;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
+
+  --ion-color-secondary: #C89868;
+  --ion-color-secondary-rgb: 200, 152, 104;
+  --ion-color-secondary-contrast: #000000;
+  --ion-color-secondary-contrast-rgb: 0, 0, 0;
+
+  --ion-color-tertiary: #30C0D8;
+  --ion-color-tertiary-rgb: 48, 192, 216;
+  --ion-color-tertiary-contrast: #000000;
+  --ion-color-tertiary-contrast-rgb: 0, 0, 0;
+
+  --ion-color-success: #2dd55b;
+  --ion-color-success-rgb: 45, 213, 91;
+  --ion-color-success-contrast: #000000;
+  --ion-color-success-contrast-rgb: 0, 0, 0;
+
+  --ion-color-warning: #ffce31;
+  --ion-color-warning-rgb: 255, 206, 49;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast-rgb: 0, 0, 0;
+
+  --ion-color-danger: #f24c58;
+  --ion-color-danger-rgb: 242, 76, 88;
+  --ion-color-danger-contrast: #000000;
+  --ion-color-danger-contrast-rgb: 0, 0, 0;
+
+  --ion-color-medium: #989aa2;
+  --ion-color-medium-rgb: 152, 154, 162;
+  --ion-color-medium-contrast: #000000;
+  --ion-color-medium-contrast-rgb: 0, 0, 0;
 }
 
 .intermediate-theme {
