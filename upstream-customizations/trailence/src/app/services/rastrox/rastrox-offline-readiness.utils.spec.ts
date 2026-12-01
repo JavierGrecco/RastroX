@@ -76,6 +76,7 @@ describe('Rastrox offline readiness utilities', () => {
 
   it('rejects invalid coordinates and unsupported zooms', () => {
     expect(() => sampleRouteCoordinates([[0, 0], [181, 0]])).toThrowError(/coordenadas geográficas inválidas/i);
+    expect(() => sampleRouteCoordinates([[0, 0], [0, 0]])).toThrowError(/longitud suficiente/i);
     expect(() => toWebMercatorTile([0, 0], 25)).toThrowError(/zoom/i);
   });
 
