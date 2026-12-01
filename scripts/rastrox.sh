@@ -93,6 +93,7 @@ apply_patches() {
   fi
   python3 "$ROOT_DIR/scripts/apply_upstream_customizations.py"
   python3 "$ROOT_DIR/scripts/apply_tts_customizations.py"
+  python3 "$ROOT_DIR/scripts/validate_android_launch_baseline.py"
 }
 
 install_dependencies() {
@@ -163,6 +164,8 @@ build_debug() {
 
   # Copiar el flavor F-Droid, personalizado con la identidad RastroX.
   cp -R android/environments/fdroid/* android/
+  # Re-check after the flavor overlay: it can replace the base manifest/resources.
+  python3 "$ROOT_DIR/scripts/validate_android_launch_baseline.py"
 
   # Compile only BRouter's Java runtime modules and package them into Trailence's existing app/libs.
   # The independent BRouter Android application and its Gradle build are not included in this APK.
@@ -195,7 +198,28 @@ build_debug() {
     echo "El APK no declara android.permission.INTERNET; el planificador online nativo no podria funcionar." >&2
     exit 1
   fi
-  echo "Verificado: INTERNET esta disponible para RastroxTripPlugin; la red generica del WebView y la sincronizacion siguen bloqueadas."
+  for forbidden in "android.permission.ACCESS_BACKGROUND_LOCATION" "android.permission.REQUEST_INSTALL_PACKAGES"; do
+    if grep -Fq "$forbidden" <<< "$apk_permissions"; then
+      echo "El APK contiene un permiso no aprobado para el piloto: $forbidden" >&2
+      exit 1
+    fi
+  done
+
+  local apk_badging
+  apk_badging="$("$aapt" dump badging "$apk_path")"
+  if ! grep -Fq "targetSdkVersion:'36'" <<< "$apk_badging"; then
+    echo "El APK no declara target SDK 36." >&2
+    exit 1
+  fi
+  if ! grep -Fq "package: name='org.rastrox.app'" <<< "$apk_badging"; then
+    echo "El identificador de paquete del APK no es org.rastrox.app." >&2
+    exit 1
+  fi
+  if ! grep -Fq "application-label:'RastroX'" <<< "$apk_badging"; then
+    echo "El nombre visible del APK no es RastroX." >&2
+    exit 1
+  fi
+  echo "Verificado: targetSdk 36, paquete RastroX, INTERNET opt-in, sin ubicación always ni permiso de instalar paquetes."
 
   echo
   echo "APK generado:"

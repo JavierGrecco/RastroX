@@ -4,6 +4,7 @@
 from pathlib import Path
 import json
 import shutil
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = ROOT / "upstream" / "trailence-front"
@@ -195,15 +196,62 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
     if not path.is_file():
         raise SystemExit(f"Falta el archivo upstream esperado: {path}")
     current = path.read_text(encoding="utf-8")
-    if after in current:
-        return
-    count = current.count(before)
-    if count != 1:
-        raise SystemExit(
-            f"Conflicto de personalización en {relative_path}: "
-            f"texto original={count}, texto RastroX=0."
-        )
-    path.write_text(current.replace(before, after, 1), encoding="utf-8")
+
+    positions: list[int] = []
+    cursor = 0
+    while True:
+        index = current.find(before, cursor)
+        if index < 0:
+            break
+        positions.append(index)
+        cursor = index + 1
+
+    if after == "":
+        if not positions:
+            return
+        if len(positions) != 1:
+            raise SystemExit(
+                f"Conflicto de personalización en {relative_path}: "
+                f"texto original={len(positions)}, esperado=1."
+            )
+        index = positions[0]
+        updated = current[:index] + current[index + len(before):]
+    else:
+        after_positions: list[int] = []
+        cursor = 0
+        while True:
+            index = current.find(after, cursor)
+            if index < 0:
+                break
+            after_positions.append(index)
+            cursor = index + 1
+
+        # A replacement may itself contain the original anchor (e.g. an
+        # import line or CSS indentation). Such nested occurrences are already
+        # applied; only replace an original occurrence outside a full target.
+        active_positions = [
+            index for index in positions
+            if not any(
+                target <= index and index + len(before) <= target + len(after)
+                for target in after_positions
+            )
+        ]
+        if not active_positions:
+            if after_positions:
+                return
+            raise SystemExit(
+                f"Conflicto de personalización en {relative_path}: "
+                "no se encontró el texto original ni el reemplazo esperado."
+            )
+        if len(active_positions) != 1:
+            raise SystemExit(
+                f"Conflicto de personalización en {relative_path}: "
+                f"texto original independiente={len(active_positions)}, esperado=1."
+            )
+        index = active_positions[0]
+        updated = current[:index] + after + current[index + len(before):]
+
+    path.write_text(updated, encoding="utf-8")
     print(f"Personalizado: {relative_path}")
 
 
@@ -582,6 +630,197 @@ def install_intermediate_theme() -> None:
     )
 
 
+
+def install_rastrox_privacy_notice() -> None:
+    assets = UPSTREAM / "src" / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    notices = {
+        "es": "<!-- RASTROX_PILOT_PRIVACY_NOTICE -->\n<h2>Aviso de privacidad de RastroX — versión piloto</h2>\n<p><strong>Este aviso describe el comportamiento técnico de la versión piloto de RastroX.</strong> No sustituye una política de privacidad definitiva ni constituye una declaración de conformidad legal. Antes de distribuir la aplicación públicamente se deben completar y verificar la identidad y los datos de contacto del responsable del tratamiento, las bases jurídicas, los plazos de conservación y los derechos aplicables.</p>\n\n<h2>Datos que se procesan en el dispositivo</h2>\n<p>RastroX está configurado para trabajar principalmente en el dispositivo. Los recorridos y actividades pueden contener posición GPS, fecha y hora, altitud, velocidad, rumbo y precisión estimada. Los lugares guardados, rutas, preferencias, fotos y metadatos asociados se conservan en el almacenamiento privado de la aplicación. La importación de GPX, TCX, FIT, KML y KMZ se procesa localmente.</p>\n<p>El permiso de ubicación se solicita cuando el usuario utiliza una función que la necesita. Al iniciar una grabación o navegación, Android puede mantener un servicio de ubicación en primer plano con una notificación visible, incluso con la pantalla apagada. La sesión debe pausarse o finalizarse desde los controles de RastroX. Esta versión no solicita permiso de ubicación permanente <code>ACCESS_BACKGROUND_LOCATION</code>.</p>\n<p>La cámara o el selector de archivos solo se utilizan cuando el usuario elige añadir una foto o importar/exportar archivos. Las notificaciones se utilizan para informar del seguimiento GPS en curso.</p>\n\n<h2>Operaciones online opcionales</h2>\n<p>RastroX no sincroniza automáticamente la biblioteca, las actividades ni la ubicación con un servidor RastroX. Las peticiones web genéricas y la sincronización en segundo plano están desactivadas. Los mapas muestran únicamente teselas ya almacenadas o importadas por el usuario; cuando falta una tesela se intenta mostrar una de menor zoom desde la caché local. Esta versión no solicita teselas a proveedores cartográficos remotos ni realiza descargas automáticas.</p>\n<ul>\n<li><strong>Planificación de viajes:</strong> solo después de activar la opción correspondiente y confirmar el envío, la aplicación puede enviar el texto de origen y destino, coordenadas, consultas de lugares y datos de contexto necesarios para calcular rutas o recomendaciones a los proveedores externos seleccionados. Según la configuración, pueden intervenir OpenRouteService, OSRM, Photon, Overpass, Tavily y proveedores de IA (OpenAI, Gemini, DeepSeek, Groq, OpenRouter o Cerebras). Cada proveedor recibe la solicitud que necesita para prestar esa función y puede tratarla conforme a sus propias condiciones y políticas. Las credenciales que el usuario configura se protegen mediante Android Keystore en el dispositivo.</li>\n<li><strong>Descarga de una voz:</strong> si el usuario elige descargar un modelo de voz, el dispositivo solicita los archivos al origen indicado en el catálogo de voces (por ejemplo, GitHub o Hugging Face). El servidor de descarga puede recibir la dirección IP y los metadatos técnicos habituales de la conexión. La posición GPS, los recorridos y los destinos no se adjuntan a la descarga. El modelo se verifica mediante SHA-256 y, una vez instalado, la síntesis se ejecuta localmente.</li>\n</ul>\n<p>Los servicios externos pueden registrar direcciones IP, hora de solicitud, datos técnicos y el contenido enviado para prestar sus servicios. Antes de activar una operación online, revisá qué proveedor está configurado y sus condiciones.</p>\n\n<h2>Almacenamiento, exportación y eliminación</h2>\n<p>Los datos locales permanecen en el almacenamiento privado de RastroX hasta que el usuario los elimine, borre los datos de la aplicación o desinstale la aplicación. El backup automático de Android está desactivado para reducir la exposición de recorridos y ubicaciones; la transferencia entre dispositivos puede depender del fabricante. Exportá los recorridos y archivos importantes antes de borrar datos, desinstalar o cambiar de teléfono.</p>\n<p>Esta descripción no afirma que todos los datos locales estén cifrados. La protección del almacenamiento y de los datos sensibles debe seguir evaluándose conforme a OWASP MASVS antes de una distribución pública.</p>\n\n<h2>Responsable y contacto</h2>\n<p>La identidad legal del responsable de RastroX, su domicilio y un canal de contacto específico deben confirmarse con el titular del proyecto antes de publicar la aplicación. No se inventan esos datos en este aviso piloto.</p>\n",
+        "en": "<!-- RASTROX_PILOT_PRIVACY_NOTICE -->\n<h2>RastroX privacy notice — pilot version</h2>\n<p><strong>This notice describes the technical behavior of the RastroX pilot build.</strong> It is not a final legal privacy policy or a claim of legal compliance. Before public distribution, the data controller's identity and contact details, legal bases, retention periods and applicable user rights must be completed and verified.</p>\n\n<h2>Data processed on the device</h2>\n<p>RastroX is configured to work primarily on the device. Recorded activities and tracks may contain GPS location, date and time, altitude, speed, heading and estimated accuracy. Saved places, routes, preferences, photos and associated metadata are kept in the application's private storage. GPX, TCX, FIT, KML and KMZ imports are processed locally.</p>\n<p>Location permission is requested when the user starts a feature that needs it. When recording or navigation starts, Android may keep a foreground location service with a visible notification, including while the screen is off. The session should be paused or stopped using RastroX controls. This version does not request the permanent <code>ACCESS_BACKGROUND_LOCATION</code> permission.</p>\n<p>The camera or file picker is used only when the user chooses to add a photo or import/export files. Notifications inform the user about an active GPS session.</p>\n\n<h2>Optional online operations</h2>\n<p>RastroX does not automatically synchronize the library, activities or location with an RastroX server. Generic web requests and background synchronization are disabled. Maps display only tiles already stored or imported by the user; when a tile is missing, the app tries a lower-zoom tile from the local cache. This version does not request tiles from remote map providers or perform automatic tile downloads.</p>\n<ul>\n<li><strong>Trip planning:</strong> only after enabling the feature and confirming the transfer, the app may send origin/destination text, coordinates, place searches and the context needed to calculate routes or recommendations to the selected external providers. Depending on settings, these may include OpenRouteService, OSRM, Photon, Overpass, Tavily and AI providers (OpenAI, Gemini, DeepSeek, Groq, OpenRouter or Cerebras). Each provider receives the request needed to provide its service and may process it under its own terms and privacy policy. User-configured credentials are protected with Android Keystore on the device.</li>\n<li><strong>Voice model download:</strong> when the user chooses to download a voice model, the device requests files from the source listed in the voice catalogue (for example, GitHub or Hugging Face). The download host may receive the IP address and normal technical connection metadata. GPS location, tracks and saved destinations are not attached to the download. The model is SHA-256 verified and speech synthesis runs locally after installation.</li>\n</ul>\n<p>External providers may log IP addresses, request times, technical details and submitted content to operate their services. Before enabling an online operation, review the selected provider and its terms.</p>\n\n<h2>Storage, export and deletion</h2>\n<p>Local data remains in RastroX private storage until the user deletes it, clears app data or uninstalls the app. Android automatic backup is disabled to reduce exposure of tracks and location data; device-to-device transfer behavior may vary by manufacturer. Export important routes and files before clearing data, uninstalling or changing phones.</p>\n<p>This notice does not claim that all local data is encrypted. Storage and sensitive-data protections must continue to be assessed against OWASP MASVS before public distribution.</p>\n\n<h2>Controller and contact</h2>\n<p>The legal identity of the RastroX data controller, its address and a dedicated contact channel must be confirmed with the project owner before public release. Those details are not invented in this pilot notice.</p>\n",
+    }
+    # The upstream serves one HTML file per UI locale. Do not leave a legacy
+    # Trailence privacy document in another language; until a human translation is
+    # reviewed, serve the RastroX English pilot notice with an explicit language note.
+    for lang, message in {
+        "de": "Dieser Pilot-Datenschutzhinweis ist derzeit nur auf Englisch und Spanisch verfügbar. Die folgende englische Fassung beschreibt RastroX.",
+        "fr": "Cet avis de confidentialité pilote est actuellement disponible en anglais et en espagnol uniquement. La version anglaise suivante décrit RastroX.",
+        "it": "Questa informativa pilota è attualmente disponibile solo in inglese e spagnolo. La seguente versione inglese descrive RastroX.",
+        "pt": "Este aviso de privacidade piloto está disponível atualmente apenas em inglês e espanhol. A versão inglesa a seguir descreve o RastroX.",
+    }.items():
+        notices[lang] = (
+            '<!-- RASTROX_PILOT_PRIVACY_NOTICE -->\n'
+            f'<p><strong>{message}</strong></p>\n'
+            + notices["en"].replace("<!-- RASTROX_PILOT_PRIVACY_NOTICE -->\n", "", 1)
+        )
+
+    for lang, html in notices.items():
+        target = assets / f"privacy-policy.3.{lang}.html"
+        current = target.read_text(encoding="utf-8") if target.is_file() else ""
+        if current != html:
+            target.write_text(html, encoding="utf-8")
+            print(f"Aviso de privacidad RastroX actualizado: {target.name}")
+
+    replace_once(
+        "src/app/pages/privacy-policy/privacy-policy.page.ts",
+        "import { distinctUntilChanged } from 'rxjs';",
+        "import { catchError, distinctUntilChanged, of } from 'rxjs';",
+    )
+    replace_once(
+        "src/app/pages/privacy-policy/privacy-policy.page.ts",
+        """        this.injector.get(HttpClient).get(environment.assetsUrl + '/privacy-policy.3.' + lang + '.html', {responseType: 'text'})
+        .subscribe(html => {""",
+        """        this.injector.get(HttpClient).get(environment.assetsUrl + '/privacy-policy.3.' + lang + '.html', {responseType: 'text'}).pipe(
+          catchError(() => this.injector.get(HttpClient).get(environment.assetsUrl + '/privacy-policy.3.en.html', {responseType: 'text'})),
+          catchError(() => of('<h2>Privacy notice unavailable</h2><p>The privacy notice could not be loaded. Do not use optional online features until it is available.</p>')),
+        ).subscribe(html => {""",
+    )
+
+
+def install_android_security_baseline() -> None:
+    # The build overlays a distribution flavor after bootstrap. Apply the same
+    # permission/component rules to every source manifest so no overlay restores
+    # broad permissions or drops the navigation foreground service.
+    manifests = [
+        "android/app/src/main/AndroidManifest.xml",
+        "android/environments/fdroid/app/src/main/AndroidManifest.xml",
+        "android/environments/playstore/app/src/main/AndroidManifest.xml",
+        "android/environments/appgallery/app/src/main/AndroidManifest.xml",
+    ]
+    for manifest in manifests:
+        if not (UPSTREAM / manifest).is_file():
+            continue
+        replace_once(
+            manifest,
+            'android:allowBackup="true"',
+            'android:allowBackup="false"',
+        )
+        replace_once(
+            manifest,
+            '    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n',
+            "",
+        )
+        replace_once(
+            manifest,
+            '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n',
+            "",
+        )
+        replace_once(
+            manifest,
+            '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />',
+            '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+        )
+        replace_once(
+            manifest,
+            '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />',
+            '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+        )
+        replace_once(
+            manifest,
+            """      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService"
+        android:enabled="true"
+        android:exported="true"
+        android:foregroundServiceType="location" />""",
+            """      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService"
+        android:enabled="true"
+        android:exported="false"
+        android:foregroundServiceType="location" />""",
+        )
+        insert_before_once(
+            manifest,
+            """      <service
+        android:name="org.trailence.geolocation.BackgroundGeolocationService""",
+            "android:name=\"org.trailence.routing.RastroxNavigationService\"",
+            """      <service
+        android:name="org.trailence.routing.RastroxNavigationService"
+        android:enabled="true"
+        android:exported="false"
+        android:foregroundServiceType="location" />
+""",
+        )
+        manifest_text = (UPSTREAM / manifest).read_text(encoding="utf-8")
+        receiver_before = '<receiver android:name="org.trailence.InstallReceiver" />'
+        receiver_after = '<receiver android:name="org.trailence.InstallReceiver" android:exported="false" />'
+        if receiver_before in manifest_text:
+            replace_once(manifest, receiver_before, receiver_after)
+        elif receiver_after not in manifest_text:
+            # Flavors that ship a no-op updater may omit the receiver entirely.
+            # Do not add an unused broadcast entry or fail on its absence.
+            pass
+
+    # Flavor overlays are copied over android/ during APK packaging. Keep their
+    # package id and launcher label aligned with the RastroX application identity.
+    for flavor in ("fdroid", "playstore", "appgallery"):
+        flavor_gradle = f"android/environments/{flavor}/app.gradle"
+        if (UPSTREAM / flavor_gradle).is_file():
+            gradle_content = (UPSTREAM / flavor_gradle).read_text(encoding="utf-8")
+            if "appId = 'org.rastrox.app'" not in gradle_content:
+                replace_once(flavor_gradle, "appId = 'trailence.org'", "appId = 'org.rastrox.app'")
+
+        flavor_strings = f"android/environments/{flavor}/app/src/main/res/values/strings.xml"
+        if (UPSTREAM / flavor_strings).is_file():
+            tree = ET.parse(UPSTREAM / flavor_strings)
+            root = tree.getroot()
+            values = {node.get("name"): node for node in root.findall("string")}
+            required_values = {
+                "app_name": "RastroX",
+                "title_activity_main": "RastroX",
+                "package_name": "org.rastrox.app",
+                "custom_url_scheme": "org.rastrox.app",
+            }
+            missing_values = set(required_values) - values.keys()
+            if missing_values:
+                raise SystemExit(
+                    f"Faltan recursos de identidad en {flavor_strings}: {', '.join(sorted(missing_values))}"
+                )
+            changed = False
+            for name, value in required_values.items():
+                if values[name].text != value:
+                    values[name].text = value
+                    changed = True
+            if changed:
+                tree.write(UPSTREAM / flavor_strings, encoding="utf-8", xml_declaration=True)
+                print(f"Identidad RastroX aplicada a {flavor_strings}")
+
+    for security_config in [
+        "android/app/src/main/res/xml/network_security_config.xml",
+        "android/environments/fdroid/app/src/main/res/xml/network_security_config.xml",
+        "android/environments/playstore/app/src/main/res/xml/network_security_config.xml",
+        "android/environments/appgallery/app/src/main/res/xml/network_security_config.xml",
+    ]:
+        if (UPSTREAM / security_config).is_file():
+            replace_once(
+                security_config,
+                """<network-security-config>
+  <domain-config cleartextTrafficPermitted="false">""",
+                """<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="false">""",
+            )
+
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "    WebView.setWebContentsDebuggingEnabled(true);",
+        "    WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);",
+    )
+    replace_once(
+        "src/app/components/menus/global-menu/menu.component.scss",
+        "    min-height: 34px;",
+        "    min-height: 48px;",
+    )
+    replace_once(
+        "src/app/components/menus/global-menu/menu.component.scss",
+        "  min-height: 36px;",
+        "  min-height: 48px;",
+    )
+    replace_once(
+        "src/app/app.component.scss",
+        "  min-height: 44px;",
+        "  min-height: 48px;",
+    )
+
+
 def install_android_plugin() -> None:
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
@@ -618,6 +857,8 @@ def main() -> None:
     install_intermediate_theme()
     install_tts_preferences()
     install_rastrox_menu_shortcuts()
+    install_rastrox_privacy_notice()
+    install_android_security_baseline()
     install_android_plugin()
     install_brouter_hint_adapter()
 

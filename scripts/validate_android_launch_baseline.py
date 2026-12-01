@@ -25,19 +25,18 @@ def read(relative: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def validate() -> None:
-    manifest_path = ANDROID / "app/src/main/AndroidManifest.xml"
+def validate_manifest(relative_path: str) -> None:
+    manifest_path = UPSTREAM / relative_path
     try:
         manifest = ET.parse(manifest_path).getroot()
     except (OSError, ET.ParseError) as exc:
-        fail(f"cannot parse AndroidManifest.xml: {exc}")
+        fail(f"cannot parse {relative_path}: {exc}")
 
     app = manifest.find("application")
     if app is None:
-        fail("AndroidManifest.xml has no application element")
-
+        fail(f"{relative_path} has no application element")
     if app.get(ANDROID_NS + "allowBackup") != "false":
-        fail("automatic app backup must be disabled for local GPS/activity data")
+        fail(f"{relative_path}: automatic app backup must be disabled")
 
     expected_permissions = {
         "android.permission.INTERNET",
@@ -47,65 +46,150 @@ def validate() -> None:
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.POST_NOTIFICATIONS",
     }
-    permissions = {
-        node.get(ANDROID_NS + "name")
-        for node in manifest.findall("uses-permission")
-    }
-    missing = expected_permissions - permissions
+    permission_nodes = manifest.findall("uses-permission")
+    permissions = {node.get(ANDROID_NS + "name"): node for node in permission_nodes}
+    missing = expected_permissions - permissions.keys()
     if missing:
-        fail(f"missing required permissions: {', '.join(sorted(missing))}")
+        fail(f"{relative_path}: missing permissions {', '.join(sorted(missing))}")
 
     forbidden_permissions = {
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.REQUEST_INSTALL_PACKAGES",
     }
-    present_forbidden = forbidden_permissions & permissions
+    present_forbidden = forbidden_permissions & permissions.keys()
     if present_forbidden:
-        fail(f"unnecessary/restricted permissions remain: {', '.join(sorted(present_forbidden))}")
+        fail(f"{relative_path}: forbidden/unnecessary permissions {', '.join(sorted(present_forbidden))}")
 
-    service = next(
-        (
-            node for node in app.findall("service")
-            if node.get(ANDROID_NS + "name")
-            == "org.trailence.geolocation.BackgroundGeolocationService"
-        ),
-        None,
+    for legacy_permission in (
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+    ):
+        node = permissions.get(legacy_permission)
+        if node is not None:
+            max_sdk = node.get(ANDROID_NS + "maxSdkVersion")
+            if max_sdk is None or int(max_sdk) > 28:
+                fail(f"{relative_path}: {legacy_permission} must be limited to API 28 (camera gallery compatibility only)")
+
+    expected_services = (
+        "org.trailence.geolocation.BackgroundGeolocationService",
+        "org.trailence.routing.RastroxNavigationService",
     )
-    if service is None:
-        fail("background geolocation foreground service declaration is missing")
-    if service.get(ANDROID_NS + "exported") != "false":
-        fail("BackgroundGeolocationService must not be exported")
-    if service.get(ANDROID_NS + "foregroundServiceType") != "location":
-        fail("BackgroundGeolocationService must declare foregroundServiceType=location")
+    for service_name in expected_services:
+        service = next(
+            (node for node in app.findall("service")
+             if node.get(ANDROID_NS + "name") == service_name),
+            None,
+        )
+        if service is None:
+            fail(f"{relative_path}: missing foreground location service {service_name}")
+        if service.get(ANDROID_NS + "exported") != "false":
+            fail(f"{relative_path}: {service_name} must not be exported")
+        if service.get(ANDROID_NS + "foregroundServiceType") != "location":
+            fail(f"{relative_path}: {service_name} must declare foregroundServiceType=location")
 
     provider = next(
-        (
-            node for node in app.findall("provider")
-            if node.get(ANDROID_NS + "name") == "androidx.core.content.FileProvider"
-        ),
+        (node for node in app.findall("provider")
+         if node.get(ANDROID_NS + "name") == "androidx.core.content.FileProvider"),
         None,
     )
     if provider is not None and provider.get(ANDROID_NS + "exported") != "false":
-        fail("FileProvider must not be exported")
+        fail(f"{relative_path}: FileProvider must not be exported")
 
-    security_path = ANDROID / "app/src/main/res/xml/network_security_config.xml"
+    receiver = next(
+        (node for node in app.findall("receiver")
+         if node.get(ANDROID_NS + "name") == "org.trailence.InstallReceiver"),
+        None,
+    )
+    if receiver is not None and receiver.get(ANDROID_NS + "exported") != "false":
+        fail(f"{relative_path}: InstallReceiver must not be exported")
+
+    security_path = manifest_path.parent / "res" / "xml" / "network_security_config.xml"
     try:
         security = ET.parse(security_path).getroot()
     except (OSError, ET.ParseError) as exc:
-        fail(f"cannot parse network_security_config.xml: {exc}")
+        fail(f"cannot parse {security_path.relative_to(UPSTREAM)}: {exc}")
     base = security.find("base-config")
     if base is None or base.get("cleartextTrafficPermitted") != "false":
-        fail("cleartext HTTP must be disabled by the base network security config")
+        fail(f"{relative_path}: cleartext HTTP must be disabled by base network config")
+
+
+def validate() -> None:
+    manifests = [
+        "android/app/src/main/AndroidManifest.xml",
+        "android/environments/fdroid/app/src/main/AndroidManifest.xml",
+        "android/environments/playstore/app/src/main/AndroidManifest.xml",
+        "android/environments/appgallery/app/src/main/AndroidManifest.xml",
+    ]
+    for manifest in manifests:
+        validate_manifest(manifest)
+
+    for flavor in ("fdroid", "playstore", "appgallery"):
+        gradle_path = f"android/environments/{flavor}/app.gradle"
+        if not (UPSTREAM / gradle_path).is_file():
+            fail(f"missing distribution flavor config: {gradle_path}")
+        if "appId = 'org.rastrox.app'" not in read(gradle_path):
+            fail(f"{flavor} flavor must use package id org.rastrox.app")
+
+        strings_path = f"android/environments/{flavor}/app/src/main/res/values/strings.xml"
+        try:
+            strings_root = ET.parse(UPSTREAM / strings_path).getroot()
+        except (OSError, ET.ParseError) as exc:
+            fail(f"cannot parse {strings_path}: {exc}")
+        values = {node.get("name"): node.text for node in strings_root.findall("string")}
+        if values.get("app_name") != "RastroX" or values.get("title_activity_main") != "RastroX":
+            fail(f"{flavor} launcher label must be RastroX")
+        if values.get("package_name") != "org.rastrox.app":
+            fail(f"{flavor} package_name resource must match org.rastrox.app")
+
+    preferences_ts = read("src/app/pages/preferences/preferences.page.ts")
+    for marker in (
+        "import { RastroXTtsService, RastroXTtsVoice }",
+        "  ttsVoices: RastroXTtsVoice[] = [];",
+        "  ttsSelectedVoice = 'daniela-ar';",
+        "  ttsAcceptLaura = false;",
+    ):
+        if preferences_ts.count(marker) != 1:
+            fail(f"Preferences TTS customization must appear exactly once: {marker}")
+    global_styles = read("src/global.scss")
+    if global_styles.count('@use "style/rastrox-theme.scss";') != 1:
+        fail("RastroX theme stylesheet must be imported exactly once")
 
     main_activity = read("android/app/src/main/java/org/trailence/MainActivity.java")
-    if "WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);" not in main_activity:
-        fail("WebView debugging must be enabled only for debuggable builds")
+    if "WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);" not in main_activity:
+        fail("WebView debugging must be enabled only when the installed package is debuggable")
     if "WebView.setWebContentsDebuggingEnabled(true);" in main_activity:
         fail("WebView debugging is hard-coded on")
 
+    privacy_page = read("src/app/pages/privacy-policy/privacy-policy.page.ts")
+    for lang in ("es", "en", "de", "fr", "it", "pt"):
+        privacy = read(f"src/assets/privacy-policy.3.{lang}.html")
+        if "RASTROX_PILOT_PRIVACY_NOTICE" not in privacy:
+            fail(f"{lang} RastroX pilot privacy notice was not generated")
+        if "Trailence" in privacy:
+            fail(f"{lang} privacy page still contains legacy Trailence data disclosures")
+    if "catchError" not in privacy_page or "privacy-policy.3.en.html" not in privacy_page:
+        fail("privacy page must fall back to English instead of rendering blank")
+
+    preferences_ts = read("src/app/pages/preferences/preferences.page.ts")
+    if preferences_ts.count("import { RastroXTtsService, RastroXTtsVoice }") != 1:
+        fail("preferences page must contain exactly one RastroX TTS service import")
+    for member, declaration in (
+        ("ttsVoices", r"^  ttsVoices\s*:"),
+        ("ttsSelectedVoice", r"^  ttsSelectedVoice\s*="),
+        ("ttsSpeed", r"^  ttsSpeed\s*="),
+        ("ttsBusy", r"^  ttsBusy\s*="),
+        ("ttsPlayingVoice", r"^  ttsPlayingVoice\s*="),
+        ("ttsAcceptLaura", r"^  ttsAcceptLaura\s*="),
+    ):
+        if len(re.findall(declaration, preferences_ts, flags=re.MULTILINE)) != 1:
+            fail(f"preferences page must contain exactly one {member} class-field declaration")
+    global_scss = read("src/global.scss")
+    if global_scss.count('@use "style/rastrox-theme.scss";') != 1:
+        fail("RastroX theme stylesheet must be imported exactly once")
+
     variables = read("android/variables.gradle")
     for name in ("compileSdkVersion", "targetSdkVersion"):
-        match = re.search(rf"\\b{name}\\s*=\\s*(\\d+)", variables)
+        match = re.search(rf"\b{name}\s*=\s*(\d+)", variables)
         if match is None or int(match.group(1)) < 36:
             fail(f"{name} must be at least 36 for current Android/Play requirements")
 
@@ -118,12 +202,16 @@ def validate() -> None:
 
     print("Android launch baseline: PASS")
     print("  - target/compile SDK >= 36")
+    print("  - all distribution flavors verified (debug, F-Droid, Play, AppGallery)")
+    print("  - flavor applicationId and launcher label are RastroX")
     print("  - local GPS data backup disabled")
     print("  - no background-location or package-installer permission")
-    print("  - location FGS is private, typed and notification-capable")
-    print("  - WebView debugging is debug-build only")
+    print("  - legacy shared-storage permissions limited to API 28")
+    print("  - both location foreground services are private and typed")
+    print("  - WebView debugging is enabled only for debuggable packages")
     print("  - cleartext HTTP is denied by default")
     print("  - navigation and menu touch targets >= 48px")
+    print("  - RastroX pilot privacy notice available in Spanish, English and explicit English fallback for other locales")
 
 
 if __name__ == "__main__":

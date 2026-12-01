@@ -12,7 +12,7 @@ Los puntos de entrada visibles también se unifican bajo la marca RastroX: títu
 
 Las vistas Ionic heredan los colores semánticos del tema: fondo, texto, superficies, controles primarios, estados de éxito/advertencia/error y separadores. La nueva hoja RastroX añade tokens de foreground, fondo/superficie, texto secundario y foco para mantener consistentes los componentes propios.
 
-El panel de navegación en vivo, la barra de estado GPS y sus controles dejaron de usar una tarjeta azul fija y un aviso naranja semitransparente. Ahora toman colores de los tokens activos. Se agregaron estados de foco visibles, etiquetas accesibles para progreso/estado y controles táctiles de al menos 44 px en ese panel. Se respeta `prefers-reduced-motion` y el modo de colores forzados.
+El panel de navegación en vivo, la barra de estado GPS y sus controles dejaron de usar una tarjeta azul fija y un aviso naranja semitransparente. Ahora toman colores de los tokens activos. Se agregaron estados de foco visibles, etiquetas accesibles para progreso/estado y controles táctiles de al menos 48 px en el menú y panel GPS, pendientes de confirmar en dp físicos sobre los dispositivos objetivo. Se respeta `prefers-reduced-motion` y el modo de colores forzados.
 
 El mapa conserva controles visuales propios sobre la cartografía: los botones del mapa se mantienen con contraste respecto de las teselas, independientemente del tema de la interfaz. El modo de mapa oscuro sigue siendo un ajuste separado del tema de la aplicación.
 
