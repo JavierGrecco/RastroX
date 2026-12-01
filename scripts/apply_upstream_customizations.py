@@ -2017,12 +2017,12 @@ import org.trailence.routing.RastroxTripPlugin;
     replace_once(
         "src/app/components/map/map.component.ts",
         "import { DownloadMapTool } from './tools/download-map-tool';\n",
-        "import { RastroxImportMapPackTool } from './tools/rastrox-import-map-pack-tool';\nimport { RastroxBRouterSegmentsTool } from './tools/rastrox-brouter-segments-tool';\nimport { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+        "import { RastroxOfflineMapsTool } from './tools/rastrox-offline-maps-tool';\nimport { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
     )
     replace_once(
         "src/app/components/map/map.component.ts",
         "new DownloadMapTool(this.downloadMapTrail).toMenuItem(() => this.getToolContext())",
-        "new RastroxImportMapPackTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterSegmentsTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+        "new RastroxOfflineMapsTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
     )
 
     # Store imported offline map tiles in the same local cache used by Leaflet.
@@ -2064,12 +2064,12 @@ import org.trailence.routing.RastroxTripPlugin;
     replace_once(
         "src/app/components/map/map.component.ts",
         "import { DownloadMapTool } from './tools/download-map-tool';\n",
-        "import { RastroxImportMapPackTool } from './tools/rastrox-import-map-pack-tool';\nimport { RastroxBRouterSegmentsTool } from './tools/rastrox-brouter-segments-tool';\nimport { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+        "import { RastroxOfflineMapsTool } from './tools/rastrox-offline-maps-tool';\nimport { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
     )
     replace_once(
         "src/app/components/map/map.component.ts",
         "new DownloadMapTool(this.downloadMapTrail).toMenuItem(() => this.getToolContext())",
-        "new RastroxImportMapPackTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterSegmentsTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+        "new RastroxOfflineMapsTool().toMenuItem(() => this.getToolContext()),\n      new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
     )
 
     replace_once(
