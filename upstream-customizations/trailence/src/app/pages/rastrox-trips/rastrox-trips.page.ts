@@ -16,6 +16,7 @@ import { TrailCollectionService } from '@trailence/services/database/trail-colle
 import { TrailSourceType } from '@trailence/model/dto/trail';
 import { importGpx } from '@trailence/services/functions/import';
 import { firstValueFrom } from 'rxjs';
+import { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';
 
 class TripRouteMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -86,6 +87,7 @@ export class RastroxTripsPage {
     private readonly destinations: SavedDestinationsService,
     private readonly collections: TrailCollectionService,
     private readonly injector: Injector,
+    private readonly navigation: RastroxNavigationService,
   ) {}
 
   get selectedRoute(): RastroxTripRoute | undefined {
@@ -250,6 +252,29 @@ export class RastroxTripsPage {
   googleMapsUrl(place: RastroxTripPlace): string {
     const query = [place.name, place.locality].filter(Boolean).join(', ');
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+  }
+
+  async navigateSelectedRoute(): Promise<void> {
+    const route = this.selectedDetour ?? this.selectedRoute;
+    if (!route || route.geometry.coordinates.length < 2) {
+      this.error = 'Elegí primero una ruta con geometría GPS.';
+      return;
+    }
+    this.error = '';
+    this.statusText = 'Iniciando navegación GPS y voz en español latinoamericano…';
+    try {
+      await this.navigation.startRoute(
+        route.label,
+        [route.geometry.coordinates.map(([longitude, latitude]) => ({
+          lat: Number(latitude),
+          lng: Number(longitude),
+        }))],
+      );
+      this.statusText = 'Navegación en vivo iniciada. Seguirá funcionando con la pantalla apagada y sin conexión.';
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : String(error);
+      this.statusText = '';
+    }
   }
 
   async saveSelectedRoute(): Promise<void> {
