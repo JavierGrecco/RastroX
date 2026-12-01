@@ -322,6 +322,10 @@
           maxlength="2000"
         ></ion-textarea>
       }
+      <ion-button expand="block" fill="outline" (click)="useCurrentLocation()">
+        <ion-icon name="locate" slot="start"></ion-icon>
+        Capturar ubicación GPS en este lugar
+      </ion-button>
       <div class="coordinates-grid">
         <ion-input
           type="number"
