@@ -51,23 +51,67 @@
 
     <div class="destination-list-header">
       <h2>{{i18n.texts.pages.rastrox_destinations.list_title}}</h2>
+      <p>Tu biblioteca personal. Cada lugar conserva país, provincia, departamento, localidad, actividad y fuente.</p>
     </div>
 
     @if (destinations$ | async; as saved) {
-      @if (saved.length === 0) {
+      <div class="catalog-filters">
+        <ion-input label="Buscar en mis destinos" labelPlacement="stacked" [(ngModel)]="savedSearch"></ion-input>
+        <ion-select label="País" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCountryFilter">
+          <ion-select-option value="">Todos</ion-select-option>
+          @for (value of savedFilterOptions(saved, 'country'); track value) {
+            <ion-select-option [value]="value">{{value}}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select label="Provincia / estado" labelPlacement="stacked" interface="popover" [(ngModel)]="savedProvinceFilter">
+          <ion-select-option value="">Todas</ion-select-option>
+          @for (value of savedFilterOptions(saved, 'province'); track value) {
+            <ion-select-option [value]="value">{{value}}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select label="Localidad" labelPlacement="stacked" interface="popover" [(ngModel)]="savedLocalityFilter">
+          <ion-select-option value="">Todas</ion-select-option>
+          @for (value of savedFilterOptions(saved, 'locality'); track value) {
+            <ion-select-option [value]="value">{{value}}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select label="Actividad" labelPlacement="stacked" interface="popover" [(ngModel)]="savedActivityFilter">
+          <ion-select-option value="">Todas</ion-select-option>
+          @for (value of activityOptions; track value) {
+            <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select label="Tipo de lugar" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCategoryFilter">
+          <ion-select-option value="">Todos</ion-select-option>
+          @for (value of destinationCategories; track value) {
+            <ion-select-option [value]="value">{{categoryLabel(value)}}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+      <div class="destination-list-count">{{filterDestinations(saved).length}} de {{saved.length}} destinos</div>
+      @if (filterDestinations(saved).length === 0) {
         <div class="empty-state">
           <ion-icon name="location-outline"></ion-icon>
-          <div>{{i18n.texts.pages.rastrox_destinations.empty}}</div>
+          <div>{{saved.length === 0 ? i18n.texts.pages.rastrox_destinations.empty : 'No hay destinos con esos filtros.'}}</div>
         </div>
       } @else {
         <ion-list lines="full">
-          @for (destination of saved; track destination.id) {
+          @for (destination of filterDestinations(saved); track destination.id) {
             <ion-item>
               <ion-icon name="location" slot="start" color="primary"></ion-icon>
               <ion-label>
                 <h2>{{destination.name}}</h2>
-                <p class="destination-category">{{destinationCategoryLabel(destination.category)}}</p>
+                <p class="destination-category">{{categoryLabel(destination.category)}}</p>
                 <p>{{destination.latitude}}, {{destination.longitude}}</p>
+                @if (destination.geography?.countryName || destination.geography?.provinceName || destination.geography?.localityName) {
+                  <p>{{destination.geography?.localityName}}, {{destination.geography?.provinceName}}, {{destination.geography?.countryName}}</p>
+                }
+                @if (destination.activities?.length) {
+                  <p>Actividades: {{destination.activities?.map(activityLabel).join(' · ')}}</p>
+                }
+                @if (destination.access) {
+                  <p>{{accessLabel(destination.access)}}</p>
+                }
                 @if (destination.fishingDetails?.species) {
                   <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
                 }
@@ -108,6 +152,62 @@
         </ion-list>
       }
     }
+
+    <section class="catalog-section">
+      <div class="destination-list-header">
+        <h2>Explorar catálogo turístico de Misiones</h2>
+        <p>Fichas públicas y referencias para organizar excursiones. Las ubicaciones sin coordenadas verificadas no se dibujan en el mapa hasta que las completes.</p>
+      </div>
+      <div class="catalog-filters">
+        <ion-input label="Buscar lugar, salto o reserva" labelPlacement="stacked" [(ngModel)]="catalogSearch"></ion-input>
+        <ion-select label="Localidad" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogLocalityFilter">
+          <ion-select-option value="">Todas</ion-select-option>
+          @for (value of catalogLocalities(); track value) {
+            <ion-select-option [value]="value">{{value}}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select label="Tipo de atractivo" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogKindFilter">
+          <ion-select-option value="">Todos</ion-select-option>
+          @for (value of catalogKinds(); track value) {
+            <ion-select-option [value]="value">{{placeKindLabel(value)}}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select label="Actividad" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogActivityFilter">
+          <ion-select-option value="">Todas</ion-select-option>
+          @for (value of activityOptions; track value) {
+            <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
+          }
+        </ion-select>
+      </div>
+      <div class="destination-list-count">{{filteredCatalogPlaces().length}} lugares encontrados · {{catalogPlaces.length}} en el catálogo</div>
+      <ion-list lines="full">
+        @for (place of filteredCatalogPlaces(); track place.id) {
+          <ion-item>
+            <ion-icon name="leaf" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h2>{{place.name}}</h2>
+              <p class="destination-category">{{placeKindLabel(place.kind)}} · {{place.geography.localityName ?? 'Localidad por confirmar'}} · {{place.geography.tourismRegion}}</p>
+              <p>{{place.summary}}</p>
+              <p>Actividades: {{place.activities.map(activityLabel).join(' · ')}}</p>
+              <p>{{accessLabel(place.access)}} · Verificación: {{place.verification}}</p>
+              @if (place.note) {
+                <p>{{place.note}}</p>
+              }
+              <p class="source-url">Fuente: {{place.sources[0]?.name}} · {{place.sources[0]?.url}}</p>
+              @if (place.latitude !== undefined && place.longitude !== undefined) {
+                <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}})</p>
+              }
+            </ion-label>
+            <ion-buttons slot="end">
+              <ion-button fill="clear" (click)="addCatalogPlace(place)" aria-label="Incorporar a mis destinos">
+                <ion-icon name="bookmark"></ion-icon>
+              </ion-button>
+            </ion-buttons>
+          </ion-item>
+        }
+      </ion-list>
+      <p class="catalog-disclaimer">El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma.</p>
+    </section>
   </div>
 </ion-content>
 
@@ -138,15 +238,39 @@
         rows="2"
       ></ion-textarea>
       <ion-select
-        label="{{i18n.texts.pages.rastrox_destinations.category}}"
+        label="Tipo de lugar"
         labelPlacement="stacked"
         interface="popover"
         [(ngModel)]="category"
       >
         @for (categoryOption of destinationCategories; track categoryOption) {
-          <ion-select-option [value]="categoryOption">{{destinationCategoryLabel(categoryOption)}}</ion-select-option>
+          <ion-select-option [value]="categoryOption">{{categoryLabel(categoryOption)}}</ion-select-option>
         }
       </ion-select>
+      <div class="geography-heading">Clasificación geográfica para filtros</div>
+      <ion-input label="País" labelPlacement="stacked" [(ngModel)]="geographyCountryName" maxlength="120"></ion-input>
+      <div class="coordinates-grid">
+        <ion-input label="Código país (ISO)" labelPlacement="stacked" [(ngModel)]="geographyCountryCode" maxlength="3"></ion-input>
+        <ion-input label="Provincia / estado" labelPlacement="stacked" [(ngModel)]="geographyProvinceName" maxlength="120"></ion-input>
+      </div>
+      <ion-input label="Departamento / partido" labelPlacement="stacked" [(ngModel)]="geographyDepartment" maxlength="120"></ion-input>
+      <div class="coordinates-grid">
+        <ion-input label="Localidad" labelPlacement="stacked" [(ngModel)]="geographyLocality" maxlength="120"></ion-input>
+        <ion-input label="Región turística / zona" labelPlacement="stacked" [(ngModel)]="geographyRegion" maxlength="120"></ion-input>
+      </div>
+      <ion-select label="Actividades disponibles" labelPlacement="stacked" interface="popover" [multiple]="true" [(ngModel)]="activities">
+        @for (activity of activityOptions; track activity) {
+          <ion-select-option [value]="activity">{{activityLabel(activity)}}</ion-select-option>
+        }
+      </ion-select>
+      <ion-select label="Condición de acceso" labelPlacement="stacked" interface="popover" [(ngModel)]="access">
+        <ion-select-option value="unknown">No confirmado</ion-select-option>
+        <ion-select-option value="check-before-visit">Consultar antes de visitar</ion-select-option>
+        <ion-select-option value="public-confirmed">Acceso público confirmado</ion-select-option>
+        <ion-select-option value="private-permission">Propiedad privada / permiso</ion-select-option>
+        <ion-select-option value="seasonal-or-weather-dependent">Sujeto a clima / nivel del río</ion-select-option>
+      </ion-select>
+      <ion-input label="URL de la fuente / ficha original" labelPlacement="stacked" [(ngModel)]="sourceUrl" maxlength="2000"></ion-input>
       @if (category === 'fishing') {
         <div class="fishing-details-heading">{{i18n.texts.pages.rastrox_destinations.fishing_details_title}}</div>
         <ion-input
