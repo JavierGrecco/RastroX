@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Injector, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
-import { AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonTitle, IonToolbar, IonSelect, IonSelectOption } from '@ionic/angular';
+import { AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonTitle, IonToolbar, IonSelect, IonSelectOption, IonSegment, IonSegmentButton } from '@ionic/angular';
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '@trailence/components/header/header.component';
@@ -19,7 +19,7 @@ import {
 } from '@trailence/services/rastrox/saved-destinations.utils';
 import { BinaryContent } from '@trailence/utils/binary-content';
 import { OpenFileRequest } from '@trailence/services/file/file.interface';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest, firstValueFrom, map } from 'rxjs';
 import Trailence from '@trailence/services/trailence.service';
 import { Capacitor } from '@capacitor/core';
 
@@ -75,7 +75,7 @@ class SavedDestinationMapElement implements MapElement {
     HeaderComponent,
     MapComponent,
     IonContent, IonButton, IonButtons, IonIcon, IonInput, IonItem, IonLabel,
-    IonList, IonModal, IonTextarea, IonHeader, IonToolbar, IonTitle, IonFooter, IonSelect, IonSelectOption,
+    IonList, IonModal, IonTextarea, IonHeader, IonToolbar, IonTitle, IonFooter, IonSelect, IonSelectOption, IonSegment, IonSegmentButton,
   ],
 })
 export class RastroxDestinationsPage {
@@ -84,6 +84,8 @@ export class RastroxDestinationsPage {
   public readonly destinations$: Observable<SavedDestination[]>;
   public readonly mapElements$: Observable<MapElement[]>;
   public readonly catalogPlaces = MISIONES_PLACE_CATALOG;
+  public destinationView: 'explore' | 'saved' = 'explore';
+  private readonly destinationViewSubject = new BehaviorSubject<'explore' | 'saved'>('explore');
 
   public savedSearch = '';
   public savedCountryFilter = '';
@@ -159,14 +161,20 @@ export class RastroxDestinationsPage {
     private readonly files: FileService,
   ) {
     this.destinations$ = destinations.destinations$;
-    this.mapElements$ = this.destinations$.pipe(
-      map(items => [
-        ...items.map(item => new SavedDestinationMapElement(item)),
-        ...MISIONES_PLACE_CATALOG
+    this.mapElements$ = combineLatest([this.destinations$, this.destinationViewSubject]).pipe(
+      map(([items, view]) => view === 'saved'
+        ? items.map(item => new SavedDestinationMapElement(item))
+        : MISIONES_PLACE_CATALOG
           .filter(item => isCatalogPlaceMappable(item) && !items.some(saved => saved.catalogPlaceId === item.id))
           .map(item => new CatalogPlaceMapElement(item)),
-      ]),
+      ),
     );
+  }
+
+  setDestinationView(value: string): void {
+    this.destinationView = value === 'saved' ? 'saved' : 'explore';
+    this.destinationViewSubject.next(this.destinationView);
+    this.formError = '';
   }
 
   mapClick(position: L.LatLngLiteral): void {
