@@ -26,7 +26,7 @@ def ensure_optional_native_networking(manifest_text: str) -> str:
     if not isinstance(manifest_text, str) or "<manifest" not in manifest_text:
         raise ValueError("AndroidManifest.xml no parece ser un manifiesto válido.")
 
-    content = _REMOVE_INTERNET_PERMISSION.sub("\\n", manifest_text)
+    content = _REMOVE_INTERNET_PERMISSION.sub("\n", manifest_text)
     if _ACTIVE_INTERNET_PERMISSION.search(content):
         return content
 
@@ -34,14 +34,14 @@ def ensure_optional_native_networking(manifest_text: str) -> str:
     if permission_anchor in content:
         return content.replace(
             permission_anchor,
-            permission_anchor + "\\n" + _PERMISSION_LINE,
+            permission_anchor + "\n" + _PERMISSION_LINE,
             1,
         )
 
-    application = re.search(r"(?m)^[ \\t]*<application\\b", content)
+    application = re.search(r"(?m)^[ \t]*<application\b", content)
     if not application:
         raise ValueError("No se encontró dónde declarar INTERNET en AndroidManifest.xml.")
-    return content[:application.start()] + _PERMISSION_LINE + "\\n" + content[application.start():]
+    return content[:application.start()] + _PERMISSION_LINE + "\n" + content[application.start():]
 
 
 def update_android_manifest(path: Path) -> bool:
