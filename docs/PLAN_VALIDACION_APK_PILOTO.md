@@ -70,3 +70,17 @@ El APK queda **apto para prueba controlada** cuando CI está verde, el preflight
 - El preflight comprueba las teselas almacenadas en caché para la línea de ruta y tres niveles de zoom; no certifica todos los zooms intermedios ni una franja amplia fuera del recorrido.
 - La exportación FIT sin pérdida y el backup completo (fotos y mapas grandes incluidos) siguen siendo trabajo pendiente.
 - El recálculo de una ruta de automóvil no está implementado. El BRouter integrado ofrece perfiles de trekking, fastbike, gravel y MTB.
+
+
+## Estado de conectividad y carga del mapa online
+
+RastroX refleja ahora los eventos locales `navigator.onLine` de Android para informar si el dispositivo detecta una conexión de red. No ejecuta pings ni consultas de prueba a terceros. Esto permite que el renderizador intente la carga visible de OpenStreetMap y que, ante un fallo de `fetch` por CORS, pruebe el camino de imagen directa del navegador.
+
+**Importante:** `navigator.onLine` no garantiza salida real a Internet; una Wi-Fi sin acceso a Internet puede figurar como red activa. La carga de teselas debe verificarse por separado. Las únicas solicitudes de teselas habilitadas en el navegador son las teselas XYZ PNG visibles del host estándar `tile.openstreetmap.org`; no se habilitan búsquedas, APIs generales ni descargas anticipadas.
+
+Prueba física adicional:
+- [ ] Con Wi-Fi activa, confirmar que desaparezca el aviso de dispositivo sin conexión.
+- [ ] Abrir Explorar lugares y confirmar que se dibujen teselas de OSM y se mantenga visible la atribución.
+- [ ] Desconectar la red y confirmar que el aviso cambie; sin paquete raster local, el fondo cartográfico no debe presentarse como disponible.
+- [ ] Volver a conectar y confirmar que el mapa recupere teselas sin reiniciar la app.
+- [ ] Con una Wi-Fi conectada pero sin salida a Internet, comprobar que el aviso indique red disponible pero que el mapa comunique/represente que las teselas no cargan.
