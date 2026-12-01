@@ -10,14 +10,6 @@ on:
       - scripts/create_rastrox_brouter_pack.py
       - scripts/tests/test_fetch_misiones_brouter_segments.py
       - .github/workflows/brouter-misiones-pack.yml
-  push:
-    branches:
-      - feature/local-fit-parser
-    paths:
-      - scripts/fetch_misiones_brouter_segments.py
-      - scripts/create_rastrox_brouter_pack.py
-      - scripts/tests/test_fetch_misiones_brouter_segments.py
-      - .github/workflows/brouter-misiones-pack.yml
 
 permissions:
   contents: write
@@ -50,7 +42,7 @@ jobs:
           retention-days: 30
 
       - name: Version regional pack in the repository
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/feature/local-fit-parser') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/local-fit-parser') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/local-fit-parser' && github.event.pull_request.head.repo.full_name == github.repository)
+        if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/local-fit-parser') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/local-fit-parser' && github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           target="data/offline/brouter"
           mkdir -p "$target"
