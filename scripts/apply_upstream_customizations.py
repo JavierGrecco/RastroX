@@ -1410,6 +1410,18 @@ def main() -> None:
     loadComponent: () => import('../../pages/stats/stats.page').then(m => m.StatsPage)
   },
   {
+    path: 'rastrox',
+    loadComponent: () => import('../../pages/rastrox/rastrox.page').then(m => m.RastroxHubPage)
+  },
+  {
+    path: 'rastrox-trips',
+    loadComponent: () => import('../../pages/rastrox-trips/rastrox-trips.page').then(m => m.RastroxTripsPage)
+  },
+  {
+    path: 'rastrox-settings',
+    loadComponent: () => import('../../pages/rastrox-settings/rastrox-settings.page').then(m => m.RastroxSettingsPage)
+  },
+  {
     path: 'rastrox-destinations',
     loadComponent: () => import('../../pages/rastrox-destinations/rastrox-destinations.page').then(m => m.RastroxDestinationsPage)
   },
@@ -1423,6 +1435,17 @@ def main() -> None:
         """        <ion-item button (click)="router.navigateByUrl('/rastrox-destinations'); accountPopover.dismiss();" lines="full">
           <ion-icon slot="start" name="location"></ion-icon>
           <ion-label>{{i18n.texts.pages.rastrox_destinations.title}}</ion-label>
+        </ion-item>
+""",
+    )
+
+    insert_before_once(
+        "src/app/components/header-user-menu/header-user-menu.component.html",
+        """        <ion-item button (click)="router.navigateByUrl('/rastrox-destinations'); accountPopover.dismiss();" lines="full">""",
+        """router.navigateByUrl('/rastrox')""",
+        """        <ion-item button (click)="router.navigateByUrl('/rastrox'); accountPopover.dismiss();" lines="full">
+          <ion-icon slot="start" name="compass"></ion-icon>
+          <ion-label>RastroX · Actividades y viajes</ion-label>
         </ion-item>
 """,
     )
