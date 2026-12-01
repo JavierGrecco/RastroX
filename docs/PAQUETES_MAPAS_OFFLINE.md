@@ -49,10 +49,11 @@ Para una fuente TMS, cambia `--scheme xyz` por `--scheme tms`. El script infiere
 
 ## Importar en RastroX
 
-1. Abrir el mapa.
-2. Pulsar **Importar mapa offline** (icono de carpeta).
-3. Seleccionar el ZIP desde el almacenamiento local.
-4. Esperar la notificación con la cantidad importada y la cantidad que ya existía.
+1. Abrir cualquier pantalla que tenga un mapa: Actividad y deporte, Explorar, Planificar un viaje o Mis lugares.
+2. Abrir el menú de herramientas y elegir **Mapas sin conexión**.
+3. Elegir **Importar cartografía base** y seleccionar el ZIP de teselas.
+4. Volver a abrir **Mapas sin conexión** y elegir **Importar datos de ruteo outdoor** para instalar, por separado, el ZIP regional BRouter.
+5. Esperar la notificación de cada importación.
 
 Las teselas se guardan en la base local de mapas de Trailence, bajo la misma clave de capa/zoom/X/Y que usa el renderizador. Si una coordenada ya está almacenada, se conserva la existente y se cuenta como omitida. No se reemplaza silenciosamente una tesela.
 
@@ -64,4 +65,13 @@ Las teselas se guardan en la base local de mapas de Trailence, bajo la misma cla
 - El paquete no puede especificar URLs, scripts, estilos ni proveedores nuevos: solo introduce blobs de imagen en una capa ya conocida.
 - La cartografía y los datos deben haberse obtenido legítimamente. El usuario debe conservar atribución, licencias y términos del proveedor original (por ejemplo, atribución de OpenStreetMap cuando corresponda).
 
-El paquete se importa y queda disponible offline. RastroX no descarga teselas nuevas y el APK no declara el permiso Android `INTERNET`.
+La entrada **Mapas sin conexión** es común al menú de herramientas del mapa; no hay cuatro gestores distintos por módulo. La cartografía base y los datos regionales BRouter son independientes: el primero permite ver el mapa; el segundo permite calcular rutas outdoor donde haya segmentos instalados.
+
+RastroX no descarga teselas nuevas ni paquetes BRouter automáticamente. El permiso Android `INTERNET` está declarado exclusivamente para las consultas online explícitas del planificador de viajes; no habilita descargas automáticas de mapas ni sincronización.
+
+### Límites actuales del gestor
+
+- La caché de teselas se comparte con el renderizador del mapa, pero todavía no existe una pantalla que inventarie paquetes por nombre/región, muestre un polígono exacto de cobertura o permita quitar un paquete individual.
+- Las teselas existentes se conservan cuando una importación trae la misma clave de capa/zoom/X/Y; no se reemplazan automáticamente.
+- Las regiones BRouter se pueden consultar desde el motor, pero el usuario debe importar el paquete correcto y comenzar/terminar dentro de su cobertura.
+- El primer paquete BRouter de Misiones cubre una región limitada y transfronteriza; no representa toda la provincia ni Argentina.
