@@ -49,7 +49,8 @@ public class RastroxNavigationPlugin extends Plugin {
       }
 
       String mode = "activity".equals(call.getString("mode")) ? "activity" : "route";
-      String name = call.getString("name", "Recorrido");
+      String name = call.getString("name");
+      if (name == null || name.trim().isEmpty()) name = "Recorrido";
       JSONArray segments = call.getData().optJSONArray("segments");
       String segmentsJson = segments == null ? "[]" : segments.toString();
       if (segmentsJson.length() > MAX_ROUTE_JSON_CHARS) {
