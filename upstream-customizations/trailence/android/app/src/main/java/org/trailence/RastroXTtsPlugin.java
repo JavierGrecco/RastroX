@@ -58,11 +58,13 @@ public class RastroXTtsPlugin extends Plugin {
     private static final long MAX_UNPACKED_BYTES = 650L * 1024L * 1024L;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile AudioTrack audioTrack;
+    private volatile TextToSpeech activeAndroidTts;
 
     @Override
     protected void handleOnDestroy() {
         speechGeneration.incrementAndGet();
         stopPlayback();
+        stopAndroidPlayback();
         worker.shutdownNow();
         super.handleOnDestroy();
     }
@@ -228,10 +230,6 @@ public class RastroXTtsPlugin extends Plugin {
             call.resolve(result);
             return;
         }
-        if (isAndroidVoiceId(voiceId)) {
-            speakAndroid(call, text.trim(), voiceId, (float) speed);
-            return;
-        }
         Voice voice = findVoice(voiceId);
         if (voice == null || !getVoiceDirectory(voice).isDirectory()) {
             call.reject("La voz RastroX no está instalada");
@@ -257,6 +255,12 @@ public class RastroXTtsPlugin extends Plugin {
             call.reject("La velocidad debe estar entre 0.75 y 1.35");
             return;
         }
+        if (isAndroidVoiceId(voiceId)) {
+            stopPlayback();
+            speakAndroid(call, text.trim(), voiceId, (float) speed);
+            return;
+        }
+        stopAndroidPlayback();
         Voice voice = findVoice(voiceId);
         if (voice == null || !getVoiceDirectory(voice).isDirectory()) {
             call.reject("Descargá la voz seleccionada para usarla sin conexión");
@@ -332,6 +336,7 @@ public class RastroXTtsPlugin extends Plugin {
     }
 
     private void speakAndroid(PluginCall call, String text, String voiceId, float speed) {
+        stopAndroidPlayback();
         String voiceName = voiceId.substring(ANDROID_VOICE_PREFIX.length());
         final TextToSpeech[] holder = new TextToSpeech[1];
         holder[0] = new TextToSpeech(getContext(), status -> {
@@ -341,6 +346,7 @@ public class RastroXTtsPlugin extends Plugin {
                 call.reject("No se pudo iniciar el motor TTS de Android.");
                 return;
             }
+            activeAndroidTts = engine;
             android.speech.tts.Voice selected = null;
             Set<android.speech.tts.Voice> available = engine.getVoices();
             if (available != null) {
@@ -352,12 +358,12 @@ public class RastroXTtsPlugin extends Plugin {
                 }
             }
             if (selected == null) {
-                engine.shutdown();
+                finishAndroidPlayback(engine);
                 call.reject("La voz de Android ya no está disponible. Actualizá la lista de voces.");
                 return;
             }
             if (engine.setVoice(selected) != TextToSpeech.SUCCESS) {
-                engine.shutdown();
+                finishAndroidPlayback(engine);
                 call.reject("Android no pudo activar la voz seleccionada.");
                 return;
             }
@@ -367,22 +373,22 @@ public class RastroXTtsPlugin extends Plugin {
             engine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) {}
                 @Override public void onDone(String id) {
-                    engine.shutdown();
+                    finishAndroidPlayback(engine);
                     call.resolve(new JSObject().put("voiceId", voiceId).put("sampleRate", 0)
                         .put("sampleCount", 0).put("source", "android"));
                 }
                 @Override public void onError(String id) {
-                    engine.shutdown();
+                    finishAndroidPlayback(engine);
                     call.reject("El motor TTS de Android no pudo reproducir el texto.");
                 }
                 @Override public void onStop(String id, boolean interrupted) {
-                    engine.shutdown();
+                    finishAndroidPlayback(engine);
                     call.resolve(new JSObject().put("voiceId", voiceId).put("stopped", true));
                 }
             });
             int result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), utteranceId);
             if (result == TextToSpeech.ERROR) {
-                engine.shutdown();
+                finishAndroidPlayback(engine);
                 call.reject("Android rechazó la reproducción de voz.");
             }
         });
@@ -501,10 +507,27 @@ public class RastroXTtsPlugin extends Plugin {
         }
     }
 
+    private void finishAndroidPlayback(TextToSpeech engine) {
+        if (engine == null) return;
+        if (activeAndroidTts == engine) activeAndroidTts = null;
+        try { engine.stop(); } catch (Exception ignored) {}
+        try { engine.shutdown(); } catch (Exception ignored) {}
+    }
+
+    private void stopAndroidPlayback() {
+        TextToSpeech engine = activeAndroidTts;
+        activeAndroidTts = null;
+        if (engine != null) {
+            try { engine.stop(); } catch (Exception ignored) {}
+            try { engine.shutdown(); } catch (Exception ignored) {}
+        }
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         speechGeneration.incrementAndGet();
         stopPlayback();
+        stopAndroidPlayback();
         call.resolve();
     }
 
