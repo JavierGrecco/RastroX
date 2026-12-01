@@ -919,7 +919,7 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
       (authorNode?.textContent?.trim() || undefined) ??
       (copyrightNode?.getAttribute('author') ?? undefined);
     const externalMetadata: NonNullable<TrailDto['externalMetadata']> = {
-      provider: /wikiloc/i.test(creator ?? '') || /wikiloc/i.test(sourceUrl ?? '') ? 'Wikiloc' : creator?.slice(0, 120),
+      provider: /wikiloc/i.test(creator ?? '') || /wikiloc/i.test(sourceUrl ?? '') ? 'Wikiloc' : undefined,
       author: author?.slice(0, 200),
       activityLabel: activityLabel?.slice(0, 120),
       difficulty: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['difficulty', 'difficultylevel', 'difficulty_level', 'grade']),
