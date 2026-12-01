@@ -260,7 +260,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_gender_unverified": "Voice profile not yet verified",
         "rastrox_tts_source": "Voice source",
         "rastrox_tts_noncommercial_accept": "I accept Laura's CC BY-NC 4.0 license: non-commercial use only.",
-        "rastrox_tts_dictionary_note": "Download Daniela, Ald or Claude first to install the shared pronunciation dictionary required by Laura.",
+        "rastrox_tts_dictionary_note": "Download Daniela or Ald first to install the shared pronunciation dictionary required by Laura and Alejo.",
         "rastrox_tts_license_note": "Laura is offered only for non-commercial use. The other listed models use MIT."
     },
     "es": {
@@ -276,7 +276,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_gender_unverified": "Perfil de voz pendiente de validar",
         "rastrox_tts_source": "Fuente de la voz",
         "rastrox_tts_noncommercial_accept": "Acepto la licencia CC BY-NC 4.0 de Laura: solo uso no comercial.",
-        "rastrox_tts_dictionary_note": "Descargá primero Daniela, Ald o Claude para instalar el diccionario de pronunciación que Laura comparte.",
+        "rastrox_tts_dictionary_note": "Descargá primero Daniela o Ald para instalar el diccionario de pronunciación compartido por Laura y Alejo.",
         "rastrox_tts_license_note": "Laura se ofrece únicamente para uso no comercial. Los otros modelos listados usan MIT."
     },
     "de": {
@@ -292,7 +292,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_gender_unverified": "Stimmenprofil noch nicht bestätigt",
         "rastrox_tts_source": "Stimmenquelle",
         "rastrox_tts_noncommercial_accept": "Ich akzeptiere Lauras CC BY-NC 4.0-Lizenz: nur nichtkommerzielle Nutzung.",
-        "rastrox_tts_dictionary_note": "Lade zuerst Daniela, Ald oder Claude herunter, um das von Laura benötigte Aussprachedictionary zu installieren.",
+        "rastrox_tts_dictionary_note": "Lade zuerst Daniela oder Ald herunter, um das von Laura und Alejo benötigte Aussprachedictionary zu installieren.",
         "rastrox_tts_license_note": "Laura ist nur für nichtkommerzielle Nutzung verfügbar. Die anderen Modelle verwenden MIT."
     },
     "fr": {
@@ -308,7 +308,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_gender_unverified": "Profil vocal non encore vérifié",
         "rastrox_tts_source": "Source de la voix",
         "rastrox_tts_noncommercial_accept": "J'accepte la licence CC BY-NC 4.0 de Laura : usage non commercial uniquement.",
-        "rastrox_tts_dictionary_note": "Téléchargez d'abord Daniela, Ald ou Claude pour installer le dictionnaire de prononciation partagé par Laura.",
+        "rastrox_tts_dictionary_note": "Téléchargez d'abord Daniela ou Ald pour installer le dictionnaire de prononciation partagé par Laura et Alejo.",
         "rastrox_tts_license_note": "Laura est proposée uniquement pour un usage non commercial. Les autres modèles utilisent MIT."
     },
     "it": {
@@ -324,7 +324,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_gender_unverified": "Profilo vocale non ancora verificato",
         "rastrox_tts_source": "Fonte della voce",
         "rastrox_tts_noncommercial_accept": "Accetto la licenza CC BY-NC 4.0 di Laura: solo uso non commerciale.",
-        "rastrox_tts_dictionary_note": "Scarica prima Daniela, Ald o Claude per installare il dizionario di pronuncia condiviso da Laura.",
+        "rastrox_tts_dictionary_note": "Scarica prima Daniela o Ald per installare il dizionario di pronuncia condiviso da Laura e Alejo.",
         "rastrox_tts_license_note": "Laura è disponibile solo per uso non commerciale. Gli altri modelli usano MIT."
     },
     "pt": {
@@ -340,7 +340,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_gender_unverified": "Perfil de voz ainda não verificado",
         "rastrox_tts_source": "Origem da voz",
         "rastrox_tts_noncommercial_accept": "Aceito a licença CC BY-NC 4.0 de Laura: somente uso não comercial.",
-        "rastrox_tts_dictionary_note": "Baixe Daniela, Ald ou Claude primeiro para instalar o dicionário de pronúncia compartilhado por Laura.",
+        "rastrox_tts_dictionary_note": "Baixe Daniela ou Ald primeiro para instalar o dicionário de pronúncia compartilhado por Laura e Alejo.",
         "rastrox_tts_license_note": "Laura é oferecida apenas para uso não comercial. Os outros modelos usam MIT."
     }
 }
