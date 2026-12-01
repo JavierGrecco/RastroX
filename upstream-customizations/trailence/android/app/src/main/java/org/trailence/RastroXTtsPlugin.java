@@ -188,7 +188,7 @@ public class RastroXTtsPlugin extends Plugin {
                 File root = getVoiceDirectory(voice);
                 File modelFile = findFile(root, ".onnx");
                 File tokensFile = findFile(root, "tokens.txt");
-                File phonemeData = voice.id.equals("laura-mx")
+                File phonemeData = voice.requiresSharedEspeak
                     ? getSharedEspeakDirectory() : findDirectory(root, "espeak-ng-data");
                 if (modelFile == null || tokensFile == null || phonemeData == null) {
                     throw new IllegalStateException("El paquete de voz está incompleto");
