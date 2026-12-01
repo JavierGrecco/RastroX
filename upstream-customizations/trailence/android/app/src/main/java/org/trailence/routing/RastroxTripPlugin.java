@@ -216,9 +216,9 @@ public class RastroxTripPlugin extends Plugin {
       throw new IllegalArgumentException("Solo se permite Tavily Search.");
     }
     if (provider.equals("ors")) {
-      boolean geocode = method.equals("GET") && path.startsWith("/geocode/search?");
+      boolean geocode = method.equals("GET") && path.startsWith("/pelias/v1/search?");
       boolean directions = method.equals("POST") &&
-        path.matches("/v2/directions/(driving-car|driving-hgv|cycling-regular|cycling-road|cycling-mountain|cycling-electric|foot-walking|foot-hiking)/geojson");
+        path.matches("/openrouteservice/v2/directions/(driving-car|driving-hgv|cycling-regular|cycling-road|cycling-mountain|cycling-electric|foot-walking|foot-hiking)/geojson");
       if (!geocode && !directions) {
         throw new IllegalArgumentException("Solo se permiten geocodificación y rutas de OpenRouteService.");
       }
