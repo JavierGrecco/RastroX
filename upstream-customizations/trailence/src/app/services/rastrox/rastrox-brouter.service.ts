@@ -34,8 +34,20 @@ export interface RastroxBRouterRouteRequest {
   timeoutSeconds?: number;
 }
 
+export interface RastroxBRouterTurnHint {
+  latitude: number;
+  longitude: number;
+  command: string;
+  message: string;
+  distanceToNextMeters: number;
+  exitNumber: number;
+  trackIndex: number;
+  angle: number;
+}
+
 export interface RastroxBRouterRouteResult {
   geojson: string;
+  turnHints: RastroxBRouterTurnHint[];
   profile: RastroxBRouterProfile;
   engineVersion: string;
   regionId: string;
