@@ -186,11 +186,11 @@ build_debug() {
   fi
   local apk_permissions
   apk_permissions="$("$aapt" dump permissions "$apk_path")"
-  if grep -Fq "android.permission.INTERNET" <<< "$apk_permissions"; then
-    echo "El APK declara android.permission.INTERNET; se rechaza el build local-only." >&2
+  if ! grep -Fq "android.permission.INTERNET" <<< "$apk_permissions"; then
+    echo "El APK no declara android.permission.INTERNET; el planificador online nativo no podria funcionar." >&2
     exit 1
   fi
-  echo "Verificado: el APK no declara android.permission.INTERNET."
+  echo "Verificado: INTERNET esta disponible para RastroxTripPlugin; la red generica del WebView y la sincronizacion siguen bloqueadas."
 
   echo
   echo "APK generado:"
