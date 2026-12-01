@@ -1,0 +1,259 @@
+/* RastroX accessible color system.
+ * The intermediate palette is intentionally warm and low-glare while keeping
+ * body text, muted text, state colors and focus indicators above WCAG AA.
+ */
+.light-theme {
+  --rastrox-theme-background: #ffffff;
+  --rastrox-theme-foreground: #1c211d;
+  --rastrox-theme-muted-text: #505a52;
+  --rastrox-theme-surface: #ffffff;
+  --rastrox-theme-surface-text: #1c211d;
+  --rastrox-theme-primary: #176a38;
+  --rastrox-theme-primary-contrast: #ffffff;
+  --rastrox-state-success-text: #166534;
+  --rastrox-state-warning-text: #805500;
+  --rastrox-state-danger-text: #ab2430;
+  --rastrox-focus-ring: #075d31;
+
+  --ion-color-primary: #176a38;
+  --ion-color-primary-rgb: 23, 106, 56;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #145e31;
+  --ion-color-primary-tint: #2e7a4b;
+  --ion-color-secondary: #77502a;
+  --ion-color-secondary-rgb: 119, 80, 42;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #694725;
+  --ion-color-secondary-tint: #85613f;
+}
+
+.dark-theme {
+  --rastrox-theme-background: #000000;
+  --rastrox-theme-foreground: #ffffff;
+  --rastrox-theme-muted-text: #c3c7c4;
+  --rastrox-theme-surface: #202020;
+  --rastrox-theme-surface-text: #ffffff;
+  --rastrox-theme-primary: #005000;
+  --rastrox-theme-primary-contrast: #ffffff;
+  --rastrox-state-success-text: #7ee2a1;
+  --rastrox-state-warning-text: #ffd18d;
+  --rastrox-state-danger-text: #ff9298;
+  --rastrox-focus-ring: #9ce7b8;
+}
+
+.intermediate-theme {
+  color-scheme: light;
+
+  --rastrox-theme-background: #ebe5d9;
+  --rastrox-theme-foreground: #262820;
+  --rastrox-theme-muted-text: #55594f;
+  --rastrox-theme-surface: #f4efe3;
+  --rastrox-theme-surface-text: #262820;
+  --rastrox-theme-primary: #245f3b;
+  --rastrox-theme-primary-contrast: #ffffff;
+  --rastrox-state-success-text: #1e6739;
+  --rastrox-state-warning-text: #805500;
+  --rastrox-state-danger-text: #a32831;
+  --rastrox-focus-ring: #1e6739;
+
+  --ion-color-primary: #245f3b;
+  --ion-color-primary-rgb: 36, 95, 59;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #205435;
+  --ion-color-primary-tint: #3a704f;
+
+  --ion-color-secondary: #78532c;
+  --ion-color-secondary-rgb: 120, 83, 44;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #6a4927;
+  --ion-color-secondary-tint: #866441;
+
+  --ion-color-tertiary: #2a6484;
+  --ion-color-tertiary-rgb: 42, 100, 132;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #255877;
+  --ion-color-tertiary-tint: #3f7493;
+
+  --ion-color-success: #237443;
+  --ion-color-success-rgb: 35, 116, 67;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1f663b;
+  --ion-color-success-tint: #398255;
+
+  --ion-color-warning: #805500;
+  --ion-color-warning-rgb: 128, 85, 0;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #714b00;
+  --ion-color-warning-tint: #8d661a;
+
+  --ion-color-danger: #a32831;
+  --ion-color-danger-rgb: 163, 40, 49;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #8f232b;
+  --ion-color-danger-tint: #ad3e46;
+
+  --ion-color-light: #f4efe3;
+  --ion-color-light-rgb: 244, 239, 227;
+  --ion-color-light-contrast: #262820;
+  --ion-color-light-contrast-rgb: 38, 40, 32;
+  --ion-color-light-shade: #d7d2c8;
+  --ion-color-light-tint: #f5f1e7;
+
+  --ion-color-medium: #65675f;
+  --ion-color-medium-rgb: 101, 103, 95;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #595b54;
+  --ion-color-medium-tint: #74766f;
+
+  --ion-color-dark: #262820;
+  --ion-color-dark-rgb: 38, 40, 32;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #21231c;
+  --ion-color-dark-tint: #3c3e37;
+
+  --ion-color-footer: #dfd9cc;
+  --ion-color-footer-rgb: 223, 217, 204;
+  --ion-color-footer-contrast: #262820;
+  --ion-color-footer-contrast-rgb: 38, 40, 32;
+  --ion-color-footer-shade: #c4beb3;
+  --ion-color-footer-tint: #e2ddcf;
+
+  --ion-background-color: #ebe5d9;
+  --ion-background-color-rgb: 235, 229, 217;
+  --ion-background-gradient-color: #ddd6c7;
+  --ion-background-gradient-color-rgb: 221, 214, 199;
+  --ion-text-color: #262820;
+  --ion-text-color-rgb: 38, 40, 32;
+
+  --ion-background-color-step-50: #e5dfd3;
+  --ion-background-color-step-100: #e0dacc;
+  --ion-background-color-step-150: #dad4c6;
+  --ion-background-color-step-200: #d5cfc0;
+  --ion-background-color-step-250: #cfc9ba;
+  --ion-background-color-step-300: #cac4b4;
+  --ion-background-color-step-350: #c4beae;
+  --ion-background-color-step-400: #bfb9a8;
+  --ion-background-color-step-450: #b9b3a2;
+  --ion-background-color-step-500: #b4ae9c;
+  --ion-background-color-step-550: #aea896;
+  --ion-background-color-step-600: #a9a390;
+  --ion-background-color-step-650: #a39d8a;
+  --ion-background-color-step-700: #9e9884;
+  --ion-background-color-step-750: #98927e;
+  --ion-background-color-step-800: #938d78;
+  --ion-background-color-step-850: #8d8772;
+  --ion-background-color-step-900: #88826c;
+  --ion-background-color-step-950: #827c66;
+
+  --ion-text-color-step-50: #303229;
+  --ion-text-color-step-100: #3a3c33;
+  --ion-text-color-step-150: #44463d;
+  --ion-text-color-step-200: #4e5047;
+  --ion-text-color-step-250: #585a52;
+  --ion-text-color-step-300: #62645c;
+  --ion-text-color-step-350: #6c6e66;
+  --ion-text-color-step-400: #767870;
+  --ion-text-color-step-450: #80827b;
+  --ion-text-color-step-500: #8a8c85;
+  --ion-text-color-step-550: #94968f;
+  --ion-text-color-step-600: #9ea099;
+  --ion-text-color-step-650: #a8aaa3;
+  --ion-text-color-step-700: #b2b4ad;
+  --ion-text-color-step-750: #bcbeb7;
+  --ion-text-color-step-800: #c6c8c1;
+  --ion-text-color-step-850: #d0d2cb;
+  --ion-text-color-step-900: #dadcd5;
+  --ion-text-color-step-950: #e4e6df;
+
+  --ion-item-background: #f0ebdf;
+  --ion-item-background-gradient-color: #e7e0d2;
+  --ion-item-background-gradient-color-rgb: 231, 224, 210;
+  --ion-item-title-gradient-color: #d6e0d1;
+  --ion-toolbar-background: #f0ebdf;
+  --ion-toolbar-background-rgb: 240, 235, 223;
+  --ion-card-background: #f4efe3;
+
+  --ion-color-disabled: #898b82;
+  --ion-color-disabled-rgb: 137, 139, 130;
+  --ion-color-disabled-contrast: #262820;
+  --ion-color-disabled-contrast-rgb: 38, 40, 32;
+  --ion-color-disabled-shade: #797b73;
+  --ion-color-disabled-tint: #95978f;
+
+  --ion-color-my-selection: #8141b7;
+  --ion-color-my-selection-rgb: 129, 65, 183;
+  --ion-color-my-selection-contrast: #ffffff;
+  --ion-color-my-selection-contrast-rgb: 255, 255, 255;
+  --ion-color-my-selection-shade: #7139a1;
+  --ion-color-my-selection-tint: #8d55be;
+
+  --tag-background-color: #d7ddca;
+  --tag-text-color: #293b2a;
+  --secondary-text-color: #405f46;
+
+  --graph-primary-color: #a52b32;
+  --graph-secondary-color: #315a9b;
+  --graph-selecting-color: #3d663f;
+  --graph-selection-color: #294d31;
+  --graph-single-selection-color: #426f50;
+
+  --ion-color-step-50: #e5dfd3;
+  --ion-color-step-100: #e0dacc;
+  --ion-color-step-150: #dad4c6;
+  --ion-color-step-200: #d5cfc0;
+}
+
+/* Keep the startup screen aligned with a saved manual theme. */
+body.intermediate-theme #startup {
+  background: #ebe5d9;
+  color: #262820;
+}
+
+body.intermediate-theme .lds-dual-ring:after {
+  border-color: #262820 transparent #262820 transparent;
+}
+
+:root {
+  --rastrox-focus-outline-width: 3px;
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible,
+ion-button::part(native):focus-visible {
+  outline: var(--rastrox-focus-outline-width) solid var(--rastrox-focus-ring, var(--ion-color-primary));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  a:focus-visible,
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible,
+  ion-button::part(native):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
