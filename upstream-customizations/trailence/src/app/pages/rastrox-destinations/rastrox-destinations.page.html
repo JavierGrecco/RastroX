@@ -12,7 +12,7 @@
         [elements$]="mapElements$"
         (mouseClick)="mapClick($event)"
       ></app-map>
-      <div class="map-hint">{{destinationView === 'explore' ? 'Explorá los atractivos de Misiones y guardá los que te interesen.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
+      <div class="map-hint">{{destinationView === 'explore' ? 'Mapa de lugares. Si no carga la cartografía, revisá la conexión o importá un paquete visual offline.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
     </div>
     @if (navigationStatusText) {
       <div class="destination-navigation-status" role="status">{{navigationStatusText}}</div>
@@ -192,27 +192,30 @@
         <h2>Explorar catálogo turístico de Misiones</h2>
         <p>Fichas públicas y referencias para organizar excursiones. Las ubicaciones sin coordenadas verificadas no se dibujan en el mapa hasta que las completes.</p>
       </div>
-      <div class="catalog-filters">
-        <ion-input label="Buscar lugar, salto o reserva" labelPlacement="stacked" [(ngModel)]="catalogSearch"></ion-input>
-        <ion-select label="Localidad" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogLocalityFilter">
-          <ion-select-option value="">Todas</ion-select-option>
-          @for (value of catalogLocalities(); track value) {
-            <ion-select-option [value]="value">{{value}}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Tipo de atractivo" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogKindFilter">
-          <ion-select-option value="">Todos</ion-select-option>
-          @for (value of catalogKinds(); track value) {
-            <ion-select-option [value]="value">{{placeKindLabel(value)}}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Actividad" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogActivityFilter">
-          <ion-select-option value="">Todas</ion-select-option>
-          @for (value of activityOptions; track value) {
-            <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
-          }
-        </ion-select>
-      </div>
+      <ion-input class="catalog-search" label="Buscar lugar, salto o reserva" labelPlacement="stacked" [(ngModel)]="catalogSearch"></ion-input>
+      <details class="catalog-advanced-filter-panel">
+        <summary>Filtrar por localidad, tipo o actividad</summary>
+        <div class="catalog-filters">
+          <ion-select label="Localidad" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogLocalityFilter">
+            <ion-select-option value="">Todas</ion-select-option>
+            @for (value of catalogLocalities(); track value) {
+              <ion-select-option [value]="value">{{value}}</ion-select-option>
+            }
+          </ion-select>
+          <ion-select label="Tipo de atractivo" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogKindFilter">
+            <ion-select-option value="">Todos</ion-select-option>
+            @for (value of catalogKinds(); track value) {
+              <ion-select-option [value]="value">{{placeKindLabel(value)}}</ion-select-option>
+            }
+          </ion-select>
+          <ion-select label="Actividad" labelPlacement="stacked" interface="popover" [(ngModel)]="catalogActivityFilter">
+            <ion-select-option value="">Todas</ion-select-option>
+            @for (value of activityOptions; track value) {
+              <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+      </details>
       <div class="destination-list-count">{{filteredCatalogPlaces(catalogSaved).length}} lugares encontrados · {{catalogPlaces.length}} en el catálogo</div>
       <ion-list lines="full">
         @for (place of filteredCatalogPlaces(catalogSaved); track place.id) {
@@ -222,15 +225,20 @@
               <h2>{{place.name}}</h2>
               <p class="destination-category">{{placeKindLabel(place.kind)}} · {{place.geography.localityName ?? 'Localidad por confirmar'}} · {{place.geography.tourismRegion}}</p>
               <p>{{place.summary}}</p>
-              <p>Actividades: {{formatActivities(place.activities)}}</p>
-              <p>{{accessLabel(place.access)}} · Verificación: {{place.verification}}</p>
-              @if (place.note) {
-                <p>{{place.note}}</p>
-              }
-              <p class="source-url">Fuente: {{place.sources[0]?.name}} · {{place.sources[0]?.url}}</p>
-              @if (place.latitude !== undefined && place.longitude !== undefined) {
-                <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}})</p>
-              }
+              <details class="catalog-place-more">
+                <summary>Ver actividades, acceso y fuente</summary>
+                <div>
+                  <p>Actividades: {{formatActivities(place.activities)}}</p>
+                  <p>{{accessLabel(place.access)}} · Verificación: {{place.verification}}</p>
+                  @if (place.note) {
+                    <p>{{place.note}}</p>
+                  }
+                  <p class="source-url">Fuente: {{place.sources[0]?.name}} · {{place.sources[0]?.url}}</p>
+                  @if (place.latitude !== undefined && place.longitude !== undefined) {
+                    <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}})</p>
+                  }
+                </div>
+              </details>
             </ion-label>
             <ion-buttons slot="end">
               <ion-button fill="clear" (click)="openGoogleMaps(place.name, place.geography.localityName, place.geography.provinceName, place.geography.countryName)" aria-label="Consultar en Google Maps">
