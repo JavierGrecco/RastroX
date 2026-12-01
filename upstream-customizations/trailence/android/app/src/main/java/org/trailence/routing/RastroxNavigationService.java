@@ -450,8 +450,8 @@ public class RastroxNavigationService extends Service {
       maximumForwardMeters
     );
     if (guidance == null) return;
-    lastAcceptedLocationTimeMs = fixTimeMs > 0L ? fixTimeMs : System.currentTimeMillis();
-    if (guidance.distanceFromRouteMeters <= OFF_ROUTE_ENTER_METERS) {
+    if (guidance.progressWindowMatched && guidance.distanceFromRouteMeters <= OFF_ROUTE_ENTER_METERS) {
+      lastAcceptedLocationTimeMs = fixTimeMs > 0L ? fixTimeMs : System.currentTimeMillis();
       lastDistanceAlongMeters = Math.max(lastDistanceAlongMeters, guidance.distanceAlongRouteMeters);
     }
 
@@ -474,7 +474,9 @@ public class RastroxNavigationService extends Service {
       onRouteFixes = 0;
     }
 
-    if (!offRoute && !arrived) announceNextTurn(guidance.distanceAlongRouteMeters);
+    if (!offRoute && !arrived && guidance.progressWindowMatched) {
+      announceNextTurn(guidance.distanceAlongRouteMeters);
+    }
     if (!arrived && guidance.distanceRemainingMeters <= ARRIVAL_METERS &&
         guidance.distanceFromRouteMeters <= 35.0) {
       arrived = true;
