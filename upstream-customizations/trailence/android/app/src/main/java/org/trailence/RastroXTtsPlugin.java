@@ -206,7 +206,15 @@ public class RastroXTtsPlugin extends Plugin {
                     .build();
                 engine = new OfflineTts(OfflineTtsConfig.builder().setModel(model).build());
                 GeneratedAudio audio = engine.generate(text.trim(), 0, (float) speed);
-                if (generation != speechGeneration.get()) return;
+                if (generation != speechGeneration.get()) {
+                    JSObject cancelled = new JSObject();
+                    cancelled.put("voiceId", voice.id);
+                    cancelled.put("sampleRate", 0);
+                    cancelled.put("sampleCount", 0);
+                    cancelled.put("stopped", true);
+                    call.resolve(cancelled);
+                    return;
+                }
                 playAudio(audio, generation);
                 JSObject result = new JSObject();
                 result.put("voiceId", voice.id);
@@ -214,7 +222,15 @@ public class RastroXTtsPlugin extends Plugin {
                 result.put("sampleCount", audio.getSamples().length);
                 call.resolve(result);
             } catch (Exception e) {
-                if (generation != speechGeneration.get()) return;
+                if (generation != speechGeneration.get()) {
+                    JSObject cancelled = new JSObject();
+                    cancelled.put("voiceId", voice.id);
+                    cancelled.put("sampleRate", 0);
+                    cancelled.put("sampleCount", 0);
+                    cancelled.put("stopped", true);
+                    call.resolve(cancelled);
+                    return;
+                }
                 call.reject("Falló la síntesis offline: " + e.getMessage(), e);
             } finally {
                 if (engine != null) engine.release();
