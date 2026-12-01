@@ -83,9 +83,15 @@ La instalación de herramientas de compilación sigue requiriendo preparar el en
 - Actividades de kayak, pesca, motociclismo, conducción y 4x4 en el selector.
 - Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones, además de un historial local de visitas y capturas exportable en GeoJSON.
 - Importación local de paquetes de mapas raster XYZ/TMS desde ZIP.
+- Catálogo inicial de 122 lugares de Misiones: saltos/cascadas, parques y reservas, patrimonio, museos, geología, avistaje de aves, turismo de yerba mate y recreación.
+- Biblioteca personal de destinos con filtros por país, provincia, localidad, actividad y categoría; cada ficha conserva fuente, acceso y nivel de verificación. Se incorporan solo coordenadas documentadas o completadas explícitamente.
+- Valoración y reseña privada local de cada destino (1–5); no se copian reseñas ni puntuaciones de Google Maps.
+- Importación guiada de GPX descargados por el usuario desde Wikiloc, con conservación de autoría/procedencia y de los metadatos efectivamente presentes en el archivo.
+- Ubicación de recorridos editable como localidad · provincia · país y buscable desde los filtros existentes de actividad, etiquetas y ubicación. La asignación automática de todas las localidades/provincias atravesadas requiere un paquete futuro de límites administrativos offline.
 
 Documentación:
 - `docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md`
+- `docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md`
 - `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
 - `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
 - `docs/PAQUETES_MAPAS_OFFLINE.md`
