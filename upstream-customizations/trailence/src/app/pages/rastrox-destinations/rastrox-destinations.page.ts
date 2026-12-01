@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Injector, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import * as L from 'leaflet';
 import { AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonTextarea, IonTitle, IonToolbar, IonSelect, IonSelectOption, IonSegment, IonSegmentButton } from '@ionic/angular';
 import { AsyncPipe } from '@angular/common';
@@ -160,7 +161,9 @@ export class RastroxDestinationsPage {
     private readonly geolocation: GeolocationService,
     private readonly alerts: AlertController,
     private readonly files: FileService,
+    private readonly route: ActivatedRoute,
   ) {
+    this.setDestinationView(this.route.snapshot.queryParamMap.get('view') ?? 'explore');
     this.destinations$ = destinations.destinations$;
     this.mapElements$ = combineLatest([this.destinations$, this.destinationViewSubject]).pipe(
       map(([items, view]) => view === 'saved'
@@ -179,6 +182,7 @@ export class RastroxDestinationsPage {
   }
 
   mapClick(position: L.LatLngLiteral): void {
+    if (this.destinationView !== 'saved') return;
     this.openEditor(undefined, position.lat, position.lng, 'map');
   }
 
