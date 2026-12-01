@@ -8,6 +8,8 @@ APP_SHELL_SCSS = ROOT / "upstream-customizations/trailence/src/app/app.component
 APP_SHELL_HTML = ROOT / "upstream-customizations/trailence/src/app/app.component.html"
 CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
 BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
+LAUNCH_BASELINE = ROOT / "scripts/validate_android_launch_baseline.py"
+BUILD_SCRIPT = ROOT / "scripts/rastrox.sh"
 
 
 def _hex_rgb(value: str) -> tuple[float, float, float]:
@@ -47,6 +49,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.shell_html = APP_SHELL_HTML.read_text(encoding="utf-8")
         cls.customizer = CUSTOMIZER.read_text(encoding="utf-8")
         cls.branding_customizer = BRANDING_CUSTOMIZER.read_text(encoding="utf-8")
+        cls.launch_baseline = LAUNCH_BASELINE.read_text(encoding="utf-8")
+        cls.build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
 
     def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
         required = {
@@ -127,7 +131,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertNotIn("background: rgba(24, 35, 43, 0.96)", self.shell_scss)
         self.assertIn('role="progressbar"', self.shell_html)
         self.assertIn('aria-live="polite"', self.shell_html)
-        self.assertIn("min-height: 44px", self.shell_scss)
+        self.assertIn('"  min-height: 44px;"', self.customizer)
+        self.assertIn('"  min-height: 48px;"', self.customizer)
         self.assertIn("prefers-reduced-motion", self.theme_source)
 
     def test_theme_selector_keeps_system_and_adds_intermediate_choice(self) -> None:
@@ -154,6 +159,21 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("(keydown.space)", self.customizer)
         for locale in ('"en": {', '"es": {', '"de": {', '"fr": {', '"it": {', '"pt": {'):
             self.assertIn(locale, self.customizer)
+
+    def test_android_launch_baseline_enforces_minimum_permissions_and_platform_security(self) -> None:
+        for value in (
+            'android:allowBackup="false"',
+            'android.permission.ACCESS_BACKGROUND_LOCATION',
+            'android.permission.REQUEST_INSTALL_PACKAGES',
+            'android:exported="false"',
+            "ApplicationInfo.FLAG_DEBUGGABLE",
+            '<base-config cleartextTrafficPermitted="false" />',
+            "min-height: 48px;",
+        ):
+            self.assertIn(value, self.launch_baseline + self.customizer)
+        self.assertIn("validate_android_launch_baseline.py", self.build_script)
+        self.assertIn("targetSdkVersion", self.launch_baseline)
+        self.assertIn("targetSdkVersion:'36'", self.build_script)
 
 
 if __name__ == "__main__":
