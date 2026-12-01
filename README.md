@@ -111,6 +111,7 @@ Documentación:
 - `docs/VOZ_TTS_OFFLINE.md`
 - `docs/NAVEGACION_GPS_VOZ.md`
 - `docs/INTEGRACIONES_EXTERNAS.md`
+- `docs/REVISION_UX_VISUAL.md`
 
 ## Qué desarrollaremos nosotros
 
