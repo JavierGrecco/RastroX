@@ -408,7 +408,7 @@ def install_intermediate_theme() -> None:
         "  private readonly _systemTheme: 'DARK' | 'LIGHT';",
         "  private _systemTheme: 'DARK' | 'LIGHT';\n"
         "  private readonly _systemThemeMedia: MediaQueryList;\n"
-        "  private _systemThemeListener?: (event: MediaQueryListEvent) => void;",
+        "  private readonly _systemThemeListener: (event: MediaQueryListEvent) => void;",
     )
     replace_once(
         "src/app/services/preferences/preferences.service.ts",
@@ -430,7 +430,7 @@ def install_intermediate_theme() -> None:
         "src/app/services/preferences/preferences.service.ts",
         "    this.subscription?.unsubscribe();",
         "    this.subscription?.unsubscribe();\n"
-        "    if (this._systemThemeListener) this._systemThemeMedia.removeEventListener('change', this._systemThemeListener);",
+        "    this._systemThemeMedia.removeEventListener('change', this._systemThemeListener);",
     )
     replace_once(
         "src/app/services/preferences/preferences.service.ts",
