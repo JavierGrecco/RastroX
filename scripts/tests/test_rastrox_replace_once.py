@@ -32,6 +32,23 @@ class ReplaceOnceTests(unittest.TestCase):
         self.customizer.replace_once("sample.txt", "before value", "after value")
         self.assertEqual(target.read_text(encoding="utf-8"), "after value")
 
+    def test_replacement_does_not_skip_when_target_is_substring_of_sibling(self) -> None:
+        target = self.root / "menu.scss"
+        target.write_text(
+            "    min-height: 48px;\\n"
+            "  min-height: 36px;\\n",
+            encoding="utf-8",
+        )
+        self.customizer.replace_once(
+            "menu.scss",
+            "  min-height: 36px;",
+            "  min-height: 48px;",
+        )
+        self.assertEqual(
+            target.read_text(encoding="utf-8"),
+            "    min-height: 48px;\\n  min-height: 48px;\\n",
+        )
+
     def test_empty_replacement_really_removes_permission_and_is_idempotent(self) -> None:
         target = self.root / "AndroidManifest.xml"
         target.write_text(
