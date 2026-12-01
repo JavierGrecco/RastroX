@@ -24,7 +24,7 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
         self.assertIn('        "",', self.baseline)
 
     def test_webview_debugging_is_limited_to_debug_builds(self) -> None:
-        self.assertIn("WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);", self.baseline)
+        self.assertIn("ApplicationInfo.FLAG_DEBUGGABLE", self.baseline)
         self.assertNotIn("WebView.setWebContentsDebuggingEnabled(true)", self.baseline)
 
     def test_cleartext_http_is_denied_globally(self) -> None:
@@ -32,6 +32,23 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
 
     def test_android_backup_is_explicitly_disabled_for_local_gps_data(self) -> None:
         self.assertIn('android:allowBackup="false"', self.baseline)
+        self.assertIn('android/environments/fdroid/app.gradle', self.baseline)
+        self.assertIn("appId = 'org.rastrox.app'", self.baseline)
+        self.assertIn('<string name="app_name">RastroX</string>', self.baseline)
+
+    def test_native_receiver_is_not_exported(self) -> None:
+        self.assertIn('InstallReceiver', self.baseline)
+        self.assertIn('android:exported="false"', self.baseline)
+
+    def test_privacy_notice_is_localized_and_missing_translations_fall_back(self) -> None:
+        self.assertIn("def install_rastrox_privacy_notice()", self.source)
+        self.assertIn("RASTROX_PILOT_PRIVACY_NOTICE", self.source)
+        self.assertIn("catchError", self.source)
+        self.assertIn("privacy-policy.3.en.html", self.source)
+        for locale in ('"de"', '"fr"', '"it"', '"pt"'):
+            self.assertIn(locale, self.source)
+        for required in ("OpenAI", "OpenRouteService", "Hugging Face", "ACCESS_BACKGROUND_LOCATION", "Android Keystore"):
+            self.assertIn(required, self.source)
 
 
 if __name__ == "__main__":
