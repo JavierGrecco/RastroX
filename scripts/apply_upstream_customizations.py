@@ -1632,13 +1632,19 @@ if (globalThis.navigator.serviceWorker) {
     # Register the embedded, local-only BRouter runtime in the main Trailence Android activity.
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
-        "import org.trailence.storage.LocalFilesPlugin;\\n",
-        "import org.trailence.storage.LocalFilesPlugin;\\nimport org.trailence.routing.RastroxBRouterPlugin;\\n",
+        """import org.trailence.storage.LocalFilesPlugin;
+""",
+        """import org.trailence.storage.LocalFilesPlugin;
+import org.trailence.routing.RastroxBRouterPlugin;
+""",
     )
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
-        "    registerPlugin(CameraPlugin.class);\\n",
-        "    registerPlugin(CameraPlugin.class);\\n    registerPlugin(RastroxBRouterPlugin.class);\\n",
+        """    registerPlugin(CameraPlugin.class);
+""",
+        """    registerPlugin(CameraPlugin.class);
+    registerPlugin(RastroxBRouterPlugin.class);
+""",
     )
 
     # Import offline map packs from user-provided local ZIP files into the existing tile cache.

@@ -111,12 +111,7 @@ prepare_brouter_android_runtime() {
 
   cd "$BROUTER_DIR"
   chmod +x gradlew
-  ./gradlew --no-daemon \\
-    :brouter-core:jar \\
-    :brouter-mapaccess:jar \\
-    :brouter-util:jar \\
-    :brouter-expressions:jar \\
-    :brouter-codec:jar
+  ./gradlew --no-daemon :brouter-core:jar :brouter-mapaccess:jar :brouter-util:jar :brouter-expressions:jar :brouter-codec:jar
 
   mkdir -p "$app_libs"
   rm -f "$app_libs"/rastrox-brouter-*.jar
@@ -132,10 +127,10 @@ prepare_brouter_android_runtime() {
   done
 
   mkdir -p "$profile_assets"
-  rm -f "$profile_assets"/*.brf "$profile_assets"/lookups.dat
+  rm -f "$profile_assets"/*.brf "$profile_assets"/lookups.dat "$profile_assets"/version.txt
   cp "$BROUTER_DIR"/misc/profiles2/*.brf "$profile_assets/"
   cp "$BROUTER_DIR/misc/profiles2/lookups.dat" "$profile_assets/lookups.dat"
-  printf '%s\\n' "$PINNED_BROUTER_COMMIT" > "$profile_assets/version.txt"
+  printf '%s\n' "$PINNED_BROUTER_COMMIT" > "$profile_assets/version.txt"
 
   for module in brouter-core brouter-mapaccess brouter-util brouter-expressions brouter-codec; do
     if [[ ! -s "$app_libs/rastrox-$module.jar" ]]; then
