@@ -832,7 +832,7 @@ def install_external_route_metadata() -> None:
     replace_once(
         "src/app/model/dto/trail.ts",
         "  fitSummary?: Record<string, unknown>;\n",
-        "  fitSummary?: Record<string, unknown>;\n  externalMetadata?: { provider?: string; author?: string; activityLabel?: string; difficulty?: string; technicalDifficulty?: string; physicalDifficulty?: string; publishedDistance?: string; publishedAscent?: string; publishedDescent?: string; publishedDuration?: string; license?: string; keywords?: string[]; sourceUrl?: string; };\n",
+        "  fitSummary?: Record<string, unknown>;\n  externalMetadata?: { provider?: string; creator?: string; author?: string; activityLabel?: string; difficulty?: string; technicalDifficulty?: string; physicalDifficulty?: string; publishedDistance?: string; publishedAscent?: string; publishedDescent?: string; publishedDuration?: string; license?: string; keywords?: string[]; sourceUrl?: string; };\n",
     )
     replace_once(
         "src/app/model/trail.ts",
@@ -919,7 +919,8 @@ function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
       (authorNode?.textContent?.trim() || undefined) ??
       (copyrightNode?.getAttribute('author') ?? undefined);
     const externalMetadata: NonNullable<TrailDto['externalMetadata']> = {
-      provider: /wikiloc/i.test(creator ?? '') || /wikiloc/i.test(sourceUrl ?? '') ? 'Wikiloc' : creator?.slice(0, 120),
+      provider: /wikiloc/i.test(creator ?? '') || /wikiloc/i.test(sourceUrl ?? '') ? 'Wikiloc' : undefined,
+      creator: creator?.slice(0, 120),
       author: author?.slice(0, 200),
       activityLabel: activityLabel?.slice(0, 120),
       difficulty: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['difficulty', 'difficultylevel', 'difficulty_level', 'grade']),
