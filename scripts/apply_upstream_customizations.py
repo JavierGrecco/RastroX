@@ -252,6 +252,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_explanation": "Download a voice once to use it offline. Select one and try the sample before using it for guidance.",
         "rastrox_tts_download": "Download",
         "rastrox_tts_test": "Try voice",
+        "rastrox_tts_stop": "Stop",
         "rastrox_tts_delete": "Remove",
         "rastrox_tts_speed": "Speaking speed",
         "rastrox_tts_female": "Female",
@@ -267,6 +268,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_explanation": "Descargá una voz una sola vez para usarla sin conexión. Elegí una y probá la muestra antes de usarla para indicaciones.",
         "rastrox_tts_download": "Descargar",
         "rastrox_tts_test": "Probar voz",
+        "rastrox_tts_stop": "Detener",
         "rastrox_tts_delete": "Eliminar",
         "rastrox_tts_speed": "Velocidad de habla",
         "rastrox_tts_female": "Femenina",
@@ -282,6 +284,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_explanation": "Lade eine Stimme einmal herunter, um sie offline zu verwenden. Wähle eine Stimme und teste sie vor der Navigation.",
         "rastrox_tts_download": "Herunterladen",
         "rastrox_tts_test": "Stimme testen",
+        "rastrox_tts_stop": "Stopp",
         "rastrox_tts_delete": "Entfernen",
         "rastrox_tts_speed": "Sprechgeschwindigkeit",
         "rastrox_tts_female": "Weiblich",
@@ -297,6 +300,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_explanation": "Téléchargez une voix une fois pour l'utiliser hors ligne. Sélectionnez-la et écoutez l'exemple avant la navigation.",
         "rastrox_tts_download": "Télécharger",
         "rastrox_tts_test": "Tester la voix",
+        "rastrox_tts_stop": "Arrêter",
         "rastrox_tts_delete": "Supprimer",
         "rastrox_tts_speed": "Vitesse de parole",
         "rastrox_tts_female": "Féminine",
@@ -312,6 +316,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_explanation": "Scarica una voce una sola volta per usarla offline. Selezionala e prova l'esempio prima della navigazione.",
         "rastrox_tts_download": "Scarica",
         "rastrox_tts_test": "Prova voce",
+        "rastrox_tts_stop": "Interrompi",
         "rastrox_tts_delete": "Rimuovi",
         "rastrox_tts_speed": "Velocità del parlato",
         "rastrox_tts_female": "Femminile",
@@ -327,6 +332,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_explanation": "Baixe uma voz uma vez para usá-la offline. Selecione e teste a amostra antes de usar na navegação.",
         "rastrox_tts_download": "Baixar",
         "rastrox_tts_test": "Testar voz",
+        "rastrox_tts_stop": "Parar",
         "rastrox_tts_delete": "Remover",
         "rastrox_tts_speed": "Velocidade da fala",
         "rastrox_tts_female": "Feminina",
@@ -474,6 +480,21 @@ def install_tts_customizations() -> None:
     insert_before_once(
         ts,
         "  ngOnDestroy(): void {",
+        "  async stopTtsVoice(): Promise<void>",
+        """  async stopTtsVoice(): Promise<void> {
+    try {
+      await this.ttsService.stop();
+    } finally {
+      this.ttsPlayingVoice = '';
+      this.ttsBusy = false;
+    }
+  }
+
+""",
+    )
+    insert_before_once(
+        ts,
+        "  ngOnDestroy(): void {",
         "  async refreshTtsVoices(): Promise<void>",
         """  async refreshTtsVoices(): Promise<void> {
     this.ttsBusy = true;
@@ -586,6 +607,11 @@ def install_tts_customizations() -> None:
                   <ion-button size="small" fill="outline" [disabled]="ttsBusy" (click)="testTtsVoice(voice)">
                     {{ttsPlayingVoice === voice.id ? '...' : i18n.texts.pages.preferences.rastrox_tts_test}}
                   </ion-button>
+                  @if (ttsPlayingVoice === voice.id) {
+                    <ion-button size="small" color="danger" fill="clear" (click)="stopTtsVoice()">
+                      {{i18n.texts.pages.preferences.rastrox_tts_stop}}
+                    </ion-button>
+                  }
                   @if (voice.id !== ttsSelectedVoice) {
                     <ion-button size="small" fill="clear" color="medium" [disabled]="ttsBusy" (click)="removeTtsVoice(voice)">
                       {{i18n.texts.pages.preferences.rastrox_tts_delete}}
