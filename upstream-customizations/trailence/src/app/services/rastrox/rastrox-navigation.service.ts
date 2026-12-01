@@ -3,6 +3,13 @@ import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core
 import { BehaviorSubject } from 'rxjs';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 
+export interface RastroxNavigationTurnHint {
+  latitude: number;
+  longitude: number;
+  command: string;
+  exitNumber: number;
+}
+
 export interface RastroxNavigationStatus {
   active: boolean;
   paused: boolean;
@@ -25,7 +32,8 @@ interface NativeNavigationPlugin {
     mode: 'route' | 'activity';
     language: 'es-419';
     segments: number[][][];
-  }): Promise<{started: boolean; mode: 'route' | 'activity'; language: 'es-419'}>;
+    turnHints?: RastroxNavigationTurnHint[];
+  }): Promise<{started: boolean; mode: 'route' | 'activity'; language: 'es-419'; turnHints?: number}>;
   pauseNavigation(): Promise<{accepted: boolean}>;
   resumeNavigation(): Promise<{accepted: boolean}>;
   repeatInstruction(): Promise<{accepted: boolean}>;
@@ -82,6 +90,7 @@ export class RastroxNavigationService {
   public async startRoute(
     name: string,
     sourceSegments: Array<Array<{lat: number; lng: number}>>,
+    sourceHints: RastroxNavigationTurnHint[] = [],
   ): Promise<RastroxNavigationStatus> {
     this.assertSupported();
     const segments = this.toNativeSegments(sourceSegments);
@@ -95,6 +104,10 @@ export class RastroxNavigationService {
       mode: 'route',
       language: 'es-419',
       segments,
+      turnHints: sourceHints.filter(hint =>
+        Number.isFinite(hint.latitude) && Number.isFinite(hint.longitude) &&
+        Math.abs(hint.latitude) <= 90 && Math.abs(hint.longitude) <= 180
+      ).slice(0, 5000),
     });
     this._status$.next({
       ...this._status$.value,
