@@ -70,7 +70,7 @@ public class RastroXTtsPlugin extends Plugin {
         new Voice("claude-mx", "Claude", "México", "es-MX", "unknown", false,
             "Alta", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-claude-high-int8.tar.bz2",
-            "0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa", false, false, "Piper Voices")
+            "0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa", false, false, "speaches-ai")
     };
 
     @PluginMethod
