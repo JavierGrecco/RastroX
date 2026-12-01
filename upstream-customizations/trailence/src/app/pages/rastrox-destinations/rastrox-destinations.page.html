@@ -168,6 +168,7 @@
     }
 
     <section class="catalog-section">
+      @if (destinations$ | async; as catalogSaved) {
       <div class="destination-list-header">
         <h2>Explorar catálogo turístico de Misiones</h2>
         <p>Fichas públicas y referencias para organizar excursiones. Las ubicaciones sin coordenadas verificadas no se dibujan en el mapa hasta que las completes.</p>
@@ -193,9 +194,9 @@
           }
         </ion-select>
       </div>
-      <div class="destination-list-count">{{filteredCatalogPlaces().length}} lugares encontrados · {{catalogPlaces.length}} en el catálogo</div>
+      <div class="destination-list-count">{{filteredCatalogPlaces(catalogSaved).length}} lugares encontrados · {{catalogPlaces.length}} en el catálogo</div>
       <ion-list lines="full">
-        @for (place of filteredCatalogPlaces(); track place.id) {
+        @for (place of filteredCatalogPlaces(catalogSaved); track place.id) {
           <ion-item>
             <ion-icon name="leaf" slot="start" color="success"></ion-icon>
             <ion-label>
@@ -223,7 +224,8 @@
           </ion-item>
         }
       </ion-list>
-      <p class="catalog-disclaimer">El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma.</p>
+      <p class="catalog-disclaimer">El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma. Las coordenadas que cargues se guardan en tu copia personal de esta ficha y se muestran en adelante, sin crear duplicados.</p>
+      }
     </section>
   </div>
 </ion-content>
