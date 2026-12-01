@@ -827,6 +827,185 @@ def install_translations() -> None:
             print(f"Traducciones RastroX instaladas/actualizadas: {lang}")
 
 
+def install_external_route_metadata() -> None:
+    """Preserve public-track provenance and source metadata in local GPX imports."""
+    replace_once(
+        "src/app/model/dto/trail.ts",
+        "  fitSummary?: Record<string, unknown>;\n",
+        "  fitSummary?: Record<string, unknown>;\n  externalMetadata?: { provider?: string; author?: string; activityLabel?: string; difficulty?: string; technicalDifficulty?: string; physicalDifficulty?: string; publishedDistance?: string; publishedAscent?: string; publishedDescent?: string; publishedDuration?: string; license?: string; keywords?: string[]; sourceUrl?: string; };\n",
+    )
+    replace_once(
+        "src/app/model/trail.ts",
+        "  public fitSummary?: Record<string, unknown>;\n",
+        "  public fitSummary?: Record<string, unknown>;\n  public externalMetadata?: TrailDto['externalMetadata'];\n",
+    )
+    replace_once(
+        "src/app/model/trail.ts",
+        "    this.fitSummary = dto.fitSummary as Record<string, unknown> | undefined;\n",
+        "    this.fitSummary = dto.fitSummary as Record<string, unknown> | undefined;\n    this.externalMetadata = dto.externalMetadata ?? undefined;\n",
+    )
+    replace_once(
+        "src/app/model/trail.ts",
+        "      fitSummary: this.fitSummary,\n",
+        "      fitSummary: this.fitSummary,\n      externalMetadata: this.externalMetadata,\n",
+    )
+
+    insert_before_once(
+        "src/app/utils/formats/gpx-format-raw.ts",
+        "export interface ImportedTrackRaw {",
+        "function findGpxMetadataText",
+        """function findGpxMetadataText(parent: Element | undefined, names: string[]): string | undefined {
+  if (!parent) return undefined;
+  const wanted = new Set(names.map(name => name.toLowerCase()));
+  for (const element of Array.from(parent.getElementsByTagName('*'))) {
+    const localName = (element.localName || element.nodeName.split(':').at(-1) || '').toLowerCase();
+    if (!wanted.has(localName)) continue;
+    const value = element.textContent?.trim();
+    if (value) return value.slice(0, 500);
+  }
+  return undefined;
+}
+
+function findGpxMetadataField(parents: (Element | undefined)[], names: string[]): string | undefined {
+  for (const parent of parents) {
+    const value = findGpxMetadataText(parent, names);
+    if (value) return value;
+  }
+  return undefined;
+}
+
+function mapImportedGpxActivity(label: string | undefined): TrailActivity | undefined {
+  if (!label) return undefined;
+  const value = label.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+  if (/trail.?running/.test(value)) return TrailActivity.TRAIL_RUNNING;
+  if (/hiking|trekking|senderismo|caminata/.test(value)) return TrailActivity.HIKING;
+  if (/walking|walk|paseo/.test(value)) return TrailActivity.WALKING;
+  if (/running|carrera/.test(value)) return TrailActivity.RUNNING;
+  if (/mountain.?bik|mtb|bicicleta de montana/.test(value)) return TrailActivity.MOUNTAIN_BIKING;
+  if (/gravel/.test(value)) return TrailActivity.GRAVEL_BIKING;
+  if (/road.?bik|cycling|ciclismo|ciclotur/.test(value)) return TrailActivity.ROAD_BIKING;
+  if (/kayak/.test(value)) return TrailActivity.KAYAK;
+  if (/canoe|canoa/.test(value)) return TrailActivity.CANOE;
+  if (/fish|pesca/.test(value)) return TrailActivity.FISHING;
+  if (/4x4|four.?wheel/.test(value)) return TrailActivity.FOUR_WHEEL_DRIVE;
+  if (/motorcycle|motorbike|motocicl|moto/.test(value)) return TrailActivity.MOTORCYCLING;
+  if (/driving|car|conduccion|automovil/.test(value)) return TrailActivity.DRIVING;
+  return undefined;
+}
+
+function hasExternalRouteMetadata(value: Record<string, unknown>): boolean {
+  return Object.values(value).some(item => Array.isArray(item) ? item.length > 0 : !!item);
+}
+
+""",
+    )
+
+    insert_before_once(
+        "src/app/utils/formats/gpx-format-raw.ts",
+        "    for (const trk of XmlUtils.getChildren(doc.documentElement, 'trk')) {",
+        "const firstTrack = XmlUtils.getChildren",
+        """    const firstTrack = XmlUtils.getChildren(doc.documentElement, 'trk')[0];
+    const metadataExtensions = metadata ? XmlUtils.getChild(metadata, 'extensions') : undefined;
+    const firstTrackExtensions = firstTrack ? XmlUtils.getChild(firstTrack, 'extensions') : undefined;
+    const activityLabel = firstTrack ? (XmlUtils.getChildText(firstTrack, 'type') ?? undefined) : undefined;
+    const metadataLink = metadata ? XmlUtils.getChild(metadata, 'link') : undefined;
+    const sourceUrl = metadataLink?.getAttribute('href') ?? undefined;
+    if (sourceUrl) trailDto.sourceUrl = sourceUrl.slice(0, 2000);
+    if (!trailDto.activity && activityLabel) trailDto.activity = mapImportedGpxActivity(activityLabel);
+
+    const authorNode = metadata ? XmlUtils.getChild(metadata, 'author') : undefined;
+    const copyrightNode = metadata ? XmlUtils.getChild(metadata, 'copyright') : undefined;
+    const author = findGpxMetadataText(authorNode, ['name']) ??
+      (authorNode?.textContent?.trim() || undefined) ??
+      (copyrightNode?.getAttribute('author') ?? undefined);
+    const externalMetadata: NonNullable<TrailDto['externalMetadata']> = {
+      provider: /wikiloc/i.test(creator ?? '') || /wikiloc/i.test(sourceUrl ?? '') ? 'Wikiloc' : creator?.slice(0, 120),
+      author: author?.slice(0, 200),
+      activityLabel: activityLabel?.slice(0, 120),
+      difficulty: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['difficulty', 'difficultylevel', 'difficulty_level', 'grade']),
+      technicalDifficulty: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['technicaldifficulty', 'technical_difficulty', 'technicalgrade']),
+      physicalDifficulty: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['physicaldifficulty', 'physical_difficulty', 'physicalgrade']),
+      publishedDistance: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['publisheddistance', 'published_distance', 'distance']),
+      publishedAscent: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['publishedascent', 'published_ascent', 'ascent', 'uphill']),
+      publishedDescent: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['publisheddescent', 'published_descent', 'descent', 'downhill']),
+      publishedDuration: findGpxMetadataField([metadataExtensions, metadata, firstTrackExtensions], ['publishedduration', 'published_duration', 'duration']),
+      license: findGpxMetadataField([copyrightNode, metadataExtensions, metadata], ['license']),
+      keywords: findGpxMetadataField([metadata, metadataExtensions], ['keywords'])?.split(/[;,]/).map(value => value.trim()).filter(Boolean).slice(0, 50),
+      sourceUrl,
+    };
+    if (hasExternalRouteMetadata(externalMetadata)) trailDto.externalMetadata = externalMetadata;
+
+""",
+    )
+
+    replace_once(
+        "src/app/utils/formats/gpx-format-raw.ts",
+        "        const location = XmlUtils.getChildText(extensions, 'location');",
+        """        const externalMetadataNode = XmlUtils.getChild(extensions, 'external_metadata');
+        if (externalMetadataNode?.textContent) {
+          try {
+            const value = JSON.parse(externalMetadataNode.textContent);
+            if (value && typeof value === 'object' && !Array.isArray(value)) {
+              trailDto.externalMetadata = value as TrailDto['externalMetadata'];
+            }
+          } catch { /* Ignore malformed optional source metadata. */ }
+        }
+        const location = XmlUtils.getChildText(extensions, 'location');""",
+    )
+
+    replace_once(
+        "src/app/utils/formats/gpx-format.ts",
+        "photos.length > 0 || trail.activity?.length || trail.sourceType || trail.fitSummary",
+        "photos.length > 0 || trail.activity?.length || trail.sourceType || trail.fitSummary || trail.externalMetadata",
+    )
+    replace_once(
+        "src/app/utils/formats/gpx-format.ts",
+        """        if (trail.fitSummary) {
+          gpx += '<ext:fit_summary>' + XmlUtils.escapeHtml(JSON.stringify(trail.fitSummary)) + '</ext:fit_summary>';
+        }""",
+        """        if (trail.fitSummary) {
+          gpx += '<ext:fit_summary>' + XmlUtils.escapeHtml(JSON.stringify(trail.fitSummary)) + '</ext:fit_summary>';
+        }
+        if (trail.externalMetadata) {
+          gpx += '<ext:external_metadata>' + XmlUtils.escapeHtml(JSON.stringify(trail.externalMetadata)) + '</ext:external_metadata>';
+        }""",
+    )
+
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\n",
+        "import { RastroxBRouterRouteTool } from './tools/rastrox-brouter-route-tool';\nimport { RastroxWikilocImportTool } from './tools/rastrox-wikiloc-import-tool';\n",
+    )
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext())",
+        "new RastroxBRouterRouteTool().toMenuItem(() => this.getToolContext()),\n      new RastroxWikilocImportTool().toMenuItem(() => this.getToolContext())",
+    )
+
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "import { RastroxRouteDifficultyComponent } from './rastrox-route-difficulty.component';",
+        "import { RastroxRouteDifficultyComponent } from './rastrox-route-difficulty.component';\nimport { RastroxExternalRouteInfoComponent } from './rastrox-external-route-info.component';",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        "        RastroxRouteDifficultyComponent,\n",
+        "        RastroxRouteDifficultyComponent,\n        RastroxExternalRouteInfoComponent,\n",
+    )
+    replace_once(
+        "src/app/components/trail/trail.component.html",
+        """          @if (trail1 && !trail2 && trail1.activity && tracks[0]) {
+            <app-rastrox-route-difficulty [track]="tracks[0]" [activity]="trail1.activity"></app-rastrox-route-difficulty>
+          }""",
+        """          @if (trail1 && !trail2 && trail1.activity && tracks[0]) {
+            <app-rastrox-route-difficulty [track]="tracks[0]" [activity]="trail1.activity"></app-rastrox-route-difficulty>
+          }
+          @if (trail1 && !trail2 && trail1.externalMetadata) {
+            <app-rastrox-external-route-info [trail]="trail1"></app-rastrox-external-route-info>
+          }""",
+    )
+
+
 def main() -> None:
     if not (UPSTREAM / "package.json").is_file():
         raise SystemExit("No se encontró upstream/trailence-front; ejecutar bootstrap primero.")
@@ -1768,6 +1947,7 @@ import org.trailence.routing.RastroxBRouterPlugin;
     install_activity_and_difficulty_translations()
     install_destination_category_translations()
     install_import_descriptions()
+    install_external_route_metadata()
 
 
 if __name__ == "__main__":
