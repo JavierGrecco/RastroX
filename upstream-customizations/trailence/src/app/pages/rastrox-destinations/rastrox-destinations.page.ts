@@ -9,7 +9,8 @@ import { MapElement } from '@trailence/components/map/map-element';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 import { I18nService } from '@trailence/services/i18n/i18n.service';
 import { FileService } from '@trailence/services/file/file.service';
-import { FishingSpotVisit, SavedDestination, SavedDestinationCategory, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
+import { DestinationAccess, FishingSpotVisit, SavedDestination, SavedDestinationCategory, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
+import { CatalogPlace, MISIONES_PLACE_CATALOG, isCatalogPlaceMappable } from '@trailence/services/rastrox/rastrox-place-catalog';
 import {
   isValidCoordinates,
   parseDestinationsGeoJson,
@@ -19,6 +20,22 @@ import {
 import { BinaryContent } from '@trailence/utils/binary-content';
 import { OpenFileRequest } from '@trailence/services/file/file.interface';
 import { Observable, firstValueFrom, map } from 'rxjs';
+
+class CatalogPlaceMapElement implements MapElement {
+  public readonly bounds: L.LatLngBounds;
+  public highlighted = false;
+  private readonly marker: L.Marker;
+
+  constructor(place: CatalogPlace) {
+    const position: L.LatLngTuple = [place.latitude!, place.longitude!];
+    this.marker = L.marker(position, {title: '★ ' + place.name}).bindTooltip(place.name);
+    this.bounds = L.latLngBounds(position, position);
+  }
+
+  addTo(map: L.Map): void { this.marker.addTo(map); }
+  remove(): void { this.marker.remove(); }
+  bringToFront(): void { this.marker.setZIndexOffset(this.highlighted ? 1000 : 0); }
+}
 
 class SavedDestinationMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -64,6 +81,19 @@ export class RastroxDestinationsPage {
 
   public readonly destinations$: Observable<SavedDestination[]>;
   public readonly mapElements$: Observable<MapElement[]>;
+  public readonly catalogPlaces = MISIONES_PLACE_CATALOG;
+
+  public savedSearch = '';
+  public savedCountryFilter = '';
+  public savedProvinceFilter = '';
+  public savedLocalityFilter = '';
+  public savedActivityFilter = '';
+  public savedCategoryFilter = '';
+  public catalogSearch = '';
+  public catalogLocalityFilter = '';
+  public catalogKindFilter = '';
+  public catalogActivityFilter = '';
+  public pendingCatalogPlace?: CatalogPlace;
 
   public sharedLocation = '';
   public editorOpen = false;
@@ -74,6 +104,17 @@ export class RastroxDestinationsPage {
   public name = '';
   public description = '';
   public category: SavedDestinationCategory = 'general';
+  public geographyCountryCode = 'AR';
+  public geographyCountryName = 'Argentina';
+  public geographyProvinceCode = 'AR-N';
+  public geographyProvinceName = 'Misiones';
+  public geographyDepartment = '';
+  public geographyLocality = '';
+  public geographyRegion = '';
+  public activities: string[] = [];
+  public sourceUrl = '';
+  public access: DestinationAccess = 'unknown';
+  public verification: SavedDestination['verification'] = 'user';
   public fishingSpecies = '';
   public fishingBait = '';
   public fishingConditions = '';
@@ -92,6 +133,14 @@ export class RastroxDestinationsPage {
 
   public readonly destinationCategories: SavedDestinationCategory[] = [
     'general', 'waterfall', 'fishing', 'boat-access', 'trailhead', 'viewpoint', 'camp', 'water-source',
+    'nature-reserve', 'heritage', 'museum', 'thematic-park', 'camping', 'beach', 'birding-site',
+    'mate-point', 'tea-experience', 'geological-site', 'recreation',
+  ];
+  public readonly activityOptions = [
+    'walking', 'hiking', 'running', 'trail', 'moutain-biking', 'gravel-biking', 'road-biking',
+    'horseback-riding', 'skiing', 'snowshoeing', 'canoe', 'kayak', 'on-water', 'fishing',
+    'motorcycling', 'driving', 'four-wheel-drive', 'birdwatching', 'photography', 'camping',
+    'nature', 'heritage', 'history', 'museum', 'agrotourism', 'geology', 'swimming', 'picnic',
   ];
   public latitude = '';
   public longitude = '';
@@ -106,11 +155,20 @@ export class RastroxDestinationsPage {
   ) {
     this.destinations$ = destinations.destinations$;
     this.mapElements$ = this.destinations$.pipe(
-      map(items => items.map(item => new SavedDestinationMapElement(item))),
+      map(items => [
+        ...items.map(item => new SavedDestinationMapElement(item)),
+        ...MISIONES_PLACE_CATALOG.filter(isCatalogPlaceMappable).map(item => new CatalogPlaceMapElement(item)),
+      ]),
     );
   }
 
   mapClick(position: L.LatLngLiteral): void {
+    if (this.pendingCatalogPlace) {
+      const place = this.pendingCatalogPlace;
+      this.pendingCatalogPlace = undefined;
+      this.openCatalogEditor(place, position.lat, position.lng);
+      return;
+    }
     this.openEditor(undefined, position.lat, position.lng, 'map');
   }
 
@@ -132,6 +190,17 @@ export class RastroxDestinationsPage {
     this.name = destination?.name ?? '';
     this.description = destination?.description ?? '';
     this.category = destination?.category ?? 'general';
+    this.geographyCountryCode = destination?.geography?.countryCode ?? 'AR';
+    this.geographyCountryName = destination?.geography?.countryName ?? 'Argentina';
+    this.geographyProvinceCode = destination?.geography?.provinceCode ?? '';
+    this.geographyProvinceName = destination?.geography?.provinceName ?? '';
+    this.geographyDepartment = destination?.geography?.departmentName ?? '';
+    this.geographyLocality = destination?.geography?.localityName ?? '';
+    this.geographyRegion = destination?.geography?.regionName ?? '';
+    this.activities = [...(destination?.activities ?? [])];
+    this.sourceUrl = destination?.sourceUrl ?? '';
+    this.access = destination?.access ?? 'unknown';
+    this.verification = destination?.verification ?? 'user';
     this.fishingSpecies = destination?.fishingDetails?.species ?? '';
     this.fishingBait = destination?.fishingDetails?.bait ?? '';
     this.fishingConditions = destination?.fishingDetails?.conditions ?? '';
@@ -171,6 +240,19 @@ export class RastroxDestinationsPage {
       updatedAt: now,
       source: this.source,
       category: this.category,
+      geography: {
+        countryCode: this.geographyCountryCode.trim().toUpperCase() || undefined,
+        countryName: this.geographyCountryName.trim() || undefined,
+        provinceCode: this.geographyProvinceCode.trim().toUpperCase() || undefined,
+        provinceName: this.geographyProvinceName.trim() || undefined,
+        departmentName: this.geographyDepartment.trim() || undefined,
+        localityName: this.geographyLocality.trim() || undefined,
+        regionName: this.geographyRegion.trim() || undefined,
+      },
+      activities: [...new Set(this.activities)].slice(0, 30),
+      sourceUrl: this.sourceUrl.trim().slice(0, 2000) || undefined,
+      access: this.access,
+      verification: this.verification,
       fishingDetails: this.category === 'fishing' ? {
         species: this.fishingSpecies.trim() || undefined,
         bait: this.fishingBait.trim() || undefined,
@@ -189,6 +271,141 @@ export class RastroxDestinationsPage {
         this.formError = this.i18n.texts.pages.rastrox_destinations.save_error;
       },
     });
+  }
+
+  openCatalogEditor(place: CatalogPlace, latitude?: number, longitude?: number): void {
+    this.openEditor(undefined, latitude, longitude, 'catalog');
+    this.name = place.name;
+    this.description = place.summary;
+    this.category = this.catalogKindToDestinationCategory(place.kind);
+    this.geographyCountryCode = place.geography.countryCode;
+    this.geographyCountryName = place.geography.countryName;
+    this.geographyProvinceCode = place.geography.provinceCode ?? '';
+    this.geographyProvinceName = place.geography.provinceName ?? '';
+    this.geographyDepartment = place.geography.departmentName ?? '';
+    this.geographyLocality = place.geography.localityName ?? '';
+    this.geographyRegion = place.geography.tourismRegion ?? '';
+    this.activities = [...place.activities];
+    this.sourceUrl = place.sources[0]?.url ?? '';
+    this.access = place.access;
+    this.verification = place.verification === 'official-tourism' || place.verification === 'official-conservation'
+      ? 'official' : place.verification === 'needs-location-review' ? 'needs-review' : 'community';
+  }
+
+  addCatalogPlace(place: CatalogPlace): void {
+    if (isCatalogPlaceMappable(place)) {
+      this.openCatalogEditor(place, place.latitude, place.longitude);
+      return;
+    }
+    this.pendingCatalogPlace = place;
+    this.formError = 'Tocá en el mapa la ubicación exacta de “' + place.name + '” para incorporarlo. También podrás ajustar las coordenadas antes de guardar.';
+  }
+
+  cancelCatalogLocation(): void {
+    this.pendingCatalogPlace = undefined;
+  }
+
+  filterDestinations(items: SavedDestination[]): SavedDestination[] {
+    const text = this.savedSearch.trim().toLocaleLowerCase('es');
+    return items.filter(item => {
+      if (text && ![item.name, item.description, item.geography?.localityName, item.geography?.provinceName]
+        .some(value => value?.toLocaleLowerCase('es').includes(text))) return false;
+      if (this.savedCountryFilter && item.geography?.countryName !== this.savedCountryFilter) return false;
+      if (this.savedProvinceFilter && item.geography?.provinceName !== this.savedProvinceFilter) return false;
+      if (this.savedLocalityFilter && item.geography?.localityName !== this.savedLocalityFilter) return false;
+      if (this.savedActivityFilter && !(item.activities ?? []).includes(this.savedActivityFilter)) return false;
+      if (this.savedCategoryFilter && (item.category ?? 'general') !== this.savedCategoryFilter) return false;
+      return true;
+    });
+  }
+
+  filteredCatalogPlaces(): CatalogPlace[] {
+    const term = this.catalogSearch.trim().toLocaleLowerCase('es');
+    return MISIONES_PLACE_CATALOG.filter(place => {
+      if (term && ![place.name, place.summary, place.geography.localityName, place.geography.tourismRegion, ...(place.aliases ?? [])]
+        .some(value => value?.toLocaleLowerCase('es').includes(term))) return false;
+      if (this.catalogLocalityFilter && place.geography.localityName !== this.catalogLocalityFilter) return false;
+      if (this.catalogKindFilter && place.kind !== this.catalogKindFilter) return false;
+      if (this.catalogActivityFilter && !place.activities.includes(this.catalogActivityFilter)) return false;
+      return true;
+    });
+  }
+
+  savedFilterOptions(items: SavedDestination[], field: 'country' | 'province' | 'locality'): string[] {
+    const values = items.map(item => field === 'country' ? item.geography?.countryName
+      : field === 'province' ? item.geography?.provinceName : item.geography?.localityName);
+    return [...new Set(values.filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  catalogLocalities(): string[] {
+    return [...new Set(MISIONES_PLACE_CATALOG.map(place => place.geography.localityName).filter((value): value is string => !!value))]
+      .sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  catalogKinds(): string[] {
+    return [...new Set(MISIONES_PLACE_CATALOG.map(place => place.kind))].sort();
+  }
+
+  categoryLabel(category: string | undefined): string {
+    const labels: Record<string, string> = {
+      general: 'Lugar general', waterfall: 'Salto o cascada', fishing: 'Pesca', 'boat-access': 'Acceso náutico',
+      trailhead: 'Inicio de sendero', viewpoint: 'Mirador', camp: 'Campamento', 'water-source': 'Agua',
+      'nature-reserve': 'Reserva natural', heritage: 'Patrimonio', museum: 'Museo', 'thematic-park': 'Parque temático',
+      camping: 'Camping', beach: 'Playa o balneario', 'birding-site': 'Avistaje de aves', 'mate-point': 'Mate Point',
+      'tea-experience': 'Experiencia de té', 'geological-site': 'Geología / cueva', recreation: 'Recreación',
+    };
+    return labels[category ?? 'general'] ?? category ?? 'Lugar general';
+  }
+
+  activityLabel(activity: string): string {
+    const labels: Record<string, string> = {
+      walking: 'Caminata', hiking: 'Senderismo', running: 'Running', trail: 'Trail running',
+      'moutain-biking': 'MTB', 'gravel-biking': 'Gravel', 'road-biking': 'Ciclismo de ruta',
+      'horseback-riding': 'Cabalgata', canoe: 'Canoa', kayak: 'Kayak', 'on-water': 'Náutica',
+      fishing: 'Pesca', motorcycling: 'Motociclismo', driving: 'Conducción', 'four-wheel-drive': '4x4',
+      birdwatching: 'Avistaje de aves', photography: 'Fotografía', camping: 'Camping', nature: 'Naturaleza',
+      heritage: 'Patrimonio', history: 'Historia', museum: 'Museos', agrotourism: 'Agroturismo',
+      geology: 'Geología', swimming: 'Natación', picnic: 'Picnic',
+    };
+    return labels[activity] ?? activity;
+  }
+
+  placeKindLabel(kind: string): string {
+    const labels: Record<string, string> = {
+      waterfall: 'Salto o cascada', 'national-park': 'Parque nacional', 'provincial-park': 'Parque provincial',
+      'municipal-park': 'Parque municipal', 'nature-reserve': 'Reserva natural', 'biosphere-reserve': 'Reserva de biosfera',
+      'protected-landscape': 'Paisaje protegido', 'private-reserve': 'Reserva privada', heritage: 'Patrimonio',
+      museum: 'Museo', monument: 'Monumento', 'geological-site': 'Geología / cueva', viewpoint: 'Mirador',
+      'thematic-park': 'Parque temático', camping: 'Camping', beach: 'Balneario / playa',
+      'mate-experience': 'Mate Point', 'tea-experience': 'Experiencia de té',
+      'birding-site': 'Avistaje de aves', recreation: 'Recreación', cave: 'Gruta / cueva', town: 'Localidad',
+    };
+    return labels[kind] ?? kind;
+  }
+
+  accessLabel(access: string): string {
+    const labels: Record<string, string> = {
+      'public-confirmed': 'Acceso público (confirmar operación)',
+      'check-before-visit': 'Consultar antes de visitar',
+      'private-permission': 'Propiedad privada / requiere permiso',
+      'seasonal-or-weather-dependent': 'Depende del clima o nivel del río',
+      unknown: 'Acceso no confirmado',
+    };
+    return labels[access] ?? access;
+  }
+
+  private catalogKindToDestinationCategory(kind: string): SavedDestinationCategory {
+    const mapping: Record<string, SavedDestinationCategory> = {
+      waterfall: 'waterfall', 'national-park': 'nature-reserve', 'provincial-park': 'nature-reserve',
+      'municipal-park': 'nature-reserve', 'nature-reserve': 'nature-reserve',
+      'biosphere-reserve': 'nature-reserve', 'protected-landscape': 'viewpoint',
+      'private-reserve': 'nature-reserve', heritage: 'heritage', museum: 'museum',
+      monument: 'heritage', 'geological-site': 'geological-site', viewpoint: 'viewpoint',
+      'thematic-park': 'thematic-park', camping: 'camping', beach: 'beach',
+      'mate-experience': 'mate-point', 'tea-experience': 'tea-experience',
+      'birding-site': 'birding-site', recreation: 'recreation', cave: 'geological-site',
+    };
+    return mapping[kind] ?? 'general';
   }
 
   async useCurrentLocation(): Promise<void> {
