@@ -1,53 +1,38 @@
-# Ubicación GPS en el visor offline
+# GPS en vivo en RastroX
 
-## Qué hace esta fase
+Esta documentación reemplaza el alcance inicial del prototipo GPS. La integración que forma parte de la aplicación Android principal está documentada en [NAVEGACION_GPS_VOZ.md](NAVEGACION_GPS_VOZ.md).
 
-La pantalla de mapa puede solicitar permisos de ubicación en primer plano y consultar el proveedor GPS de Android (GPS_PROVIDER) usando LocationManager.
+## Comportamiento actual de la aplicación
 
-- No utiliza ubicación por red.
-- No requiere permiso de internet.
-- Dibuja un marcador sobre la posición GPS y un círculo de precisión aproximada.
-- Muestra latitud, longitud y precisión informada por Android.
-- Puede centrar el mapa automáticamente mientras el seguimiento está activado.
-- Permite desactivar el centrado automático sin dejar de actualizar el marcador.
-- Detiene las actualizaciones al salir de la pantalla de mapa (onPause) y las reactiva al volver (onResume).
+- El GPS de una actividad se mantiene mediante un servicio Android en primer plano con notificación persistente.
+- El servicio común de navegación puede seguir una ruta ya calculada o importada aunque la pantalla se apague o el usuario cambie de módulo.
+- Las grabaciones GPS libres emiten anuncios de distancia; las grabaciones que siguen un track y las rutas seleccionadas en el planificador ofrecen avisos geométricos de giro, desvío y llegada.
+- Las fichas de Mis recorridos pueden iniciar navegación sobre su geometría.
+- Mis lugares y los atractivos del catálogo con coordenadas pueden solicitar una ruta local desde la posición GPS actual. Esto necesita cobertura regional BRouter instalada y perfil compatible.
+- La navegación de geometrías y el cálculo BRouter con segmentos regionales instalados no requieren Internet.
+- Todas las nuevas instrucciones habladas usan es-419. La voz offline depende de que Android tenga instalada una voz latinoamericana que no requiera red.
 
-## Uso
+## Inicio de una actividad
 
-1. Abrir un mapa offline.
-2. Tocar "Activar GPS".
-3. Conceder el permiso de ubicación cuando Android lo solicite.
-4. Asegurarse de que el servicio de ubicación del teléfono esté activado.
-5. Esperar a recibir una posición satelital.
+1. Abrí Actividad y deporte y empezá una grabación GPS.
+2. Concedé el permiso de ubicación precisa y activá el GPS del teléfono.
+3. La actividad se sigue grabando y el servicio común inicia los anuncios de voz en segundo plano.
+4. Si la actividad sigue un recorrido existente, el servicio usa su geometría para los avisos de giro y desvío; si es libre, anuncia hitos de distancia.
+5. Pausá o finalizá la actividad desde sus controles. La navegación asociada se pausa o finaliza junto con la grabación.
 
-La primera localización puede demorar, especialmente sin datos de asistencia GNSS. En interiores, bajo cobertura densa o en valles profundos, el receptor puede no obtener una posición fiable.
+## Seguir una ruta
 
-## Permisos
+Desde una ficha de recorrido, el planificador de viajes o un destino con ruta offline, elegí la acción de navegación GPS y voz. Mientras exista una sesión activa, la herramienta común Navegación GPS de los mapas permite pausar, reanudar, repetir la última indicación, abrir ajustes de voz o finalizar.
 
-- ACCESS_FINE_LOCATION
-- ACCESS_COARSE_LOCATION
+## Permisos y dispositivo
 
-No se solicita ACCESS_BACKGROUND_LOCATION. La ubicación se utiliza mientras la pantalla del mapa está visible.
+- Se requiere ubicación precisa y GPS activo.
+- Android mantiene una notificación persistente por el servicio de ubicación en primer plano.
+- Para instrucciones habladas sin conexión debe instalarse una voz de español latinoamericano en Texto a voz de Android y marcarse como disponible offline.
+- El rendimiento, la precisión y el consumo de batería dependen del teléfono, la configuración de ahorro de energía y las condiciones de recepción GNSS.
 
-## Lo que todavía falta
+## Límites conocidos
 
-- Integrado: servicio foreground para grabar actividad con pantalla apagada.
-- Pausar, reanudar y finalizar una grabación.
-- Filtrar posiciones por precisión, velocidad y saltos GPS.
-- Calcular y registrar distancias, desnivel y tiempos a partir de la traza grabada.
-- Aplicar histéresis a las alertas de desvío e integrar el TrackGuidanceEngine.
-- Reproducir alertas por voz o vibración.
-- Dibujar waypoints y el recorrido actual de la grabación.
-- Probar el consumo de batería y la estabilidad en dispositivos reales.
+Los giros se infieren de la geometría; no incluyen nombres de calles, carriles ni semántica vial. La detección de desvío no recalcula todavía una alternativa automáticamente. Una actividad sin ruta no puede dar giros hacia un objetivo. BRouter ofrece perfiles outdoor de trekking y bicicleta; no se debe usar su perfil trekking como sustituto de un navegador de automóvil. Si no existe cobertura `.rd5` para el origen y destino, el cálculo offline se rechaza sin recurrir a red.
 
-Esta fase es una posición en vivo sobre el mapa; todavía no es una función de grabación deportiva continua ni de navegación turn-by-turn.
-
-## Seguridad
-
-La posición GPS no garantiza que el sendero sea transitable ni que la ubicación esté libre de error. Las alertas y estimaciones deben probarse al aire libre en varios dispositivos. No depender exclusivamente de la aplicación en zonas remotas.
-
-## Destinos guardados
-
-Las ubicaciones guardadas en SQLite se pueden abrir como objetivo en el mapa. En esta fase se añade un marcador en sus coordenadas; todavía no se calcula una ruta A→B hacia ellas.
-
-La grabación GPX se inicia desde el mapa y mantiene una notificación persistente. Ver [docs/GRABACION_GPS.md](GRABACION_GPS.md).
+Las pruebas unitarias del motor geométrico no sustituyen las pruebas de campo. Antes de depender de la función en zonas remotas hay que probar GPS, voz offline, pantalla apagada, modo avión, batería y rutas reales en dispositivos Android compatibles.
