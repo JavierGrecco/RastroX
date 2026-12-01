@@ -20,6 +20,8 @@ import {
 import { BinaryContent } from '@trailence/utils/binary-content';
 import { OpenFileRequest } from '@trailence/services/file/file.interface';
 import { Observable, firstValueFrom, map } from 'rxjs';
+import Trailence from '@trailence/services/trailence.service';
+import { Capacitor } from '@capacitor/core';
 
 class CatalogPlaceMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -537,6 +539,16 @@ export class RastroxDestinationsPage {
   destinationCategoryLabel(category: SavedDestinationCategory | undefined): string {
     const key = 'category_' + (category ?? 'general');
     return this.i18n.texts.pages.rastrox_destinations[key] ?? this.i18n.texts.pages.rastrox_destinations.category_general;
+  }
+
+  openGoogleMaps(name: string, locality?: string, province?: string, country?: string): void {
+    const query = [name, locality, province, country].filter(value => !!value?.trim()).join(', ');
+    const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+    if (Capacitor.isNativePlatform()) {
+      void Trailence.openLink({link: url});
+    } else {
+      globalThis.open(url, '_blank', 'noopener,noreferrer');
+    }
   }
 
   goToDestination(destination: SavedDestination): void {
