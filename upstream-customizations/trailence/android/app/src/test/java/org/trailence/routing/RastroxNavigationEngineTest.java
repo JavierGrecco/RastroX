@@ -155,6 +155,8 @@ public class RastroxNavigationEngineTest {
     assertNotNull(guidance);
     assertTrue("A single fix must not jump several hundred meters forward",
       guidance.distanceAlongRouteMeters <= 130.1);
+    assertTrue("A GPS jump outside the plausible window must not trigger a turn cue",
+      !guidance.progressWindowMatched);
   }
 
   @Test
