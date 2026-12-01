@@ -170,6 +170,23 @@ def validate() -> None:
     if "catchError" not in privacy_page or "privacy-policy.3.en.html" not in privacy_page:
         fail("privacy page must fall back to English instead of rendering blank")
 
+    preferences_ts = read("src/app/pages/preferences/preferences.page.ts")
+    if preferences_ts.count("import { RastroXTtsService, RastroXTtsVoice }") != 1:
+        fail("preferences page must contain exactly one RastroX TTS service import")
+    for member in (
+        "ttsVoices:",
+        "ttsSelectedVoice =",
+        "ttsSpeed =",
+        "ttsBusy =",
+        "ttsPlayingVoice =",
+        "ttsAcceptLaura =",
+    ):
+        if preferences_ts.count(member) != 1:
+            fail(f"preferences page must contain exactly one {member} declaration")
+    global_scss = read("src/global.scss")
+    if global_scss.count('@use "style/rastrox-theme.scss";') != 1:
+        fail("RastroX theme stylesheet must be imported exactly once")
+
     variables = read("android/variables.gradle")
     for name in ("compileSdkVersion", "targetSdkVersion"):
         match = re.search(rf"\b{name}\s*=\s*(\d+)", variables)
