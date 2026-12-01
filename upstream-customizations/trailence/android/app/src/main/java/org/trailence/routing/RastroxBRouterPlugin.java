@@ -233,9 +233,9 @@ public class RastroxBRouterPlugin extends Plugin {
     File regionManifestTarget = null;
     File regionManifestBackup = null;
 
-    try (InputStream raw = getContext().getContentResolver().openInputStream(uri);
-         ZipInputStream zip = new ZipInputStream(raw)) {
-      if (raw == null) throw new IOException("No se pudo abrir el archivo seleccionado.");
+    InputStream raw = getContext().getContentResolver().openInputStream(uri);
+    if (raw == null) throw new IOException("No se pudo abrir el archivo seleccionado.");
+    try (InputStream input = raw; ZipInputStream zip = new ZipInputStream(input)) {
       ZipEntry first = zip.getNextEntry();
       if (first == null || !"rastrox-brouter-pack.json".equals(first.getName())) {
         throw new IOException("El primer archivo del ZIP debe ser rastrox-brouter-pack.json.");
@@ -262,7 +262,7 @@ public class RastroxBRouterPlugin extends Plugin {
           continue;
         }
         if (!entry.getName().startsWith("segments4/") || entry.getName().contains("..") ||
-            entry.getName().indexOf('\\\\') >= 0) {
+            entry.getName().indexOf('\\') >= 0) {
           throw new IOException("Ruta no permitida dentro del paquete: " + entry.getName());
         }
         String fileName = entry.getName().substring("segments4/".length());
@@ -413,7 +413,7 @@ public class RastroxBRouterPlugin extends Plugin {
       String name = descriptor.getString("file");
       long size = descriptor.getLong("sizeBytes");
       String hash = descriptor.getString("sha256").toLowerCase(Locale.ROOT);
-      if (!name.matches("[EW][0-9]{1,3}_[NS][0-9]{1,2}\\\\.rd5") ||
+      if (!name.matches("[EW][0-9]{1,3}_[NS][0-9]{1,2}\\.rd5") ||
           size <= 0 || size > 256L * 1024L * 1024L || !hash.matches("[a-f0-9]{64}")) {
         throw new IOException("Descriptor de segmento inválido: " + name);
       }

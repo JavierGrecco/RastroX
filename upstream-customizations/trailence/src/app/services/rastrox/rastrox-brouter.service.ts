@@ -7,9 +7,9 @@ export interface RastroxBRouterStatus {
   engineVersion: string;
   profiles: RastroxBRouterProfile[];
   segmentsInstalled: number;
-  segmentsDirectory: string;
   ready: boolean;
   requiresOfflineSegments: boolean;
+  regions: string[];
 }
 
 export interface RastroxBRouterRouteRequest {
