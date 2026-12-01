@@ -49,15 +49,31 @@ public final class RastroxNavigationEngine {
     }
   }
 
+  public static final class Instruction {
+    public final double latitude;
+    public final double longitude;
+    public final String command;
+    public final int exitNumber;
+
+    public Instruction(double latitude, double longitude, String command, int exitNumber) {
+      this.latitude = latitude;
+      this.longitude = longitude;
+      this.command = command == null ? "" : command.trim().toUpperCase(java.util.Locale.ROOT);
+      this.exitNumber = Math.max(0, exitNumber);
+    }
+  }
+
   public static final class TurnCue {
     public final double distanceFromStartMeters;
     public final String direction;
+    public final String instruction;
     public final int segmentIndex;
     public final int pointIndex;
 
-    private TurnCue(double distance, String direction, int segmentIndex, int pointIndex) {
+    private TurnCue(double distance, String direction, String instruction, int segmentIndex, int pointIndex) {
       this.distanceFromStartMeters = distance;
       this.direction = direction;
+      this.instruction = instruction;
       this.segmentIndex = segmentIndex;
       this.pointIndex = pointIndex;
     }
@@ -97,6 +113,10 @@ public final class RastroxNavigationEngine {
   }
 
   public static Route create(List<List<Point>> input) {
+    return create(input, null);
+  }
+
+  public static Route create(List<List<Point>> input, List<Instruction> instructions) {
     List<Segment> segments = new ArrayList<>();
     double total = 0;
     if (input != null) {
@@ -124,11 +144,68 @@ public final class RastroxNavigationEngine {
         double distanceFromStart = segment.baseMeters + segment.cumulativeMeters[i];
         if (distanceFromStart - lastCueDistance < MIN_DISTANCE_BETWEEN_CUES_METERS) continue;
         String direction = magnitude >= 145.0 ? "giro en U" : (delta > 0 ? "a la derecha" : "a la izquierda");
-        cues.add(new TurnCue(distanceFromStart, direction, segmentIndex, i));
+        cues.add(new TurnCue(distanceFromStart, direction, "girá " + direction, segmentIndex, i));
         lastCueDistance = distanceFromStart;
       }
     }
+    if (instructions != null && !instructions.isEmpty()) {
+      List<TurnCue> brouterCues = new ArrayList<>();
+      int instructionIndex = 0;
+      for (Instruction instruction : instructions) {
+        try {
+          Point point = new Point(instruction.latitude, instruction.longitude);
+          Guidance locationOnRoute = evaluate(new Route(segments, Collections.emptyList(), total), point);
+          if (locationOnRoute == null || locationOnRoute.distanceFromRouteMeters > 45.0) continue;
+          String phrase = instructionFor(instruction.command, instruction.exitNumber);
+          String direction = instruction.command;
+          brouterCues.add(new TurnCue(locationOnRoute.distanceAlongRouteMeters,
+            direction, phrase, locationOnRoute.segmentIndex, instructionIndex++));
+        } catch (IllegalArgumentException ignored) {
+          // Ignore invalid hints; the route's geometry-derived cues remain available.
+        }
+      }
+      if (!brouterCues.isEmpty()) {
+        Collections.sort(brouterCues, (a, b) -> Double.compare(a.distanceFromStartMeters, b.distanceFromStartMeters));
+        cues = brouterCues;
+      }
+    }
     return new Route(segments, cues, total);
+  }
+
+  private static String instructionFor(String command, int exitNumber) {
+    if (command == null) return "continuá por el recorrido";
+    if (command.startsWith("RNDB") || command.startsWith("RNLB")) {
+      return exitNumber > 0 ? "en la rotonda, tomá la " + ordinal(exitNumber) + " salida" :
+        "en la rotonda, seguí la salida indicada";
+    }
+    switch (command) {
+      case "TL": return "girá a la izquierda";
+      case "TSLL": return "doblá suavemente a la izquierda";
+      case "TSHL": return "doblá pronunciadamente a la izquierda";
+      case "TR": return "girá a la derecha";
+      case "TSLR": return "doblá suavemente a la derecha";
+      case "TSHR": return "doblá pronunciadamente a la derecha";
+      case "KL": return "mantenete a la izquierda";
+      case "KR": return "mantenete a la derecha";
+      case "TLU":
+      case "TRU":
+      case "TU": return "hacé un giro en U";
+      case "EL": return "tomá la salida de la izquierda";
+      case "ER": return "tomá la salida de la derecha";
+      case "C": return "seguí derecho";
+      default: return "continuá por el recorrido";
+    }
+  }
+
+  private static String ordinal(int value) {
+    switch (value) {
+      case 1: return "primera";
+      case 2: return "segunda";
+      case 3: return "tercera";
+      case 4: return "cuarta";
+      case 5: return "quinta";
+      default: return value + "ª";
+    }
   }
 
   public static Guidance evaluate(Route route, Point location) {
