@@ -68,7 +68,7 @@ public class RastroXTtsPlugin extends Plugin {
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-ald-medium-int8.tar.bz2",
             "447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692", false, false, "rhasspy"),
         new Voice("alejo-co", "Alejo", "Colombia", "es-CO", "male", true,
-            "Alta · 114 MB", "CC BY-SA 4.0 · atribución y compartir igual",
+            "Experimental (x_high) · 114 MB", "CC BY-SA 4.0 · atribución y compartir igual",
             "https://huggingface.co/datasets/igortamara/slr-co-male-training-piper/resolve/bf81351f9c32b00fbbfdf1fd55f8c39f77f462b9/model.onnx",
             "96775f6e18475eb39e3a372040748e5b6c2740bbefe7b0dc2a280b79bc85ebc2", false, true, "igortamara · OpenSLR 72"),
         new Voice("claude-mx", "Claude", "México", "es-MX", "unknown", false,
