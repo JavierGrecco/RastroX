@@ -7,6 +7,7 @@ THEME_FILE = ROOT / "upstream-customizations/trailence/src/style/rastrox-theme.s
 APP_SHELL_SCSS = ROOT / "upstream-customizations/trailence/src/app/app.component.scss"
 APP_SHELL_HTML = ROOT / "upstream-customizations/trailence/src/app/app.component.html"
 CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
+BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
 
 
 def _hex_rgb(value: str) -> tuple[float, float, float]:
@@ -45,6 +46,7 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.shell_scss = APP_SHELL_SCSS.read_text(encoding="utf-8")
         cls.shell_html = APP_SHELL_HTML.read_text(encoding="utf-8")
         cls.customizer = CUSTOMIZER.read_text(encoding="utf-8")
+        cls.branding_customizer = BRANDING_CUSTOMIZER.read_text(encoding="utf-8")
 
     def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
         required = {
@@ -116,6 +118,12 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("rastrox_theme_intermediate", self.customizer)
         self.assertIn("addEventListener('change'", self.customizer)
         self.assertIn("removeEventListener('change'", self.customizer)
+
+    def test_visible_brand_is_consistent_across_app_entry_points(self) -> None:
+        self.assertIn("<title>RastroX</title>", self.branding_customizer)
+        self.assertIn('<span>RastroX</span>', self.branding_customizer)
+        self.assertIn('"short_name": "RastroX"', self.branding_customizer)
+        self.assertIn('>RastroX {{versionName}}</div>', self.branding_customizer)
 
 
 if __name__ == "__main__":
