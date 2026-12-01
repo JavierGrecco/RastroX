@@ -170,3 +170,10 @@ Es un primer cierre de brecha de comunicación, no la implementación del verifi
 - `upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.html`
 
 **Conclusión:** no conviene sumar funciones de marketing ni una capa social antes de resolver la promesa esencial. RastroX debe ser la app que ayuda a preparar una salida y después funciona de forma predecible cuando no hay señal. La prioridad es demostrarlo, hacerlo fácil y proteger los datos del usuario.
+
+
+## Avance posterior: primer preflight offline integrado
+
+Se incorporó una primera comprobación local al Planificador de viajes. Lee la capa cartográfica activa, comprueba la caché de teselas en tres niveles de zoom a lo largo del recorrido, valida el track guardado y la voz seleccionada, e informa si una región BRouter cubre el trazado. El chequeo no descarga ni transmite datos.
+
+Esto cierra la primera parte de la brecha de preparación, pero no equivale a un gestor regional de paquetes: no inventaría todos los mapas instalados ni certifica cada zoom o la franja alrededor del trayecto. La recepción GPS, el audio, el comportamiento con pantalla apagada y la batería siguen requiriendo pruebas físicas. El protocolo está en `docs/PLAN_VALIDACION_APK_PILOTO.md`.
