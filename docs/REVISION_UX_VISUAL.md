@@ -24,6 +24,8 @@ La CI ejecuta esta prueba junto con el resto de pruebas Python del repositorio. 
 
 ## Navegabilidad y facilidad de uso
 
+El menú principal dispone de accesos a Mis lugares, Viajes, Mis colecciones y Ajustes RastroX, además del inicio directo de actividad. Los cuatro accesos nuevos tienen operación por toque y por teclado.
+
 La arquitectura actual sigue organizada por tareas: **Actividad**, **Explorar**, **Viajes** y **Mi biblioteca**; las herramientas técnicas se muestran dentro del contexto donde se necesitan. El menú de perfil conserva Ajustes y privacidad. Se evita convertir BRouter, GPX, IA y formatos de archivo en destinos principales para el usuario común.
 
 La prueba de interfaz debe recorrer, como mínimo, inicio, actividad/registro, ficha y edición de recorrido, importación FIT/GPX, mapa y herramientas offline, exploración de destinos, planificador de viajes, biblioteca, ajustes, preferencias y navegación GPS en vivo. Deben comprobarse estados vacíos, error, carga, selección, diálogo, teclado, orientación horizontal, tamaño de texto ampliado y objetivos táctiles.
