@@ -14,6 +14,10 @@ Este documento separa la validación automática de CI de las pruebas que requie
 - El service worker se desactiva y las teselas de mapas nuevas no se descargan.
 - GPX, TCX, KML, KMZ y FIT se procesan en el dispositivo.
 - El parser FIT se carga desde el submódulo completo `upstream/fit-parser`, no desde un paquete npm.
+- El servicio GPS en primer plano se inicia desde una acción visible del usuario, muestra notificación persistente y no solicita `ACCESS_BACKGROUND_LOCATION`; el servicio no está exportado.
+- WebView debugging se limita a builds `DEBUG`; HTTP cleartext se niega globalmente.
+- `REQUEST_INSTALL_PACKAGES` no se declara: RastroX no es un administrador de APKs.
+- Auto Backup está desactivado para los datos locales de actividad/ubicación; exportar recorridos antes de desinstalar o cambiar de equipo.
 
 ## Validación automática
 
