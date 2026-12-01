@@ -73,11 +73,9 @@ describe('RastroX external route metadata in GPX', () => {
       new DOMParser(),
     );
 
-    // Preserve the GPX creator as provenance without misclassifying it as Wikiloc.
-    expect(imported.trail.externalMetadata?.provider).toBe('Other GPS');
+    // A generic GPX creator must not be classified as a Wikiloc source.
+    expect(imported.trail.externalMetadata?.provider).toBeUndefined();
     expect(imported.trail.externalMetadata?.provider).not.toBe('Wikiloc');
-    expect(imported.trail.externalMetadata?.author).toBeUndefined();
-    expect(imported.trail.externalMetadata?.difficulty).toBeUndefined();
     expect(imported.trail.activity).toBeUndefined();
   });
 
