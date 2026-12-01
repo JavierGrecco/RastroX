@@ -67,7 +67,7 @@ Las teselas se guardan en la base local de mapas de Trailence, bajo la misma cla
 
 La entrada **Mapas sin conexión** es común al menú de herramientas del mapa; no hay cuatro gestores distintos por módulo. La cartografía base y los datos regionales BRouter son independientes: el primero permite ver el mapa; el segundo permite calcular rutas outdoor donde haya segmentos instalados.
 
-RastroX no descarga teselas nuevas ni paquetes BRouter automáticamente. El permiso Android `INTERNET` está declarado exclusivamente para las consultas online explícitas del planificador de viajes; no habilita descargas automáticas de mapas ni sincronización.
+RastroX no descarga regiones ni hace prefetch de teselas. Cuando se muestra el mapa conectado, la capa estándar `tile.openstreetmap.org` solicita únicamente las teselas del área visible; esta excepción está limitada a ese host y a rutas XYZ PNG, y el WebView identifica las solicitudes como RastroX. El permiso Android `INTERNET` también se usa para las consultas online explícitas del planificador, pero no habilita URLs arbitrarias ni sincronización. El servidor estándar de teselas de OpenStreetMap prohíbe la descarga masiva y el uso offline; para un paquete offline debe utilizarse un proveedor que autorice expresamente ese uso o un servidor propio. Consultar la [política oficial de uso de teselas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
 
 ### Límites actuales del gestor
 
