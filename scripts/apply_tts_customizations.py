@@ -696,11 +696,15 @@ def install_android_security_baseline() -> None:
         android:foregroundServiceType="location" />
 """,
         )
-        replace_once(
-            manifest,
-            '<receiver android:name="org.trailence.InstallReceiver" />',
-            '<receiver android:name="org.trailence.InstallReceiver" android:exported="false" />',
-        )
+        manifest_text = (UPSTREAM / manifest).read_text(encoding="utf-8")
+        receiver_before = '<receiver android:name="org.trailence.InstallReceiver" />'
+        receiver_after = '<receiver android:name="org.trailence.InstallReceiver" android:exported="false" />'
+        if receiver_before in manifest_text:
+            replace_once(manifest, receiver_before, receiver_after)
+        elif receiver_after not in manifest_text:
+            # Flavors that ship a no-op updater may omit the receiver entirely.
+            # Do not add an unused broadcast entry or fail on its absence.
+            pass
 
     # Flavor overlays are copied over android/ during APK packaging. Keep their
     # package id and launcher label aligned with the RastroX application identity.
