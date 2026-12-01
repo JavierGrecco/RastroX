@@ -1682,143 +1682,11 @@ def main() -> None:
 }""",
     )
 
-    # Never fetch remote map tiles. Display cached tiles only, with parent-tile fallback.
+    # Allow interactive OpenStreetMap tiles in the current viewport only.
+    # The public OSM tile server forbids bulk downloads and offline tile packs.
     replace_once(
         "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { first } from 'rxjs';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { BinaryContent } from '@trailence/utils/binary-content';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { filterDefined } from '@trailence/utils/rxjs/filter-defined';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { getLogger } from '@trailence/utils/console';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "const logger = getLogger('map-tiles-layer-offline');\n\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "export function handleMapOffline(name: string, displayName: string, tiles: L.TileLayer, getTileUrl: (layer: L.TileLayer, coords: L.Coords, crs?: L.CRS) => string, network: NetworkService, offlineMap: OfflineMapService, i18n: I18nService): L.TileLayer {\n",
-        "export function handleMapOffline(name: string, displayName: string, tiles: L.TileLayer, getTileUrl: (layer: L.TileLayer, coords: L.Coords, crs?: L.CRS) => string, network: NetworkService, offlineMap: OfflineMapService, i18n: I18nService): L.TileLayer {\n  void displayName;\n  void getTileUrl;\n  void network;\n  void i18n;\n",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "const loadOffline = (img: any, trial: number, originalSrc: string) => {",
-        "const loadOffline = (img: any) => {",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        """          } else {
-            network.internet$.pipe(
-              filterDefined(),
-              first()
-            ).subscribe(() => {
-              if (!img.parentElement) return;
-              img._loaded = true;
-              img.onerror = undefined;
-              img.onload = undefined;
-              img.src = '';
-              cancelFallback(img);
-              img.classList.add('map-tile-loading');
-              img.classList.remove('map-tile-error');
-              setTimeout(() => {
-                img.onerror = function() {
-                  if (!network.internet)
-                    loadOffline(img, 1, originalSrc);
-                  else if (trial < 3)
-                    loadOffline(img, trial + 1, originalSrc);
-                  else {
-                    img.classList.add('map-tile-error');
-                    img.classList.remove('map-tile-loading');
-                    done(new Error('Cannot load tile'), img);
-                  }
-                };
-                img.onload = function() {
-                  img.classList.remove('map-tile-loading');
-                  done(undefined, img);
-                };
-                img.src = originalSrc;
-              }, 0);
-            });
-            if (!img._loaded)
-              fallbackTile(img, coords, tiles, done);
-          }""",
-        """          } else {
-            // Try a lower zoom tile from the local cache only. No URL fallback is allowed.
-            fallbackTile(img, coords, tiles, done);
-          }""",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        """    const url = getTileUrl(tiles, coords, this._map ? this._map.options.crs : undefined);
-    fetch(url)
-    .then(r => {
-      if (r.ok) {
-        return r.blob()
-        .then(async blob => {
-          const b64 = await new BinaryContent(blob).toBase64();
-          return 'data:' + blob.type + ';base64,' + b64;
-        })
-        .then(u => {
-          img.src = u;
-          img.classList.remove('map-tile-loading');
-          done(undefined, img);
-        });
-      }
-      if (r.status === 404) {
-        logger.warn('Tile not found', url);
-        const svg = '<svg width="800px" height="800px" viewBox="0 0 1920 1920" xmlns="http://www.w3.org/2000/svg">'
-          + '<text x="960" y="650" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="100px">'
-          + i18n.texts.mapNotAvailable
-          + '</text>'
-          + '<text x="960" y="800" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="100px">'
-          + displayName
-          + '</text>'
-          + '</svg>';
-        img.src = 'data:image/svg+xml;base64,' + btoa(svg);
-        img.classList.remove('map-tile-loading');
-        img.classList.add('map-tile-not-available');
-        done(undefined, img);
-        return;
-      }
-      if (!(img as any)._offlineLoaded) {
-        loadOffline(img, 1, url);
-      }
-      return undefined;
-    })
-    .catch(_ => {
-      logger.error('Cannot fetch tile', url);
-      img.onload = () => {
-        img.classList.remove('map-tile-loading');
-        done(undefined, img);
-      };
-      img.onerror = e => {
-        if (!(img as any)._offlineLoaded) {
-          loadOffline(img, 1, url);
-        }
-      };
-      img.crossOrigin = 'anonymous';
-      img.src = url;
-    });
-    return img;""",
-        """    loadOffline(img);
-    return img;""",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "function cancelFallback(img: any) {\n  if (img.fallback) {\n    img.classList.remove('map-tile-fallback', 'map-tile-fallback-' + img._scale);\n    img.style.width = '';\n    img.style.height = '';\n    img.style.marginTop = '';\n    img.style.marginLeft = '';\n    img.style.clip = '';\n    img.fallback = false;\n    img.classList.remove('map-tile-fallback');\n  }\n}\n",
+        "      img.crossOrigin = 'anonymous';\\n",
         "",
     )
 
@@ -1872,7 +1740,12 @@ function isAllowedLocalRequest(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl, globalThis.location.href);
     const apiPath = url.pathname === '/api' || url.pathname.startsWith('/api/');
-    return url.origin === globalThis.location.origin && !apiPath;
+    const localAsset = url.origin === globalThis.location.origin && !apiPath;
+    // The only browser network exception is one visible raster tile from the
+    // standard OSM host. This does not permit search, APIs, prefetch or downloads.
+    const osmViewportTile = url.origin === 'https://tile.openstreetmap.org' &&
+      /^\\/\\d+\\/\\d+\\/\\d+\\.png$/.test(url.pathname) && !url.search && !url.hash;
+    return localAsset || osmViewportTile;
   } catch {
     return false;
   }
@@ -1939,7 +1812,7 @@ if (globalThis.navigator.serviceWorker) {
         "src/index.html",
         "  <meta charset=\"utf-8\"/>",
         "http-equiv=\"Content-Security-Policy\"",
-        """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
+        """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' https://tile.openstreetmap.org data: blob:; img-src 'self' https://tile.openstreetmap.org data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
 """,
     )
 
@@ -2056,6 +1929,13 @@ if (globalThis.navigator.serviceWorker) {
             changed = update_android_manifest(manifest)
             if changed:
                 print(f"Permiso INTERNET acotado al puente nativo: {manifest_path}")
+
+    # Identify visible map tile requests as RastroX, as required by the public tile provider.
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        "    super.onCreate(savedInstanceState);\\n    WebView.setWebContentsDebuggingEnabled(true);",
+        "    super.onCreate(savedInstanceState);\\n    WebView webView = this.getBridge().getWebView();\\n    String userAgent = webView.getSettings().getUserAgentString();\\n    if (userAgent != null && !userAgent.contains(\\"RastroX/\\")) {\\n      webView.getSettings().setUserAgentString(userAgent + \\" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\\");\\n    }\\n    WebView.setWebContentsDebuggingEnabled(true);",
+    )
 
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(
