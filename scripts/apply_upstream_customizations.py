@@ -451,7 +451,7 @@ def install_tts_customizations() -> None:
   name: string;
   region: string;
   locale: string;
-  gender: 'female' | 'male';
+  gender: 'female' | 'male' | 'unknown';
   genderVerified: boolean;
   quality: string;
   license: string;
@@ -529,7 +529,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
     }
   }
 
-  async selectTtsVoice(voiceId: string): Promise<void> {
+  async selectTtsVoice(voiceId: string | undefined): Promise<void> {
     if (!voiceId || !this.ttsVoices.some(voice => voice.id === voiceId && voice.installed)) return;
     try {
       await RastroXTts.selectVoice({voiceId});
@@ -570,8 +570,9 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
     }
   }
 
-  setTtsSpeed(value: number): void {
-    const speed = Math.max(0.75, Math.min(1.35, Number(value) || 1));
+  setTtsSpeed(value: number | { lower: number; upper: number } | null | undefined): void {
+    const raw = typeof value === 'number' ? value : (value && typeof value === 'object' ? value.lower : 1);
+    const speed = Math.max(0.75, Math.min(1.35, Number(raw) || 1));
     this.ttsSpeed = speed;
     localStorage.setItem('rastrox.tts.speed', String(speed));
   }
@@ -596,8 +597,8 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
                 <div>
                   <strong>{{voice.name}}</strong> · {{voice.region}}
                   <div class="explaination">
-                    {{voice.gender === 'female' ? i18n.texts.pages.preferences.rastrox_tts_female : i18n.texts.pages.preferences.rastrox_tts_male}}
-                    @if (!voice.genderVerified) { · {{i18n.texts.pages.preferences.rastrox_tts_gender_unverified}} }
+                    {{voice.gender === 'female' ? i18n.texts.pages.preferences.rastrox_tts_female : (voice.gender === 'male' ? i18n.texts.pages.preferences.rastrox_tts_male : i18n.texts.pages.preferences.rastrox_tts_gender_unverified)}}
+                    @if (!voice.genderVerified && voice.gender !== 'unknown') { · {{i18n.texts.pages.preferences.rastrox_tts_gender_unverified}} }
                     · {{voice.quality}} · {{voice.license}}
                   </div>
                 </div>
