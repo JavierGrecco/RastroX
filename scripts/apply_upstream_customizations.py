@@ -1938,7 +1938,7 @@ if (globalThis.navigator.serviceWorker) {
             anchor = '    <!-- Permissions -->'
             if anchor not in current:
                 raise SystemExit(f"No se pudo habilitar conectividad opt-in en {manifest_path}: falta ancla de permisos.")
-            manifest.write_text(current.replace(anchor, anchor + '\\n    <uses-permission android:name="android.permission.INTERNET" />', 1), encoding="utf-8")
+            manifest.write_text(current.replace(anchor, anchor + '\n    <uses-permission android:name="android.permission.INTERNET" />', 1), encoding="utf-8")
 
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(
