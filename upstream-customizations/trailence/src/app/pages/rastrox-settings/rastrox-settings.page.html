@@ -12,7 +12,7 @@
           <ion-label class="ion-text-wrap">
             <h3>{{provider.label}}</h3>
             <p>{{provider.cost}} · {{provider.notes}}</p>
-            <p>Estado: {{status?.[provider.id === 'openrouter' ? 'openRouterConfigured' : provider.id === 'deepseek' ? 'deepSeekConfigured' : provider.id === 'openai' ? 'openAiConfigured' : provider.id === 'gemini' ? 'geminiConfigured' : provider.id === 'groq' ? 'groqConfigured' : 'cerebrasConfigured'] ? 'configurado' : 'sin clave'}}</p>
+            <p>Estado: {{configured(provider.id) ? 'configurado' : 'sin clave'}}</p>
           </ion-label>
           <ion-select label="Prioridad" interface="popover" [(ngModel)]="priority[provider.id]">
             <ion-select-option [value]="1">1 · Primero</ion-select-option>
