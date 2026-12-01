@@ -18,7 +18,7 @@ cd RastroX
 ./scripts/rastrox.sh bootstrap
 ~~~
 
-El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local. BRouter se incorpora como repositorio completo fijado y sus módulos Java runtime se compilan dentro del APK principal; el plugin Capacitor local expone estado, importación de regiones y cálculo offline. No se incluye la aplicación Android separada de BRouter. El primer paquete regional `.rd5` de Misiones todavía debe generarse e instalarse para calcular rutas reales.
+El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local. BRouter se incorpora como repositorio completo fijado y sus módulos Java runtime se compilan dentro del APK principal; el plugin Capacitor local expone estado, importación de regiones y cálculo offline. No se incluye la aplicación Android separada de BRouter. El paquete regional de Misiones ya está versionado en `data/offline/brouter/rastrox-brouter-misiones.zip`; importalo desde **Mapas sin conexión** para calcular rutas dentro de su cobertura parcial.
 
 ## Ejecutar y modificar
 
