@@ -25,14 +25,15 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
 
     def test_webview_debugging_is_limited_to_debug_builds(self) -> None:
         self.assertIn("ApplicationInfo.FLAG_DEBUGGABLE", self.baseline)
-        self.assertNotIn("WebView.setWebContentsDebuggingEnabled(true)", self.baseline)
+        self.assertIn("WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags", self.baseline)
 
     def test_cleartext_http_is_denied_globally(self) -> None:
         self.assertIn('<base-config cleartextTrafficPermitted="false" />', self.baseline)
 
     def test_android_backup_is_explicitly_disabled_for_local_gps_data(self) -> None:
         self.assertIn('android:allowBackup="false"', self.baseline)
-        self.assertIn('android/environments/fdroid/app.gradle', self.baseline)
+        self.assertIn('android/environments/{flavor}/app.gradle', self.baseline)
+        self.assertIn('for flavor in ("fdroid", "playstore", "appgallery")', self.baseline)
         self.assertIn("appId = 'org.rastrox.app'", self.baseline)
         self.assertIn('<string name="app_name">RastroX</string>', self.baseline)
 
