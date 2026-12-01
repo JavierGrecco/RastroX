@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, Injector } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import {
-  AlertController, IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle,
+  IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle,
   IonCheckbox, IonContent, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonSpinner,
   IonTextarea, IonText,
 } from '@ionic/angular';
@@ -86,7 +85,6 @@ export class RastroxTripsPage {
     private readonly planning: RastroxTripPlanningService,
     private readonly destinations: SavedDestinationsService,
     private readonly collections: TrailCollectionService,
-    private readonly alerts: AlertController,
     private readonly injector: Injector,
   ) {}
 
