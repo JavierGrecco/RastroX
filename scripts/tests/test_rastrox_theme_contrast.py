@@ -91,6 +91,7 @@ class RastroxThemeContrastTests(unittest.TestCase):
                     "muted text": (tokens["rastrox-theme-muted-text"], tokens["rastrox-theme-background"]),
                     "surface text": (tokens["rastrox-theme-surface-text"], tokens["rastrox-theme-surface"]),
                     "primary action": (tokens["rastrox-theme-primary-contrast"], tokens["rastrox-theme-primary"]),
+                    "ionic primary text": (tokens["ion-color-primary"], tokens["rastrox-theme-background"]),
                     "ionic primary action": (tokens["ion-color-primary-contrast"], tokens["ion-color-primary"]),
                     "ionic tertiary text": (tokens["ion-color-tertiary"], tokens["rastrox-theme-background"]),
                     "ionic success text": (tokens["ion-color-success"], tokens["rastrox-theme-background"]),
