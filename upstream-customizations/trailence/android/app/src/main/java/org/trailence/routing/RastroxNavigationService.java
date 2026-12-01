@@ -236,7 +236,8 @@ public class RastroxNavigationService extends Service {
     speechInitialized = false;
     speechAvailable = false;
     String selectedVoiceId = getSelectedVoiceId();
-    if (!RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
+    if (selectedVoiceId != null && !selectedVoiceId.isEmpty() &&
+        !RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
       speechInitialized = true;
       speechAvailable = RastroXTtsPlugin.isRastroxVoiceAvailable(this, selectedVoiceId);
       preferences().edit().putBoolean(KEY_VOICE_AVAILABLE, speechAvailable).apply();
@@ -255,12 +256,17 @@ public class RastroxNavigationService extends Service {
     textToSpeech = new TextToSpeech(getApplicationContext(), status -> {
       speechInitialized = true;
       if (status == TextToSpeech.SUCCESS) {
-        Voice voice = findOfflineLatinSpanishVoice(textToSpeech.getVoices());
+        Voice voice = findOfflineLatinSpanishVoice(textToSpeech.getVoices(), selectedVoiceId);
         if (voice != null) {
           int result = textToSpeech.setVoice(voice);
           speechAvailable = result == TextToSpeech.SUCCESS;
+          if (speechAvailable && (selectedVoiceId == null || selectedVoiceId.isEmpty())) {
+            getSharedPreferences("rastrox_tts", MODE_PRIVATE).edit()
+              .putString("selected_voice", "android:" + voice.getName()).apply();
+          }
           if (speechAvailable) {
-            textToSpeech.setSpeechRate(1.0f);
+            float selectedSpeed = getSharedPreferences("rastrox_tts", MODE_PRIVATE).getFloat("speed", 1.0f);
+            textToSpeech.setSpeechRate(Math.max(0.75f, Math.min(1.35f, selectedSpeed)));
             textToSpeech.setPitch(1.0f);
           }
         }
@@ -279,15 +285,38 @@ public class RastroxNavigationService extends Service {
     });
   }
 
-  private Voice findOfflineLatinSpanishVoice(Set<Voice> availableVoices) {
+  private Voice findOfflineLatinSpanishVoice(Set<Voice> availableVoices, String selectedVoiceId) {
     if (availableVoices == null || availableVoices.isEmpty()) return null;
-    String selectedVoiceId = getSelectedVoiceId();
-    if (!RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) return null;
-    String requestedName = selectedVoiceId.substring("android:".length());
-    for (Voice voice : availableVoices) {
-      if (requestedName.equals(voice.getName())) return voice;
+    if (RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
+      String requestedName = selectedVoiceId.substring("android:".length());
+      for (Voice voice : availableVoices) {
+        if (requestedName.equals(voice.getName())) return voice;
+      }
+      return null;
     }
-    return null;
+
+    List<Voice> candidates = new ArrayList<>(availableVoices);
+    List<String> preferredRegions = Arrays.asList(
+      "419", "AR", "MX", "CO", "US", "CL", "PE", "UY", "PY", "EC", "BO",
+      "CR", "PA", "GT", "DO", "SV", "HN", "NI", "VE", "CU"
+    );
+    Collections.sort(candidates, (a, b) -> {
+      Locale al = a.getLocale();
+      Locale bl = b.getLocale();
+      int ai = al != null && "es".equalsIgnoreCase(al.getLanguage()) ? 0 : 1;
+      int bi = bl != null && "es".equalsIgnoreCase(bl.getLanguage()) ? 0 : 1;
+      if (ai != bi) return Integer.compare(ai, bi);
+      int ar = al == null ? preferredRegions.size() : preferredRegions.indexOf(al.getCountry().toUpperCase(Locale.ROOT));
+      int br = bl == null ? preferredRegions.size() : preferredRegions.indexOf(bl.getCountry().toUpperCase(Locale.ROOT));
+      if (ar < 0) ar = preferredRegions.size();
+      if (br < 0) br = preferredRegions.size();
+      if (ar != br) return Integer.compare(ar, br);
+      if (a.isNetworkConnectionRequired() != b.isNetworkConnectionRequired()) {
+        return a.isNetworkConnectionRequired() ? 1 : -1;
+      }
+      return a.getName().compareToIgnoreCase(b.getName());
+    });
+    return candidates.get(0);
   }
 
   private void speak(String text) {
