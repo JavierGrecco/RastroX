@@ -174,12 +174,12 @@ def validate() -> None:
     if preferences_ts.count("import { RastroXTtsService, RastroXTtsVoice }") != 1:
         fail("preferences page must contain exactly one RastroX TTS service import")
     for member, declaration in (
-        ("ttsVoices", r"^  ttsVoices\\s*:"),
-        ("ttsSelectedVoice", r"^  ttsSelectedVoice\\s*="),
-        ("ttsSpeed", r"^  ttsSpeed\\s*="),
-        ("ttsBusy", r"^  ttsBusy\\s*="),
-        ("ttsPlayingVoice", r"^  ttsPlayingVoice\\s*="),
-        ("ttsAcceptLaura", r"^  ttsAcceptLaura\\s*="),
+        ("ttsVoices", r"^  ttsVoices\s*:"),
+        ("ttsSelectedVoice", r"^  ttsSelectedVoice\s*="),
+        ("ttsSpeed", r"^  ttsSpeed\s*="),
+        ("ttsBusy", r"^  ttsBusy\s*="),
+        ("ttsPlayingVoice", r"^  ttsPlayingVoice\s*="),
+        ("ttsAcceptLaura", r"^  ttsAcceptLaura\s*="),
     ):
         if len(re.findall(declaration, preferences_ts, flags=re.MULTILINE)) != 1:
             fail(f"preferences page must contain exactly one {member} class-field declaration")
