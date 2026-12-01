@@ -116,7 +116,7 @@ public class RastroXTtsPlugin extends Plugin {
             return;
         }
         if (voice.requiresSharedEspeak && !getSharedEspeakDirectory().isDirectory()) {
-            call.reject("Para instalar Laura, descargá primero Daniela, Ald o Claude: comparten el diccionario de pronunciación offline.");
+            call.reject("Para instalar Laura o Alejo, descargá primero Daniela o Ald: incluyen el diccionario de pronunciación offline.");
             return;
         }
         worker.execute(() -> {
