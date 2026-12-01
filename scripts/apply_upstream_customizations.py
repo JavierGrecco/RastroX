@@ -2210,6 +2210,15 @@ import org.trailence.routing.RastroxTripPlugin;
         """  private startVoiceGuidanceForRecording(recording: Recording): void {
     void (async () => {
       try {
+        // A resume() call reaches startRecording() again. Reuse the existing
+        // foreground navigation session so distance/progress and announced cues
+        // survive a pause instead of restarting the imported route at kilometer zero.
+        if (this._recording$.value !== recording || recording.paused) return;
+        await this.rastroxNavigation.refreshStatus();
+        if (this.rastroxNavigation.active) {
+          if (this.rastroxNavigation.paused) await this.rastroxNavigation.resume();
+          return;
+        }
         if (recording.followingTrackUuid && recording.followingTrailOwner) {
           try {
             const followedTrack = await firstValueFrom(
