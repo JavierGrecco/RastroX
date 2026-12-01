@@ -12,7 +12,7 @@
         [elements$]="mapElements$"
         (mouseClick)="mapClick($event)"
       ></app-map>
-      <div class="map-hint">{{destinationView === 'explore' ? 'Mapa de lugares. Si no carga la cartografía, revisá la conexión o importá un paquete visual offline.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
+      <div class="map-hint">{{destinationView === 'explore' ? 'Mapa online: OpenStreetMap · requiere Internet y carga solo el área visible. Para usarlo sin señal, importá cartografía offline de un proveedor que lo permita.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
     </div>
     @if (navigationStatusText) {
       <div class="destination-navigation-status" role="status">{{navigationStatusText}}</div>
