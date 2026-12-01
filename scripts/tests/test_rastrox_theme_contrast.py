@@ -32,10 +32,10 @@ def _contrast(first: str, second: str) -> float:
 
 
 def _theme_tokens(source: str, theme: str) -> dict[str, str]:
-    match = re.search(rf"\\.{re.escape(theme)}\\s*\\{{([^}}]*)\\}}", source, re.DOTALL)
+    match = re.search(rf"\.{re.escape(theme)}\s*\{{([^}}]*)\}}", source, re.DOTALL)
     if not match:
         raise AssertionError(f"Missing .{theme} theme definition")
-    return dict(re.findall(r"--([a-zA-Z0-9-]+)\\s*:\\s*(#[0-9a-fA-F]{6})\\s*;", match.group(1)))
+    return dict(re.findall(r"--([a-zA-Z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", match.group(1)))
 
 
 class RastroxThemeContrastTests(unittest.TestCase):
