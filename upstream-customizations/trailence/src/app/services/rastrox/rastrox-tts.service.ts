@@ -14,6 +14,9 @@ export interface RastroXTtsVoice {
   nonCommercialOnly: boolean;
   installed: boolean;
   canInstall: boolean;
+  source: 'rastrox' | 'android';
+  requiresNetwork: boolean;
+  engine: string;
 }
 
 interface RastroXTtsPlugin {
@@ -23,6 +26,7 @@ interface RastroXTtsPlugin {
   deleteVoice(options: {voiceId: string}): Promise<void>;
   speak(options: {text: string, voiceId?: string, speed: number}): Promise<{voiceId: string, sampleRate: number, sampleCount: number}>;
   stop(): Promise<void>;
+  setSpeed(options: {speed: number}): Promise<{speed: number}>;
 }
 
 const nativeTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
@@ -51,5 +55,9 @@ export class RastroXTtsService {
 
   stop(): Promise<void> {
     return nativeTts.stop();
+  }
+
+  setSpeed(speed: number): Promise<{speed: number}> {
+    return nativeTts.setSpeed({speed});
   }
 }
