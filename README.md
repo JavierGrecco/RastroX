@@ -43,7 +43,7 @@ Las adaptaciones propias se guardan como parches versionados en patches/trailenc
 Primera adaptación:
 - Identidad Android RastroX y package ID propio.
 - Sesión anónima local como inicio predeterminado en web y Android, sin registro ni autenticación de servidor.
-- Bloqueo de API remotas, sincronización, consultas de conectividad y descargas externas durante la ejecución.
+- Sincronización, consultas de conectividad y descargas externas desactivadas; la única conectividad opcional es la del módulo Planificación de viajes, bajo confirmación explícita y mediante un plugin nativo con hosts y endpoints permitidos.
 - Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
 
 ## Motor de rutas BRouter integrado en Android
@@ -63,17 +63,19 @@ El motor no recurre a servicios remotos. El workflow `RastroX BRouter Misiones r
 - Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
-- El APK Android no declara permiso `INTERNET`; la política de red se aplica también al nivel del sistema operativo. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
+- El APK Android declara `android.permission.INTERNET` para permitir las consultas explícitas del plugin nativo `RastroxTrip`. La capa genérica del WebView (`fetch`/XHR), el cliente HTTP estándar, la sincronización y la descarga de teselas siguen bloqueados. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
 
 ## Destinos guardados
 
 La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La exportación e importación portable de destinos está disponible mediante archivos GeoJSON estándar. Se pueden transferir entre teléfonos o equipos sin servidor. Los enlaces cortos sin coordenadas embebidas aún deben abrirse para copiar las coordenadas. Ver `docs/DESTINOS_GUARDADOS.md`.
 
-## Ejecución local sin llamadas externas
+## Ejecución local y consultas online opcionales
 
-RastroX inicia una sesión anónima local tanto en web como en Android. Los recorridos, colecciones, fotos y destinos permanecen en almacenamiento local. Se desactivan las comprobaciones de conectividad, el ping al backend, la sincronización periódica, la importación desde URL, el enriquecimiento remoto de fuentes y la consulta de elevaciones a proveedores externos.
+RastroX inicia una sesión anónima local tanto en web como en Android. Los recorridos, colecciones, fotos y destinos permanecen en almacenamiento local. Se desactivan las comprobaciones de conectividad, el ping al backend, la sincronización periódica, la importación desde URL, el enriquecimiento remoto automático y la consulta externa de elevaciones.
 
-La capa HTTP, `fetch`, la política CSP y el cliente HTTP nativo bloquean las solicitudes a APIs y servicios externos. Los mapas se muestran únicamente desde mosaicos que ya estén en la caché local; la descarga de mapas nuevos está deshabilitada dentro de RastroX. El flujo de importación GPX/TCX/KML/KMZ/FIT se ejecuta en el dispositivo.
+La capa HTTP genérica, `fetch`/XHR y el cliente HTTP nativo estándar bloquean solicitudes externas; la CSP limita las conexiones del WebView al origen local. Los mapas se muestran desde mosaicos de la caché local y no se descargan automáticamente. GPX/TCX/KML/KMZ/FIT se procesan en el dispositivo.
+
+La única excepción de red es el módulo independiente **Planificación de viajes**: tras una confirmación visible, el plugin nativo `RastroxTrip` puede consultar rutas, geocodificación, datos OSM e IA. Tiene proveedores, hosts y rutas HTTP permitidos en código, límites de tamaño/tiempo y no sigue redirecciones. Las claves se cifran con Android Keystore. El permiso Android `INTERNET` existe para esa función, pero no habilita navegación web genérica ni sincronización. En modo avión la planificación online queda inactiva y las bibliotecas, recorridos y mapas ya descargados siguen funcionando localmente.
 
 La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario. La lista de pruebas funcionales en modo avión está en `docs/VALIDACION_MODO_LOCAL.md`.
 
