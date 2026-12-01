@@ -68,11 +68,13 @@ export class RastroxOfflineReadinessService {
     layerName: string,
     routeSaved: boolean,
   ): Promise<RastroxOfflineReadinessReport> {
-    const layer = this.mapLayers.layers.find(candidate => candidate.name === layerName);
+    const requestedLayerName = layerName?.trim();
     const fallbackLayer = this.mapLayers.layers.find(
       candidate => candidate.name === this.mapLayers.getDefaultLayer(),
     );
-    const selectedLayer = layer ?? fallbackLayer;
+    const selectedLayer = requestedLayerName
+      ? this.mapLayers.layers.find(candidate => candidate.name === requestedLayerName)
+      : fallbackLayer;
     const selectedLayerName = selectedLayer?.name ?? layerName;
 
     const zoomLevels = selectedLayer
