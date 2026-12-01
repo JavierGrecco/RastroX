@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Logger;
+import org.trailence.RastroXTtsPlugin;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -234,6 +235,23 @@ public class RastroxNavigationService extends Service {
     }
     speechInitialized = false;
     speechAvailable = false;
+    String selectedVoiceId = getSelectedVoiceId();
+    if (!RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
+      speechInitialized = true;
+      speechAvailable = RastroXTtsPlugin.isRastroxVoiceAvailable(this, selectedVoiceId);
+      preferences().edit().putBoolean(KEY_VOICE_AVAILABLE, speechAvailable).apply();
+      publish("voice", speechAvailable
+        ? "Voz offline RastroX lista."
+        : "La voz RastroX seleccionada todavía no está instalada.");
+      updateNotification(speechAvailable ? "GPS y voz offline RastroX activos" :
+        "GPS activo · Instalá una voz RastroX en Ajustes");
+      if (pendingSpeech != null && speechAvailable) {
+        String message = pendingSpeech;
+        pendingSpeech = null;
+        speak(message);
+      }
+      return;
+    }
     textToSpeech = new TextToSpeech(getApplicationContext(), status -> {
       speechInitialized = true;
       if (status == TextToSpeech.SUCCESS) {
@@ -263,41 +281,37 @@ public class RastroxNavigationService extends Service {
 
   private Voice findOfflineLatinSpanishVoice(Set<Voice> availableVoices) {
     if (availableVoices == null || availableVoices.isEmpty()) return null;
-    List<String> preferredRegions = Arrays.asList(
-      "419", "MX", "US", "AR", "CO", "CL", "PE", "UY", "PY", "EC", "BO",
-      "CR", "PA", "GT", "DO", "SV", "HN", "NI", "VE", "CU"
-    );
-    List<Voice> matches = new ArrayList<>();
+    String selectedVoiceId = getSelectedVoiceId();
+    if (!RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) return null;
+    String requestedName = selectedVoiceId.substring("android:".length());
     for (Voice voice : availableVoices) {
-      Locale locale = voice.getLocale();
-      if (locale == null || !"es".equalsIgnoreCase(locale.getLanguage())) continue;
-      String region = locale.getCountry().toUpperCase(Locale.ROOT);
-      // Only advertise es-419 guidance when Android exposes a recognized Latin American region.
-      if (!preferredRegions.contains(region) || "ES".equalsIgnoreCase(region)) continue;
-      if (voice.isNetworkConnectionRequired()) continue;
-      matches.add(voice);
+      if (requestedName.equals(voice.getName())) return voice;
     }
-    if (matches.isEmpty()) return null;
-    Collections.sort(matches, (a, b) -> {
-      int ai = preferredRegions.indexOf(a.getLocale().getCountry().toUpperCase(Locale.ROOT));
-      int bi = preferredRegions.indexOf(b.getLocale().getCountry().toUpperCase(Locale.ROOT));
-      if (ai < 0) ai = preferredRegions.size();
-      if (bi < 0) bi = preferredRegions.size();
-      return Integer.compare(ai, bi);
-    });
-    return matches.get(0);
+    return null;
   }
 
   private void speak(String text) {
     if (text == null || text.trim().isEmpty()) return;
     lastInstruction = text;
     preferences().edit().putString(KEY_INSTRUCTION, text).apply();
+    String selectedVoiceId = getSelectedVoiceId();
+    if (!RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
+      if (!RastroXTtsPlugin.isRastroxVoiceAvailable(this, selectedVoiceId)) {
+        speechAvailable = false;
+        publishCurrent("voice-unavailable", "La navegación GPS sigue activa, pero falta instalar la voz RastroX elegida.");
+        return;
+      }
+      speechAvailable = true;
+      RastroXTtsPlugin.speakOfflineForNavigation(getApplicationContext(), text);
+      publishCurrent("instruction", text);
+      return;
+    }
     if (!speechInitialized) {
       pendingSpeech = text;
       return;
     }
     if (!speechAvailable || textToSpeech == null) {
-      publishCurrent("voice-unavailable", "La navegación GPS sigue activa, pero falta instalar una voz offline de español latino.");
+      publishCurrent("voice-unavailable", "La navegación GPS sigue activa, pero la voz Android seleccionada no está disponible.");
       return;
     }
     try {
@@ -307,6 +321,10 @@ public class RastroxNavigationService extends Service {
     } catch (Exception error) {
       Log.w("RastroXNavigation", "No se pudo reproducir la indicación por voz.", error);
     }
+  }
+
+  private String getSelectedVoiceId() {
+    return getSharedPreferences("rastrox_tts", MODE_PRIVATE).getString("selected_voice", "daniela-ar");
   }
 
   private void requestGpsUpdates() {
@@ -516,6 +534,7 @@ public class RastroxNavigationService extends Service {
 
   private void stopSession() {
     stopGpsUpdates();
+    RastroXTtsPlugin.stopNavigationSpeech();
     if (textToSpeech != null) {
       try { textToSpeech.stop(); } catch (Exception ignored) {}
       textToSpeech.shutdown();
@@ -640,6 +659,7 @@ public class RastroxNavigationService extends Service {
   @Override
   public void onDestroy() {
     stopGpsUpdates();
+    RastroXTtsPlugin.stopNavigationSpeech();
     if (textToSpeech != null) {
       try { textToSpeech.stop(); } catch (Exception ignored) {}
       textToSpeech.shutdown();
