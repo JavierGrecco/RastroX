@@ -246,6 +246,94 @@ IMPORT_DESCRIPTIONS = {
 }
 
 
+TTS_TRANSLATIONS = {
+    "en": {
+        "rastrox_tts_section_title": "Navigation voice",
+        "rastrox_tts_explanation": "Download a voice once to use it offline. Select one and try the sample before using it for guidance.",
+        "rastrox_tts_download": "Download",
+        "rastrox_tts_test": "Try voice",
+        "rastrox_tts_delete": "Remove",
+        "rastrox_tts_speed": "Speaking speed",
+        "rastrox_tts_female": "Female",
+        "rastrox_tts_male": "Male",
+        "rastrox_tts_gender_unverified": "Voice profile not yet verified",
+        "rastrox_tts_noncommercial_accept": "I accept Laura's CC BY-NC 4.0 license: non-commercial use only.",
+        "rastrox_tts_dictionary_note": "Download Daniela, Ald or Claude first to install the shared pronunciation dictionary required by Laura.",
+        "rastrox_tts_license_note": "Laura is offered only for non-commercial use. The other listed models use MIT."
+    },
+    "es": {
+        "rastrox_tts_section_title": "Voz de navegación",
+        "rastrox_tts_explanation": "Descargá una voz una sola vez para usarla sin conexión. Elegí una y probá la muestra antes de usarla para indicaciones.",
+        "rastrox_tts_download": "Descargar",
+        "rastrox_tts_test": "Probar voz",
+        "rastrox_tts_delete": "Eliminar",
+        "rastrox_tts_speed": "Velocidad de habla",
+        "rastrox_tts_female": "Femenina",
+        "rastrox_tts_male": "Masculina",
+        "rastrox_tts_gender_unverified": "Perfil de voz pendiente de validar",
+        "rastrox_tts_noncommercial_accept": "Acepto la licencia CC BY-NC 4.0 de Laura: solo uso no comercial.",
+        "rastrox_tts_dictionary_note": "Descargá primero Daniela, Ald o Claude para instalar el diccionario de pronunciación que Laura comparte.",
+        "rastrox_tts_license_note": "Laura se ofrece únicamente para uso no comercial. Los otros modelos listados usan MIT."
+    },
+    "de": {
+        "rastrox_tts_section_title": "Navigationsstimme",
+        "rastrox_tts_explanation": "Lade eine Stimme einmal herunter, um sie offline zu verwenden. Wähle eine Stimme und teste sie vor der Navigation.",
+        "rastrox_tts_download": "Herunterladen",
+        "rastrox_tts_test": "Stimme testen",
+        "rastrox_tts_delete": "Entfernen",
+        "rastrox_tts_speed": "Sprechgeschwindigkeit",
+        "rastrox_tts_female": "Weiblich",
+        "rastrox_tts_male": "Männlich",
+        "rastrox_tts_gender_unverified": "Stimmenprofil noch nicht bestätigt",
+        "rastrox_tts_noncommercial_accept": "Ich akzeptiere Lauras CC BY-NC 4.0-Lizenz: nur nichtkommerzielle Nutzung.",
+        "rastrox_tts_dictionary_note": "Lade zuerst Daniela, Ald oder Claude herunter, um das von Laura benötigte Aussprachedictionary zu installieren.",
+        "rastrox_tts_license_note": "Laura ist nur für nichtkommerzielle Nutzung verfügbar. Die anderen Modelle verwenden MIT."
+    },
+    "fr": {
+        "rastrox_tts_section_title": "Voix de navigation",
+        "rastrox_tts_explanation": "Téléchargez une voix une fois pour l'utiliser hors ligne. Sélectionnez-la et écoutez l'exemple avant la navigation.",
+        "rastrox_tts_download": "Télécharger",
+        "rastrox_tts_test": "Tester la voix",
+        "rastrox_tts_delete": "Supprimer",
+        "rastrox_tts_speed": "Vitesse de parole",
+        "rastrox_tts_female": "Féminine",
+        "rastrox_tts_male": "Masculine",
+        "rastrox_tts_gender_unverified": "Profil vocal non encore vérifié",
+        "rastrox_tts_noncommercial_accept": "J'accepte la licence CC BY-NC 4.0 de Laura : usage non commercial uniquement.",
+        "rastrox_tts_dictionary_note": "Téléchargez d'abord Daniela, Ald ou Claude pour installer le dictionnaire de prononciation partagé par Laura.",
+        "rastrox_tts_license_note": "Laura est proposée uniquement pour un usage non commercial. Les autres modèles utilisent MIT."
+    },
+    "it": {
+        "rastrox_tts_section_title": "Voce di navigazione",
+        "rastrox_tts_explanation": "Scarica una voce una sola volta per usarla offline. Selezionala e prova l'esempio prima della navigazione.",
+        "rastrox_tts_download": "Scarica",
+        "rastrox_tts_test": "Prova voce",
+        "rastrox_tts_delete": "Rimuovi",
+        "rastrox_tts_speed": "Velocità del parlato",
+        "rastrox_tts_female": "Femminile",
+        "rastrox_tts_male": "Maschile",
+        "rastrox_tts_gender_unverified": "Profilo vocale non ancora verificato",
+        "rastrox_tts_noncommercial_accept": "Accetto la licenza CC BY-NC 4.0 di Laura: solo uso non commerciale.",
+        "rastrox_tts_dictionary_note": "Scarica prima Daniela, Ald o Claude per installare il dizionario di pronuncia condiviso da Laura.",
+        "rastrox_tts_license_note": "Laura è disponibile solo per uso non commerciale. Gli altri modelli usano MIT."
+    },
+    "pt": {
+        "rastrox_tts_section_title": "Voz de navegação",
+        "rastrox_tts_explanation": "Baixe uma voz uma vez para usá-la offline. Selecione e teste a amostra antes de usar na navegação.",
+        "rastrox_tts_download": "Baixar",
+        "rastrox_tts_test": "Testar voz",
+        "rastrox_tts_delete": "Remover",
+        "rastrox_tts_speed": "Velocidade da fala",
+        "rastrox_tts_female": "Feminina",
+        "rastrox_tts_male": "Masculina",
+        "rastrox_tts_gender_unverified": "Perfil de voz ainda não verificado",
+        "rastrox_tts_noncommercial_accept": "Aceito a licença CC BY-NC 4.0 de Laura: somente uso não comercial.",
+        "rastrox_tts_dictionary_note": "Baixe Daniela, Ald ou Claude primeiro para instalar o dicionário de pronúncia compartilhado por Laura.",
+        "rastrox_tts_license_note": "Laura é oferecida apenas para uso não comercial. Os outros modelos usam MIT."
+    }
+}
+
+
 def install_import_descriptions() -> None:
     for lang, description in IMPORT_DESCRIPTIONS.items():
         path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
@@ -342,6 +430,235 @@ def install_custom_files() -> None:
             continue
         target.write_bytes(content)
         print(f"Archivo RastroX instalado: {relative}")
+
+
+
+def install_tts_customizations() -> None:
+    ts = "src/app/pages/preferences/preferences.page.ts"
+    html = "src/app/pages/preferences/preferences.page.html"
+
+    replace_once(
+        ts,
+        "import { DropFileTarget } from '@trailence/utils/drop-file-target.directive';",
+        "import { registerPlugin } from '@capacitor/core';\nimport { DropFileTarget } from '@trailence/utils/drop-file-target.directive';",
+    )
+    insert_before_once(
+        ts,
+        "@Component({",
+        "interface RastroXTtsVoice",
+        """interface RastroXTtsVoice {
+  id: string;
+  name: string;
+  region: string;
+  locale: string;
+  gender: 'female' | 'male';
+  genderVerified: boolean;
+  quality: string;
+  license: string;
+  nonCommercialOnly: boolean;
+  installed: boolean;
+  canInstall: boolean;
+}
+
+interface RastroXTtsPlugin {
+  getVoices(): Promise<{voices: RastroXTtsVoice[], selectedVoice: string}>;
+  downloadVoice(options: {voiceId: string, acceptNonCommercial: boolean}): Promise<{voiceId: string, installed: boolean}>;
+  selectVoice(options: {voiceId: string}): Promise<{voiceId: string}>;
+  deleteVoice(options: {voiceId: string}): Promise<void>;
+  speak(options: {text: string, voiceId: string, speed: number}): Promise<{voiceId: string}>;
+  stop(): Promise<void>;
+}
+
+const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
+
+""",
+    )
+    replace_once(
+        ts,
+        "  avatarDto?: AvatarDto;",
+        """  avatarDto?: AvatarDto;
+  ttsVoices: RastroXTtsVoice[] = [];
+  ttsSelectedVoice = 'daniela-ar';
+  ttsSpeed = 1;
+  ttsBusy = false;
+  ttsPlayingVoice = '';
+  ttsError = '';
+  ttsMessage = '';
+  ttsAcceptLaura = false;""",
+    )
+    replace_once(
+        ts,
+        "    avatarService.refreshMyAvatarDto();",
+        "    avatarService.refreshMyAvatarDto();\n    void this.refreshTtsVoices();",
+    )
+    insert_before_once(
+        ts,
+        "  ngOnDestroy(): void {",
+        "  async refreshTtsVoices(): Promise<void>",
+        """  async refreshTtsVoices(): Promise<void> {
+    this.ttsBusy = true;
+    this.ttsError = '';
+    try {
+      const result = await RastroXTts.getVoices();
+      this.ttsVoices = result.voices ?? [];
+      this.ttsSelectedVoice = result.selectedVoice ?? 'daniela-ar';
+      const savedSpeed = Number(localStorage.getItem('rastrox.tts.speed') ?? '1');
+      this.ttsSpeed = Number.isFinite(savedSpeed) ? Math.max(0.75, Math.min(1.35, savedSpeed)) : 1;
+    } catch (error) {
+      this.ttsError = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.ttsBusy = false;
+    }
+  }
+
+  async downloadTtsVoice(voice: RastroXTtsVoice): Promise<void> {
+    this.ttsBusy = true;
+    this.ttsError = '';
+    this.ttsMessage = '';
+    try {
+      await RastroXTts.downloadVoice({
+        voiceId: voice.id,
+        acceptNonCommercial: this.ttsAcceptLaura && voice.nonCommercialOnly
+      });
+      await this.refreshTtsVoices();
+      this.ttsMessage = voice.name + ' instalada. Ya funciona sin conexión.';
+    } catch (error) {
+      this.ttsError = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.ttsBusy = false;
+    }
+  }
+
+  async selectTtsVoice(voiceId: string): Promise<void> {
+    if (!voiceId || !this.ttsVoices.some(voice => voice.id === voiceId && voice.installed)) return;
+    try {
+      await RastroXTts.selectVoice({voiceId});
+      this.ttsSelectedVoice = voiceId;
+      this.ttsMessage = 'Voz de navegación actualizada.';
+      this.ttsError = '';
+    } catch (error) {
+      this.ttsError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  async testTtsVoice(voice: RastroXTtsVoice): Promise<void> {
+    if (!voice.installed) return;
+    this.ttsBusy = true;
+    this.ttsPlayingVoice = voice.id;
+    this.ttsError = '';
+    try {
+      await RastroXTts.speak({
+        text: 'En trescientos metros, girá a la derecha. Continuá por la avenida principal.',
+        voiceId: voice.id,
+        speed: this.ttsSpeed
+      });
+    } catch (error) {
+      this.ttsError = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.ttsPlayingVoice = '';
+      this.ttsBusy = false;
+    }
+  }
+
+  async removeTtsVoice(voice: RastroXTtsVoice): Promise<void> {
+    try {
+      await RastroXTts.deleteVoice({voiceId: voice.id});
+      await this.refreshTtsVoices();
+      this.ttsMessage = voice.name + ' eliminada del dispositivo.';
+    } catch (error) {
+      this.ttsError = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  setTtsSpeed(value: number): void {
+    const speed = Math.max(0.75, Math.min(1.35, Number(value) || 1));
+    this.ttsSpeed = speed;
+    localStorage.setItem('rastrox.tts.speed', String(speed));
+  }
+
+""",
+    )
+    insert_before_once(
+        html,
+        '  <div class="page-section-title">{{i18n.texts.pages.preferences.display_section_title}}</div>',
+        "rastrox_tts_section_title",
+        """  <div class="page-section-title">{{i18n.texts.pages.preferences.rastrox_tts_section_title}}</div>
+  <div class="preference">
+    <div class="icon"><ion-icon name="volume-high"></ion-icon></div>
+    <div class="preference-content">
+      <div class="title">{{i18n.texts.pages.preferences.rastrox_tts_section_title}}</div>
+      <div class="explaination">{{i18n.texts.pages.preferences.rastrox_tts_explanation}}</div>
+      <div class="value">
+        <ion-radio-group [value]="ttsSelectedVoice" (ionChange)="selectTtsVoice($event.detail.value)">
+          @for (voice of ttsVoices; track voice.id) {
+            <div class="tts-voice-option">
+              <ion-radio [value]="voice.id" [disabled]="!voice.installed" labelPlacement="end">
+                <div>
+                  <strong>{{voice.name}}</strong> · {{voice.region}}
+                  <div class="explaination">
+                    {{voice.gender === 'female' ? i18n.texts.pages.preferences.rastrox_tts_female : i18n.texts.pages.preferences.rastrox_tts_male}}
+                    @if (!voice.genderVerified) { · {{i18n.texts.pages.preferences.rastrox_tts_gender_unverified}} }
+                    · {{voice.quality}} · {{voice.license}}
+                  </div>
+                </div>
+              </ion-radio>
+              <div class="tts-voice-buttons">
+                @if (!voice.installed) {
+                  <ion-button size="small" fill="outline" [disabled]="ttsBusy || !voice.canInstall || (voice.nonCommercialOnly && !ttsAcceptLaura)" (click)="downloadTtsVoice(voice)">
+                    {{i18n.texts.pages.preferences.rastrox_tts_download}}
+                  </ion-button>
+                } @else {
+                  <ion-button size="small" fill="outline" [disabled]="ttsBusy" (click)="testTtsVoice(voice)">
+                    {{ttsPlayingVoice === voice.id ? '...' : i18n.texts.pages.preferences.rastrox_tts_test}}
+                  </ion-button>
+                  @if (voice.id !== ttsSelectedVoice) {
+                    <ion-button size="small" fill="clear" color="medium" [disabled]="ttsBusy" (click)="removeTtsVoice(voice)">
+                      {{i18n.texts.pages.preferences.rastrox_tts_delete}}
+                    </ion-button>
+                  }
+                }
+              </div>
+              @if (voice.nonCommercialOnly) {
+                <div class="explaination">{{i18n.texts.pages.preferences.rastrox_tts_license_note}}</div>
+              }
+              @if (!voice.canInstall && !voice.installed) {
+                <div class="explaination">{{i18n.texts.pages.preferences.rastrox_tts_dictionary_note}}</div>
+              }
+            </div>
+          }
+        </ion-radio-group>
+        <div style="margin-top: 10px;">
+          <ion-toggle [checked]="ttsAcceptLaura" (ionChange)="ttsAcceptLaura = $event.detail.checked">
+            {{i18n.texts.pages.preferences.rastrox_tts_noncommercial_accept}}
+          </ion-toggle>
+        </div>
+        <div style="margin-top: 12px;">
+          <div class="sub-title">{{i18n.texts.pages.preferences.rastrox_tts_speed}} · {{ttsSpeed.toFixed(2)}}×</div>
+          <ion-range min="0.75" max="1.35" step="0.05" [value]="ttsSpeed" (ionChange)="setTtsSpeed($event.detail.value)"></ion-range>
+        </div>
+        @if (ttsError) { <div class="explaination" style="color: var(--ion-color-danger);">{{ttsError}}</div> }
+        @if (ttsMessage) { <div class="explaination">{{ttsMessage}}</div> }
+      </div>
+    </div>
+  </div>
+
+""",
+    )
+    for lang, values in TTS_TRANSLATIONS.items():
+        path = UPSTREAM / "src" / "assets" / "i18n" / f"{lang}.68.json"
+        if not path.is_file():
+            raise SystemExit(f"No se encontró el archivo de idioma para TTS: {path}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        page = data.setdefault("pages", {}).setdefault("preferences", {})
+        for key, value in values.items():
+            if key in page and page[key] != value:
+                raise SystemExit(f"Conflicto de traducción TTS en {lang}: {key}")
+        merged = {**page, **values}
+        if merged != page:
+            data["pages"]["preferences"] = merged
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            print(f"Traducciones TTS instaladas: {lang}")
+
 
 
 def install_translations() -> None:
