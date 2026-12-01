@@ -190,7 +190,7 @@ public class RastroXTtsPlugin extends Plugin {
         boolean available = false;
         if (selected != null && !selected.isEmpty()) {
             for (int i = 0; i < voices.length(); i++) {
-                JSObject voice = voices.optJSObject(i);
+                JSONObject voice = voices.optJSONObject(i);
                 if (voice != null && selected.equals(voice.optString("id")) &&
                     voice.optBoolean("installed", false)) {
                     available = true;
@@ -204,7 +204,7 @@ public class RastroXTtsPlugin extends Plugin {
         String firstAndroid = null;
         String firstInstalledRastrox = null;
         for (int i = 0; i < voices.length(); i++) {
-            JSObject voice = voices.optJSObject(i);
+            JSONObject voice = voices.optJSONObject(i);
             if (voice == null) continue;
             String id = voice.optString("id", "");
             String locale = voice.optString("locale", "");
