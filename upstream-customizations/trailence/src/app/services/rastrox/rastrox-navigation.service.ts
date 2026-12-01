@@ -8,6 +8,10 @@ export interface RastroxNavigationTurnHint {
   longitude: number;
   command: string;
   exitNumber: number;
+  message?: string;
+  distanceToNextMeters?: number;
+  trackIndex?: number;
+  angle?: number;
 }
 
 export interface RastroxNavigationStatus {
