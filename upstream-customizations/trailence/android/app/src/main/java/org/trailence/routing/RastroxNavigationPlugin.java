@@ -1,6 +1,7 @@
 package org.trailence.routing;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -41,7 +42,7 @@ public class RastroxNavigationPlugin extends Plugin {
         call.reject("Para navegar con instrucciones precisas, permití la ubicación precisa en Android.");
         return;
       }
-      LocationManager locationManager = (LocationManager) getContext().getSystemService(LOCATION_SERVICE);
+      LocationManager locationManager = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
       if (locationManager == null || !locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
         call.reject("El GPS está desactivado. Activá la ubicación del teléfono antes de navegar.");
         return;
