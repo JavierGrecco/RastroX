@@ -17,10 +17,12 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
         self.assertIn('android:foregroundServiceType="location"', self.baseline)
         self.assertIn('android:exported="false"', self.baseline)
         self.assertIn('ACCESS_BACKGROUND_LOCATION', self.baseline)
+        self.assertIn('ACCESS_BACKGROUND_LOCATION" />\\n', self.baseline)
         self.assertIn('        "",', self.baseline)
 
     def test_no_unrelated_package_install_permission(self) -> None:
         self.assertIn('REQUEST_INSTALL_PACKAGES', self.baseline)
+        self.assertIn('REQUEST_INSTALL_PACKAGES" />\\n', self.baseline)
         self.assertIn('        "",', self.baseline)
 
     def test_webview_debugging_is_limited_to_debug_builds(self) -> None:
