@@ -309,6 +309,66 @@ export class RastroxTripPlanningService {
     return routes;
   }
 
+  public async calculateDetour(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    waypoint: RastroxGeoPoint,
+  ): Promise<RastroxTripRoute> {
+    const status = await this.credentialStatus();
+    if (status.openRouteServiceConfigured) {
+      try {
+        const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+          coordinates: [
+            [origin.longitude, origin.latitude],
+            [waypoint.longitude, waypoint.latitude],
+            [destination.longitude, destination.latitude],
+          ],
+          instructions: true,
+          elevation: false,
+        }));
+        this.assertSuccess('HeiGIT / openrouteservice', response);
+        const data = JSON.parse(response.body) as {
+          features?: {geometry?: {coordinates?: number[][]}; properties?: {summary?: {distance?: number; duration?: number}}}[];
+        };
+        const feature = data.features?.[0];
+        const coordinates = feature?.geometry?.coordinates;
+        if (coordinates && coordinates.length >= 2) {
+          return {
+            id: 'detour-ors-' + Date.now(),
+            label: 'Desvío pasando por el atractivo',
+            distanceMeters: Number(feature?.properties?.summary?.distance ?? 0),
+            durationSeconds: Number(feature?.properties?.summary?.duration ?? 0),
+            geometry: {type: 'LineString', coordinates},
+            source: 'HeiGIT openrouteservice · OpenStreetMap',
+          };
+        }
+      } catch {
+        // Try OSRM without requiring a key.
+      }
+    }
+    const coordinates = [origin, waypoint, destination]
+      .map(point => point.longitude + ',' + point.latitude).join(';');
+    const path = '/route/v1/driving/' + coordinates + '?overview=full&geometries=geojson&steps=true';
+    const response = await this.request('osrm', path, 'GET');
+    this.assertSuccess('OSRM public demo', response);
+    const data = JSON.parse(response.body) as {
+      routes?: {distance?: number; duration?: number; geometry?: {coordinates?: number[][]}}[];
+    };
+    const route = data.routes?.[0];
+    const geometry = route?.geometry?.coordinates;
+    if (!route || !geometry || geometry.length < 2) {
+      throw new Error('No se pudo calcular el desvío por carretera para este lugar.');
+    }
+    return {
+      id: 'detour-osrm-' + Date.now(),
+      label: 'Desvío pasando por el atractivo',
+      distanceMeters: Number(route.distance ?? 0),
+      durationSeconds: Number(route.duration ?? 0),
+      geometry: {type: 'LineString', coordinates: geometry},
+      source: 'OSRM demo · OpenStreetMap',
+    };
+  }
+
   public async findPlacesAlongRoutes(
     routes: RastroxTripRoute[],
     destination: RastroxGeoPoint,
