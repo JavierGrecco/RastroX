@@ -293,12 +293,12 @@ export class RastroxDestinationsPage {
   }
 
   addCatalogPlace(place: CatalogPlace): void {
-    if (isCatalogPlaceMappable(place)) {
-      this.openCatalogEditor(place, place.latitude, place.longitude);
-      return;
+    this.pendingCatalogPlace = undefined;
+    this.openCatalogEditor(place, isCatalogPlaceMappable(place) ? place.latitude : undefined,
+      isCatalogPlaceMappable(place) ? place.longitude : undefined);
+    if (!isCatalogPlaceMappable(place)) {
+      this.formError = 'Este lugar todavía no tiene coordenadas verificadas. Completá latitud y longitud con una fuente fiable antes de guardarlo.';
     }
-    this.pendingCatalogPlace = place;
-    this.formError = 'Tocá en el mapa la ubicación exacta de “' + place.name + '” para incorporarlo. También podrás ajustar las coordenadas antes de guardar.';
   }
 
   cancelCatalogLocation(): void {
