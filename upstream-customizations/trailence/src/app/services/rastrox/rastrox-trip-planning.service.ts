@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { eligibleStreetHighways, hasPublicRerouteAccess, isStreetOnlyReroute, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
 
@@ -540,6 +541,141 @@ export class RastroxTripPlanningService {
     throw new Error(failures.length
       ? 'No respondió ningún proveedor de IA configurado. ' + failures.join(' · ')
       : 'No hay claves de IA configuradas. Guardá al menos una clave gratuita o de pago en Configurar APIs.');
+  }
+
+  /**
+   * A GPS fix is considered eligible only when OpenStreetMap confirms that it
+   * lies on a public street class for the selected mode. Paths, tracks and
+   * unknown surfaces intentionally do not qualify.
+   */
+  public async isEligibleForStreetReroute(
+    point: RastroxGeoPoint,
+    profile: RastroxStreetRerouteProfile,
+  ): Promise<boolean> {
+    if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude) ||
+        Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return false;
+    const highwayPattern = eligibleStreetHighways(profile).join('|');
+    const lat = point.latitude.toFixed(6);
+    const lon = point.longitude.toFixed(6);
+    const query = '[out:json][timeout:12];way(around:35,' + lat + ',' + lon +
+      ')["highway"~"^(' + highwayPattern + ')$"];out tags;';
+    try {
+      const response = await this.request(
+        'overpass',
+        '/api/interpreter',
+        'POST',
+        'data=' + encodeURIComponent(query),
+      );
+      this.assertSuccess('OpenStreetMap street verification', response);
+      const data = JSON.parse(response.body) as {
+        elements?: {tags?: Record<string, string>}[];
+      };
+      return (data.elements ?? []).some(element =>
+        hasPublicRerouteAccess(element.tags ?? {}, profile)
+      );
+    } catch {
+      // A failed/empty map lookup must never trigger an assumed road reroute.
+      return false;
+    }
+  }
+
+  /**
+   * Calculate a replacement from the current GPS fix to the original
+   * destination. Reject the route unless every returned section is a
+   * known road/street class (plus cycleways for the cycling profile).
+   */
+  public async calculateStreetReroute(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    profile: RastroxStreetRerouteProfile,
+  ): Promise<{
+    coordinates: number[][];
+    turnHints: {
+      latitude: number;
+      longitude: number;
+      command: string;
+      exitNumber: number;
+      message: string;
+      distanceToNextMeters: number;
+      trackIndex: number;
+    }[];
+    distanceMeters: number;
+    durationSeconds: number;
+  }> {
+    const credentials = await this.credentialStatus();
+    if (!credentials.openRouteServiceConfigured) {
+      throw new Error('Para recalcular por calles necesitás configurar una clave de OpenRouteService.');
+    }
+    const response = await this.request(
+      'ors',
+      '/openrouteservice/v2/directions/' + profile + '/geojson',
+      'POST',
+      JSON.stringify({
+        coordinates: [
+          [origin.longitude, origin.latitude],
+          [destination.longitude, destination.latitude],
+        ],
+        instructions: true,
+        elevation: false,
+        extra_info: ['waytype'],
+      }),
+    );
+    this.assertSuccess('OpenRouteService', response);
+    const data = JSON.parse(response.body) as {
+      features?: {
+        geometry?: {coordinates?: number[][]};
+        properties?: {
+          summary?: {distance?: number; duration?: number};
+          segments?: {steps?: {
+            type?: number;
+            instruction?: string;
+            distance?: number;
+            exit_number?: number;
+            way_points?: number[];
+          }[]}[];
+          extras?: {waytypes?: {values?: unknown[]}};
+        };
+      }[];
+    };
+    const feature = data.features?.[0];
+    const coordinates = feature?.geometry?.coordinates;
+    const waytypeValues = feature?.properties?.extras?.waytypes?.values;
+    if (!coordinates || coordinates.length < 2) {
+      throw new Error('OpenRouteService no devolvió una geometría de ruta válida.');
+    }
+    if (!isStreetOnlyReroute(profile, waytypeValues)) {
+      throw new Error('La alternativa incluye caminos, senderos o tipos de vía no confirmados. Se conserva el recorrido original.');
+    }
+
+    const commands: Record<number, string> = {
+      0: 'TL', 1: 'TR', 2: 'TSHL', 3: 'TSHR', 4: 'TSLL', 5: 'TSLR',
+      6: 'C', 7: 'RNDB', 8: 'RNLB', 9: 'TU', 10: 'C', 11: 'C',
+      12: 'KL', 13: 'KR',
+    };
+    const turnHints = (feature.properties?.segments ?? []).flatMap(segment =>
+      (segment.steps ?? []).flatMap(step => {
+        const trackIndex = Number(step.way_points?.[0] ?? -1);
+        const coordinate = coordinates[trackIndex];
+        const command = commands[Number(step.type)];
+        if (!command || trackIndex < 0 || !coordinate || coordinate.length < 2 ||
+            Number(step.type) === 6 || Number(step.type) === 10 || Number(step.type) === 11) return [];
+        return [{
+          latitude: Number(coordinate[1]),
+          longitude: Number(coordinate[0]),
+          command,
+          exitNumber: Number(step.exit_number ?? 0),
+          message: String(step.instruction ?? ''),
+          distanceToNextMeters: Math.max(0, Number(step.distance ?? 0)),
+          trackIndex,
+        }];
+      })
+    );
+    return {
+      coordinates,
+      turnHints,
+      distanceMeters: Number(feature.properties?.summary?.distance ?? 0),
+      durationSeconds: Number(feature.properties?.summary?.duration ?? 0),
+    };
   }
 
   private async request(provider: string, path: string, method: 'GET' | 'POST', body = ''): Promise<NativeJsonResult> {
