@@ -15,6 +15,8 @@ public final class RastroxNavigationEngine {
   private static final double MIN_TURN_ANGLE_DEGREES = 48.0;
   private static final double MAX_TURN_ANGLE_DEGREES = 168.0;
   private static final double MIN_DISTANCE_BETWEEN_CUES_METERS = 85.0;
+  private static final double MAX_HINT_SNAP_METERS = 45.0;
+  private static final double GPS_BACKTRACK_TOLERANCE_METERS = 20.0;
 
   private RastroxNavigationEngine() {}
 
@@ -54,12 +56,26 @@ public final class RastroxNavigationEngine {
     public final double longitude;
     public final String command;
     public final int exitNumber;
+    public final int trackIndex;
+    public final double angle;
+    public final double distanceToNextMeters;
+    public final String message;
 
     public Instruction(double latitude, double longitude, String command, int exitNumber) {
+      this(latitude, longitude, command, exitNumber, -1, 0.0, 0.0, "");
+    }
+
+    public Instruction(double latitude, double longitude, String command, int exitNumber,
+                       int trackIndex, double angle, double distanceToNextMeters, String message) {
       this.latitude = latitude;
       this.longitude = longitude;
       this.command = command == null ? "" : command.trim().toUpperCase(java.util.Locale.ROOT);
       this.exitNumber = Math.max(0, exitNumber);
+      this.trackIndex = trackIndex;
+      this.angle = Double.isFinite(angle) ? angle : 0.0;
+      this.distanceToNextMeters = Double.isFinite(distanceToNextMeters)
+        ? Math.max(0.0, distanceToNextMeters) : 0.0;
+      this.message = message == null ? "" : message.trim();
     }
   }
 
@@ -150,16 +166,42 @@ public final class RastroxNavigationEngine {
     }
     if (instructions != null && !instructions.isEmpty()) {
       List<TurnCue> brouterCues = new ArrayList<>();
-      int instructionIndex = 0;
+      Route geometry = new Route(segments, Collections.emptyList(), total);
+      double previousHintDistance = 0.0;
+      int fallbackIndex = 0;
       for (Instruction instruction : instructions) {
         try {
           Point point = new Point(instruction.latitude, instruction.longitude);
-          Guidance locationOnRoute = evaluate(new Route(segments, Collections.emptyList(), total), point);
-          if (locationOnRoute == null || locationOnRoute.distanceFromRouteMeters > 45.0) continue;
+          RoutePosition indexed = instruction.trackIndex >= 0
+            ? locateNearTrackIndex(segments, point, instruction.trackIndex)
+            : null;
+          Guidance projected = indexed == null
+            ? evaluate(geometry, point, previousHintDistance, Double.POSITIVE_INFINITY)
+            : null;
+          double cueDistance;
+          int cueSegment;
+          int cuePoint;
+          if (indexed != null) {
+            cueDistance = indexed.distanceFromStartMeters;
+            cueSegment = indexed.segmentIndex;
+            cuePoint = instruction.trackIndex;
+          } else if (projected != null && projected.distanceFromRouteMeters <= MAX_HINT_SNAP_METERS) {
+            cueDistance = projected.distanceAlongRouteMeters;
+            cueSegment = projected.segmentIndex;
+            cuePoint = instruction.trackIndex >= 0 ? instruction.trackIndex : fallbackIndex;
+          } else {
+            fallbackIndex++;
+            continue;
+          }
+          if (cueDistance + GPS_BACKTRACK_TOLERANCE_METERS < previousHintDistance) {
+            fallbackIndex++;
+            continue;
+          }
+          cueDistance = Math.max(previousHintDistance, cueDistance);
           String phrase = instructionFor(instruction.command, instruction.exitNumber);
-          String direction = instruction.command;
-          brouterCues.add(new TurnCue(locationOnRoute.distanceAlongRouteMeters,
-            direction, phrase, locationOnRoute.segmentIndex, instructionIndex++));
+          brouterCues.add(new TurnCue(cueDistance, instruction.command, phrase, cueSegment, cuePoint));
+          previousHintDistance = cueDistance;
+          fallbackIndex++;
         } catch (IllegalArgumentException ignored) {
           // Ignore invalid hints; the route's geometry-derived cues remain available.
         }
@@ -209,22 +251,63 @@ public final class RastroxNavigationEngine {
   }
 
   public static Guidance evaluate(Route route, Point location) {
+    return evaluate(route, location, Double.NaN, Double.POSITIVE_INFINITY);
+  }
+
+  /**
+   * Evaluates a GPS fix near the previous along-route position. A bounded forward
+   * window prevents a crossing/loop from snapping progress to another section
+   * of the route. If no segment falls inside the window, the nearest projection
+   * is retained for off-route detection while progress is clamped to the window.
+   */
+  public static Guidance evaluate(Route route, Point location, double previousAlongMeters,
+                                  double maximumForwardMeters) {
     if (route == null || route.segments.isEmpty() || route.totalDistanceMeters <= 0.5) return null;
+    boolean constrain = Double.isFinite(previousAlongMeters) && previousAlongMeters >= 0.0 &&
+      Double.isFinite(maximumForwardMeters) && maximumForwardMeters >= 0.0;
+    double minimumAlong = constrain
+      ? Math.max(0.0, previousAlongMeters - GPS_BACKTRACK_TOLERANCE_METERS) : 0.0;
+    double maximumAlong = constrain
+      ? Math.min(route.totalDistanceMeters, previousAlongMeters + maximumForwardMeters)
+      : route.totalDistanceMeters;
     double bestDistance = Double.POSITIVE_INFINITY;
-    double bestAlong = 0;
+    double bestAlong = 0.0;
     int bestSegment = 0;
 
     for (int segmentIndex = 0; segmentIndex < route.segments.size(); segmentIndex++) {
       Segment segment = route.segments.get(segmentIndex);
       for (int i = 0; i < segment.points.size() - 1; i++) {
+        double edgeLength = segment.cumulativeMeters[i + 1] - segment.cumulativeMeters[i];
         Projection projection = project(location, segment.points.get(i), segment.points.get(i + 1));
+        double along = segment.baseMeters + segment.cumulativeMeters[i] + edgeLength * projection.fraction;
+        if (constrain && (along < minimumAlong || along > maximumAlong)) continue;
         if (projection.distanceMeters < bestDistance) {
-          double edgeLength = segment.cumulativeMeters[i + 1] - segment.cumulativeMeters[i];
           bestDistance = projection.distanceMeters;
-          bestAlong = segment.baseMeters + segment.cumulativeMeters[i] + edgeLength * projection.fraction;
+          bestAlong = along;
           bestSegment = segmentIndex;
         }
       }
+    }
+
+    if (!Double.isFinite(bestDistance)) {
+      // Keep the nearest geometric distance for the off-route alarm, but do not
+      // let a single GPS jump move the route progress outside its plausible window.
+      for (int segmentIndex = 0; segmentIndex < route.segments.size(); segmentIndex++) {
+        Segment segment = route.segments.get(segmentIndex);
+        for (int i = 0; i < segment.points.size() - 1; i++) {
+          double edgeLength = segment.cumulativeMeters[i + 1] - segment.cumulativeMeters[i];
+          Projection projection = project(location, segment.points.get(i), segment.points.get(i + 1));
+          if (projection.distanceMeters < bestDistance) {
+            bestDistance = projection.distanceMeters;
+            bestAlong = segment.baseMeters + segment.cumulativeMeters[i] + edgeLength * projection.fraction;
+            bestSegment = segmentIndex;
+          }
+        }
+      }
+      if (constrain) bestAlong = Math.max(minimumAlong, Math.min(maximumAlong, bestAlong));
+    } else if (constrain) {
+      // Never move progress backwards because of normal GPS jitter.
+      bestAlong = Math.max(previousAlongMeters, bestAlong);
     }
 
     double progress = Math.max(0, Math.min(1, bestAlong / route.totalDistanceMeters));
@@ -235,6 +318,53 @@ public final class RastroxNavigationEngine {
       progress,
       bestSegment
     );
+  }
+
+  private static final class RoutePosition {
+    final double distanceFromStartMeters;
+    final int segmentIndex;
+    final int pointIndex;
+    final double distanceMeters;
+
+    RoutePosition(double distanceFromStartMeters, int segmentIndex, int pointIndex, double distanceMeters) {
+      this.distanceFromStartMeters = distanceFromStartMeters;
+      this.segmentIndex = segmentIndex;
+      this.pointIndex = pointIndex;
+      this.distanceMeters = distanceMeters;
+    }
+  }
+
+  /**
+   * BRouter's indexInTrack is stable against repeated coordinates. Match a
+   * tiny neighborhood to tolerate an off-by-one vertex without searching an
+   * unrelated earlier branch at a crossing.
+   */
+  private static RoutePosition locateNearTrackIndex(List<Segment> segments, Point point, int trackIndex) {
+    if (trackIndex < 0) return null;
+    int globalStart = 0;
+    RoutePosition best = null;
+    int bestIndexOffset = Integer.MAX_VALUE;
+    for (int segmentIndex = 0; segmentIndex < segments.size(); segmentIndex++) {
+      Segment segment = segments.get(segmentIndex);
+      int from = Math.max(0, trackIndex - globalStart - 2);
+      int to = Math.min(segment.points.size() - 1, trackIndex - globalStart + 2);
+      if (from <= to && trackIndex + 2 >= globalStart && trackIndex - 2 < globalStart + segment.points.size()) {
+        for (int pointIndex = from; pointIndex <= to; pointIndex++) {
+          Point candidate = segment.points.get(pointIndex);
+          double distance = distance(point, candidate);
+          int offset = Math.abs(globalStart + pointIndex - trackIndex);
+          if (distance <= MAX_HINT_SNAP_METERS &&
+              (best == null || distance < best.distanceMeters ||
+                (Math.abs(distance - best.distanceMeters) < 0.01 && offset < bestIndexOffset))) {
+            best = new RoutePosition(segment.baseMeters + segment.cumulativeMeters[pointIndex],
+              segmentIndex, pointIndex, distance);
+            bestIndexOffset = offset;
+          }
+        }
+      }
+      globalStart += segment.points.size();
+    }
+    return best;
   }
 
   public static double distance(Point a, Point b) {
