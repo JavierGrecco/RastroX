@@ -854,7 +854,7 @@ def install_external_route_metadata() -> None:
         "src/app/utils/formats/gpx-format-raw.ts",
         "export interface ImportedTrackRaw {",
         "function findGpxMetadataText",
-        """function findGpxMetadataText(parent: Element | undefined, names: string[]): string | undefined {
+        """function findGpxMetadataText(parent: Element | null | undefined, names: string[]): string | undefined {
   if (!parent) return undefined;
   const wanted = new Set(names.map(name => name.toLowerCase()));
   for (const element of Array.from(parent.getElementsByTagName('*'))) {
@@ -866,7 +866,7 @@ def install_external_route_metadata() -> None:
   return undefined;
 }
 
-function findGpxMetadataField(parents: (Element | undefined)[], names: string[]): string | undefined {
+function findGpxMetadataField(parents: (Element | null | undefined)[], names: string[]): string | undefined {
   for (const parent of parents) {
     const value = findGpxMetadataText(parent, names);
     if (value) return value;
