@@ -1,0 +1,65 @@
+@if (i18nLoaded) {
+  @defer (when i18nLoaded) {
+    <ion-app>
+      <ion-content id="content">
+        <ion-router-outlet [animated]="false"></ion-router-outlet>
+      </ion-content>
+      @defer(when loadMenu) {
+        <ion-menu contentId="content" #appMenu [maxEdgeStart]="0">
+          @if (loadMenuContent) {
+            <app-menu></app-menu>
+          }
+        </ion-menu>
+      }
+      @if (navigationStatus; as navigation) {
+        <section class="rastrox-live-navigation" aria-label="Controles de navegación GPS en vivo">
+          <div class="rastrox-live-navigation__heading">
+            <strong>RastroX · Navegación GPS</strong>
+            <span>{{ navigation.paused ? 'Pausada' : 'Activa' }}</span>
+          </div>
+          <div class="rastrox-live-navigation__route">
+            <span>{{ navigation.name || (navigation.mode === 'activity' ? 'Actividad GPS' : 'Recorrido') }}</span>
+            @if (navigationRemainingText) {
+              <span>{{ navigationRemainingText }}</span>
+            }
+          </div>
+          @if (navigation.mode === 'route') {
+            <div class="rastrox-live-navigation__progress" role="progressbar"
+              [attr.aria-valuenow]="navigationProgressPercent" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="navigationProgressPercent"></span>
+            </div>
+          }
+          <p class="rastrox-live-navigation__message">
+            {{ navigation.message || navigation.instruction || 'Esperando señal GPS…' }}
+          </p>
+          <div class="rastrox-live-navigation__voice" [class.is-unavailable]="!navigation.voiceAvailable">
+            {{ navigation.voiceAvailable
+              ? 'Voz offline · Español latinoamericano'
+              : 'GPS activo · Falta instalar una voz offline es-419 en Android' }}
+          </div>
+          <div class="rastrox-live-navigation__actions">
+            @if (navigation.paused) {
+              <button type="button" (click)="resumeLiveNavigation()" aria-label="Reanudar navegación GPS">Reanudar</button>
+            } @else {
+              <button type="button" (click)="pauseLiveNavigation()" aria-label="Pausar navegación GPS">Pausar</button>
+            }
+            <button type="button" (click)="repeatLiveInstruction()" aria-label="Repetir última indicación">Repetir</button>
+            <button type="button" (click)="openLiveVoiceSettings()" aria-label="Ajustes de voz">Voz</button>
+            <button type="button" class="is-stop" (click)="stopLiveNavigation()" aria-label="Finalizar navegación GPS">Finalizar</button>
+          </div>
+        </section>
+      }
+    </ion-app>
+    @if (waitingForGps) {
+      <div class="waiting-for-gps">
+        <div>{{ waitingForGpsText }}</div>
+      </div>
+    } @else if (traceInProgress) {
+      <div class="trace-in-progress">
+        <div>
+          <a [routerLink]="traceInProgress">{{ traceInProgressText }}</a>
+        </div>
+      </div>
+    }
+  }
+}
