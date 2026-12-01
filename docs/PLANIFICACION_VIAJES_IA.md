@@ -2,15 +2,15 @@
 
 ## Módulo y navegación
 
-RastroX incorpora un centro de módulos separado, con una entrada propia en el menú principal. Desde allí se accede a:
+La navegación visible se organiza por tareas de usuario, no por motores o formatos. La decisión y el detalle están en [UX_NAVEGACION_Y_ARQUITECTURA.md](UX_NAVEGACION_Y_ARQUITECTURA.md).
 
-- Actividades y recorridos: tracks, GPX/FIT, senderismo, trekking, running, trail, MTB, gravel, ciclismo, kayak y estadísticas.
-- Planificación de viajes: origen/destino, alternativas de conducción, mapa de rutas, lugares cercanos, investigación web y recomendaciones IA.
-- Destinos y lugares: biblioteca geográfica local, catálogo turístico, reservas, saltos, playas, patrimonio, campings, pesca y aportes del usuario.
-- Mapas y ruteo offline: importación de mapas y segmentos BRouter, disponible en regiones con datos instalados.
-- Servicios e IA: claves, prioridades, modelos, cuotas y límites de consultas.
+- **Actividad:** registrar y revisar actividades outdoor/deportivas; crear, editar, importar y seguir recorridos.
+- **Explorar:** descubrir recorridos compatibles y lugares de interés; el catálogo offline inicial corresponde a Misiones.
+- **Viajes:** planificar un trayecto de carretera, comparar alternativas, descubrir paradas y calcular desvíos.
+- **Mi biblioteca:** recorridos, actividades, destinos y regiones/mapas guardados.
+- **Configuración y privacidad:** menú de cuenta/perfil; proveedores IA, claves cifradas, cuotas y autorizaciones.
 
-El planificador es una pantalla independiente; el menú de herramientas del mapa conserva solo accesos directos al módulo y a su configuración.
+BRouter y las herramientas de mapas offline se ofrecen dentro del mapa, cuando el usuario está trabajando con un recorrido o preparando una región. No son secciones principales independientes. La barra de navegación inferior persistente es una evolución futura y requiere adaptar la navegación nativa de Trailence y probarla en Android y web.
 
 ## Arquitectura del viaje
 
