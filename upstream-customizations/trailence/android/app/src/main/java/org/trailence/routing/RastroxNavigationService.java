@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Looper;
+import android.util.Log;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -294,7 +295,7 @@ public class RastroxNavigationService extends Service {
       textToSpeech.speak(text, TextToSpeech.QUEUE_ADD, params, UUID.randomUUID().toString());
       publishCurrent("instruction", text);
     } catch (Exception error) {
-      Logger.warn("RastroX could not speak navigation instruction", error);
+      Log.w("RastroXNavigation", "No se pudo reproducir la indicación por voz.", error);
     }
   }
 
