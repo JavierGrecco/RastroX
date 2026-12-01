@@ -1,0 +1,66 @@
+name: RastroX BRouter Misiones regional pack
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - scripts/fetch_misiones_brouter_segments.py
+      - scripts/create_rastrox_brouter_pack.py
+      - scripts/tests/test_fetch_misiones_brouter_segments.py
+      - .github/workflows/brouter-misiones-pack.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build-regional-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout RastroX
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.ref }}
+
+      - name: Test regional package tooling
+        run: |
+          python3 -m py_compile scripts/fetch_misiones_brouter_segments.py scripts/create_rastrox_brouter_pack.py
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Download official BRouter segments and create Misiones pack
+        run: |
+          mkdir -p dist
+          python3 scripts/fetch_misiones_brouter_segments.py --output dist/rastrox-brouter-misiones.zip
+
+      - name: Upload verified regional package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RastroX-BRouter-Misiones
+          path: dist/rastrox-brouter-misiones.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Version regional pack in the repository
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/local-fit-parser'
+        run: |
+          target="data/offline/brouter"
+          mkdir -p "$target"
+          install -m 0644 dist/rastrox-brouter-misiones.zip "$target/rastrox-brouter-misiones.zip"
+          unzip -p dist/rastrox-brouter-misiones.zip rastrox-brouter-pack.json > "$target/rastrox-brouter-pack.json"
+          (cd "$target" && sha256sum rastrox-brouter-misiones.zip > rastrox-brouter-misiones.zip.sha256)
+
+          git add "$target/rastrox-brouter-misiones.zip" \
+            "$target/rastrox-brouter-pack.json" \
+            "$target/rastrox-brouter-misiones.zip.sha256"
+
+          if git diff --cached --quiet; then
+            echo "El paquete versionado ya está actualizado."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: update Misiones BRouter offline pack"
+          target_branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git push origin "HEAD:${target_branch}"

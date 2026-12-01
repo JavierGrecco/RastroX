@@ -1,0 +1,120 @@
+<app-header [title]="'RastroX'"></app-header>
+
+<ion-content [fullscreen]="true">
+  <main class="rastrox-hub">
+    <section class="hub-intro">
+      <div class="eyebrow">OUTDOOR · NATURALEZA · VIAJES</div>
+      <h1>¿Qué querés hacer hoy?</h1>
+      <p>Elegí una actividad, descubrí un lugar o prepará un viaje. RastroX reúne tus recorridos y destinos en un solo lugar.</p>
+    </section>
+
+    <section class="hub-section">
+      <h2>Empezá por acá</h2>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="12" size-md="6">
+            <ion-card class="hub-card">
+              <ion-card-header>
+                <ion-icon name="footsteps"></ion-icon>
+                <ion-card-title>Actividad y deporte</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                Registrá y revisá tus salidas de senderismo, trekking, running, trail, MTB, gravel, ciclismo, kayak y otras actividades. Consultá tracks, estadísticas y desnivel.
+              </ion-card-content>
+              <div class="card-action">
+                <ion-button fill="clear" (click)="go('/trails/collection/my_trails')">Ir a mis actividades <ion-icon slot="end" name="arrow-forward"></ion-icon></ion-button>
+                <ion-button fill="outline" (click)="go('/trail-planner')">Crear recorrido</ion-button>
+              </div>
+            </ion-card>
+          </ion-col>
+          <ion-col size="12" size-md="6">
+            <ion-card class="hub-card">
+              <ion-card-header>
+                <ion-icon name="compass"></ion-icon>
+                <ion-card-title>Explorar naturaleza y lugares</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                Descubrí saltos, cascadas, parques, reservas, playas, pesca, campings, miradores y patrimonio. Incluye el catálogo turístico inicial de Misiones y los lugares que guardes.
+              </ion-card-content>
+              <div class="card-action">
+                <ion-button fill="clear" (click)="go('/rastrox-destinations')">Explorar lugares <ion-icon slot="end" name="arrow-forward"></ion-icon></ion-button>
+              </div>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="12">
+            <ion-card class="hub-card featured">
+              <ion-card-header>
+                <ion-icon name="map"></ion-icon>
+                <ion-card-title>Planificar un viaje</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                Compará rutas de conducción, encontrá atractivos en el camino, evaluá desvíos reales y prepará paradas. Las consultas online y de IA se realizan solo con tu autorización.
+              </ion-card-content>
+              <div class="card-action">
+                <ion-button fill="clear" (click)="go('/rastrox-trips')">Abrir planificador <ion-icon slot="end" name="arrow-forward"></ion-icon></ion-button>
+              </div>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </section>
+
+    <section class="hub-section hub-library">
+      <h2>Mi biblioteca</h2>
+      <p>Todo lo que guardaste, importaste o querés preparar para usar sin conexión.</p>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="12" size-md="4">
+            <ion-card class="library-card">
+              <ion-card-header>
+                <ion-icon name="trail-sign"></ion-icon>
+                <ion-card-title>Mis recorridos</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                Consultá rutas y actividades, o importá archivos GPX, TCX, KML, KMZ y FIT descargados de fuentes que permitan su uso.
+              </ion-card-content>
+              <div class="card-action">
+                <ion-button fill="clear" (click)="go('/trails/collection/my_trails')">Abrir recorridos</ion-button>
+              </div>
+            </ion-card>
+          </ion-col>
+          <ion-col size="12" size-md="4">
+            <ion-card class="library-card">
+              <ion-card-header>
+                <ion-icon name="bookmark"></ion-icon>
+                <ion-card-title>Mis lugares</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                Guardá destinos, notas, categorías, ubicaciones y valoraciones personales privadas.
+              </ion-card-content>
+              <div class="card-action">
+                <ion-button fill="clear" (click)="go('/rastrox-destinations?view=saved')">Abrir destinos</ion-button>
+              </div>
+            </ion-card>
+          </ion-col>
+          <ion-col size="12" size-md="4">
+            <ion-card class="library-card">
+              <ion-card-header>
+                <ion-icon name="layers"></ion-icon>
+                <ion-card-title>Mapas sin conexión</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                Abrí las herramientas de cualquier mapa para instalar cartografía y datos de ruteo regional. Son paquetes distintos y la cobertura depende de la región instalada.
+              </ion-card-content>
+              <div class="card-action">
+                <ion-button fill="clear" (click)="go('/rastrox-destinations')">Abrir mapa</ion-button>
+              </div>
+            </ion-card>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </section>
+
+    <section class="hub-footnote">
+      <ion-icon name="shield-checkmark"></ion-icon>
+      <ion-text>Tus recorridos y destinos se guardan localmente. RastroX no sincroniza ni descarga mapas de forma automática. Las consultas online del planificador requieren una confirmación explícita.</ion-text>
+    </section>
+  </main>
+</ion-content>

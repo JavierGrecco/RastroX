@@ -1,0 +1,141 @@
+.waiting-for-gps, .trace-in-progress {
+  position: fixed;
+  top: calc(var(--ion-safe-area-top, 0px) + 5px);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  div {
+    background-color: rgba(255, 127, 64, 0.5);
+    color: white; /* NOSONAR */
+    padding: 3px 8px;
+    font-size: 14px;
+    border-radius: 5px;
+
+    a, a:hover {
+      color: white;
+      text-decoration: underline;
+      pointer-events: all;
+    }
+  }
+}
+
+.rastrox-live-navigation {
+  position: fixed;
+  z-index: 10000;
+  left: 50%;
+  bottom: calc(var(--ion-safe-area-bottom, 0px) + 12px);
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: rgba(24, 35, 43, 0.96);
+  color: #fff;
+  box-shadow: 0 5px 24px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.rastrox-live-navigation__heading,
+.rastrox-live-navigation__route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rastrox-live-navigation__heading strong {
+  font-size: 14px;
+}
+
+.rastrox-live-navigation__heading span {
+  color: #b9e7c9;
+  font-size: 12px;
+}
+
+.rastrox-live-navigation__route {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.rastrox-live-navigation__progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.rastrox-live-navigation__progress span {
+  display: block;
+  height: 100%;
+  background: #62c98b;
+}
+
+.rastrox-live-navigation__message {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.rastrox-live-navigation__voice {
+  color: #b9e7c9;
+  font-size: 11px;
+}
+
+.rastrox-live-navigation__voice.is-unavailable {
+  color: #ffd18d;
+}
+
+.rastrox-live-navigation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rastrox-live-navigation__actions button {
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rastrox-live-navigation__actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.rastrox-live-navigation__actions button.is-stop {
+  border-color: rgba(255, 135, 135, 0.65);
+  background: rgba(155, 48, 48, 0.4);
+}
+
+ion-menu {
+  --min-width: var(--width);
+  --max-width: var(--width);
+}
+
+@media (max-width: 420px) {
+  .rastrox-live-navigation {
+    padding: 9px 10px;
+    bottom: calc(var(--ion-safe-area-bottom, 0px) + 8px);
+  }
+
+  .rastrox-live-navigation__actions {
+    gap: 4px;
+  }
+
+  .rastrox-live-navigation__actions button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+}

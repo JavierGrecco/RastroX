@@ -22,6 +22,12 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Validate local RastroX build tooling
+        run: |
+          bash -n scripts/rastrox.sh
+          python3 -m py_compile scripts/create_rastrox_brouter_pack.py scripts/fetch_misiones_brouter_segments.py
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -45,6 +51,20 @@ jobs:
 
       - name: Initialize complete upstream and apply RastroX customizations
         run: ./scripts/rastrox.sh bootstrap
+
+      - name: Validate complete local FIT parser project
+        working-directory: upstream/fit-parser
+        run: |
+          npm ci --no-audit --ignore-scripts
+          npm run codegen:check
+          npm run type-check
+          npm test -- --run
+
+      - name: Validate complete BRouter routing engine
+        working-directory: upstream/brouter
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon test
 
       - name: Run upstream unit tests
         working-directory: upstream/trailence-front

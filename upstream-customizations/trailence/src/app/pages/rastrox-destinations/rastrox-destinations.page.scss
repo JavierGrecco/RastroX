@@ -101,3 +101,88 @@
 .portable-actions {
   margin-top: -4px;
 }
+
+.destination-category {
+  font-weight: 600;
+  color: var(--ion-color-primary);
+}
+
+.fishing-details-heading {
+  margin-top: 14px;
+  font-weight: 650;
+  color: var(--ion-color-primary);
+}
+
+.catalog-section {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ion-color-step-150);
+}
+
+.catalog-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ion-color-step-150);
+  border-radius: 10px;
+  background: var(--ion-card-background, var(--ion-background-color));
+}
+
+.catalog-filters ion-input,
+.catalog-filters ion-select {
+  min-width: 0;
+}
+
+.destination-list-count {
+  padding: 6px 4px;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+}
+
+.destination-list-header p {
+  margin: 5px 0 8px;
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.source-url {
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 11px;
+  color: var(--ion-color-medium);
+}
+
+.geography-heading {
+  margin: 16px 0 4px;
+  font-weight: 650;
+  color: var(--ion-color-primary);
+}
+
+.catalog-disclaimer {
+  margin: 12px 2px;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 540px) {
+  .catalog-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rastrox-destinations-page > ion-segment {
+  width: 100%;
+  margin: 2px 0;
+  --background: var(--ion-color-step-100);
+  border-radius: 10px;
+}
+
+.shared-location-help {
+  margin: -8px 4px 8px;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+  line-height: 1.4;
+}

@@ -3,6 +3,44 @@ import { Observable, merge, of, switchMap, map, firstValueFrom } from 'rxjs';
 import { Db } from '../database/storage/db';
 import { DbTable } from '../database/storage/db-table';
 
+export type SavedDestinationCategory =
+  | 'general' | 'waterfall' | 'fishing' | 'boat-access' | 'trailhead'
+  | 'viewpoint' | 'camp' | 'water-source' | 'nature-reserve' | 'heritage'
+  | 'museum' | 'thematic-park' | 'camping' | 'beach' | 'birding-site'
+  | 'mate-point' | 'tea-experience' | 'geological-site' | 'recreation';
+
+export interface DestinationGeography {
+  countryCode?: string;
+  countryName?: string;
+  provinceCode?: string;
+  provinceName?: string;
+  departmentName?: string;
+  localityName?: string;
+  regionName?: string;
+}
+
+export type DestinationAccess =
+  | 'public-confirmed' | 'check-before-visit' | 'private-permission'
+  | 'seasonal-or-weather-dependent' | 'unknown';
+
+export interface FishingSpotDetails {
+  species?: string;
+  bait?: string;
+  conditions?: string;
+}
+
+export interface FishingSpotVisit {
+  id: string;
+  visitedAt: number;
+  species?: string;
+  bait?: string;
+  waterLevel?: string;
+  conditions?: string;
+  catchCount?: number;
+  largestCatchCm?: number;
+  notes?: string;
+}
+
 export interface SavedDestination {
   id: string;
   name: string;
@@ -11,7 +49,21 @@ export interface SavedDestination {
   longitude: number;
   createdAt: number;
   updatedAt: number;
-  source: 'map' | 'gps' | 'shared-link' | 'manual';
+  source: 'map' | 'gps' | 'shared-link' | 'manual' | 'catalog' | 'import';
+  /** Optional to keep older local records readable. */
+  category?: SavedDestinationCategory;
+  geography?: DestinationGeography;
+  activities?: string[];
+  sourceUrl?: string;
+  /** Stable link to the seed catalogue record. */
+  catalogPlaceId?: string;
+  access?: DestinationAccess;
+  verification?: 'user' | 'official' | 'community' | 'needs-review';
+  /** Private, user-entered rating; never copied from Google or another provider. */
+  personalRating?: number;
+  personalReview?: string;
+  fishingDetails?: FishingSpotDetails;
+  fishingVisits?: FishingSpotVisit[];
 }
 
 @Injectable({ providedIn: 'root' })

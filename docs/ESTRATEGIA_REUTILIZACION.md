@@ -21,6 +21,29 @@ El orden de decisión es:
 
 El upstream contiene el proyecto Ionic/Angular, Android/Capacitor, código nativo, recursos, servicios GPS, grabación, mapas offline, importación GPX, estadísticas, perfiles de elevación, waypoints, edición, fotos, colecciones, pruebas y scripts de build.
 
+## Parser de actividades FIT
+
+- Proyecto completo: https://github.com/jimmykane/fit-parser
+- Ruta local: `upstream/fit-parser/`
+- Commit fijado: `5c3f60d87b24ef2978daa888c8632b9f6ff5f9b8`
+- Licencia: MIT, conservada en el submódulo y en los recursos legales de la aplicación.
+
+Se incorpora el repositorio completo, no un paquete npm aislado: parser, perfil estático de mensajes/campos, tablas de enumeraciones, decoder, encoder, lector raw estricto, generación de tipos, documentación, ejemplos y suite de pruebas. RastroX importa el código fuente local desde el submódulo. La adaptación mantenida por RastroX limita la entrada a `ArrayBuffer` y usa `TextDecoder`, de modo que el código de navegador no necesita la dependencia Node `buffer`.
+
+Para importar FIT se aprovechan el perfil de fabricantes/deportes, sesiones, vueltas, registros, zonas, splits, campos de desarrollador y mensajes sin mapear. Las métricas deportivas se guardan en el modelo local de puntos y los resúmenes de actividad en el recorrido; las extensiones RastroX las preservan al exportar/reimportar GPX. El procesamiento de FIT no envía contenido ni metadatos a ningún servidor.
+
+## Motor de rutas BRouter
+
+- Proyecto: https://github.com/abrensch/brouter
+- Ruta local: `upstream/brouter/`
+- Versión fijada: `v1.7.10`
+- Commit: `4d2639af77ea5ed9c30d3e400764eb6f9e8522da`
+- Licencia: MIT; el aviso original se conserva y se instala también en los recursos legales de la app.
+
+Se mantiene el repositorio íntegro como submódulo, incluidos los módulos runtime Java, herramientas de creación de segmentos, servidor, app Android upstream, perfiles, documentación y pruebas. La CI ejecuta su suite Java con el Gradle Wrapper propio de BRouter. No se incorpora la aplicación Android independiente ni se modifica el wrapper Gradle que compila Trailence.
+
+Los módulos necesarios para el motor embebido son `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions` y `brouter-codec`. `brouter-map-creator` se reserva para preparar los segmentos `.rd5` fuera del teléfono. BRouter no se considera una función visible del APK hasta que exista un plugin Capacitor local, perfiles RastroX, datos regionales y pruebas de rutas reales.
+
 ## Cómo se integra el código completo
 
 La integración disponible de GitHub permite administrar el puntero Git del upstream y mantener una copia completa y reproducible al inicializar submódulos recursivamente. No permite importar árboles Git/blob de un repositorio ajeno directamente a nuestro objeto Git: GitHub rechaza esos objetos como blobs no válidos. Por eso usamos el mecanismo Git estándar de submódulos en vez de simular una copia incompleta de cientos de archivos y recursos.
@@ -40,13 +63,23 @@ Esto mantiene la versión base fija y nuestras modificaciones dentro del reposit
 
 ## Offline y ausencia de servidor propio
 
-Trailence dispone de un modo de prueba anónimo que crea una sesión local y no solicita una cuenta al usuario. El almacenamiento de sus bibliotecas se basa en IndexedDB/local files. El servicio de sincronización de tracks no sincroniza cuentas anónimas con el backend.
+Trailence dispone de un modo anónimo local. RastroX lo inicia automáticamente en web y Android cuando no existe una sesión local guardada. La biblioteca se guarda en IndexedDB/archivos locales y no requiere una cuenta para grabar, importar o consultar recorridos.
 
-RastroX ajusta Android para iniciar automáticamente ese modo local cuando no hay una sesión guardada. Una cuenta registrada no es necesaria para grabar y consultar recorridos locales.
+RastroX desactiva el ping de conectividad, el acceso al backend, la sincronización periódica y manual, la importación por URL y el enriquecimiento posterior de metadatos/elevaciones. El cliente HTTP web y nativo rechaza solicitudes de red, `fetch` solo permite recursos locales, y una política CSP limita conexiones, imágenes, fuentes y otros recursos al origen local.
 
-Los mapas offline se descargan previamente por regiones y se guardan en caché local. La descarga inicial requiere conexión y utiliza los proveedores y condiciones de mapa configurados por el upstream. La visualización de zonas previamente descargadas debe funcionar sin red y será parte obligatoria de nuestras pruebas de modo avión.
+Los mapas solo se muestran desde mosaicos ya presentes en la caché local. La descarga de regiones o mosaicos nuevos está deshabilitada en la aplicación. El almacenamiento de tracks, fotografías, colecciones y destinos, junto con la lectura y conversión GPX/TCX/KML/KMZ/FIT, se realiza localmente.
 
-No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio a la primera versión. Algunas funciones externas de búsqueda o recursos públicos pueden seguir necesitando Internet, pero no son necesarias para consultar lo almacenado localmente.
+No incorporamos trailence-back, PostgreSQL, Docker ni otro backend propio. La ejecución normal de RastroX no depende de un servidor ni consulta proveedores externos. La preparación inicial del entorno de desarrollo y la instalación de las herramientas de compilación son tareas de construcción, no llamadas realizadas por la aplicación al procesar datos.
+
+## Paquetes de mapas offline
+
+RastroX importa ZIPs XYZ/TMS locales con manifiesto y los guarda en el blob store de `OfflineMapService`; no se introduce un motor de mapas paralelo ni un endpoint. El generador `scripts/create-rastrox-map-pack.py` crea el formato desde un directorio local de teselas. La importación valida capa, MIME, zoom, coordenadas, duplicados y tamaños, y omite las teselas que ya están almacenadas.
+
+## Dificultad por actividad y destinos
+
+Trailence ya aporta distancia, ascenso/descenso, elevación por punto y estadísticas de caminos. RastroX añade una primera estimación local para senderismo, caminata, running, ciclismo de ruta/gravel y MTB. Es orientativa, muestra si faltan datos y no se presenta como evaluación de seguridad.
+
+Se agregan modalidades de pesca/kayak y motorizadas. Estas no reciben aún una nota automática: el vehículo exige datos de superficie, smoothness, tracktype y obstáculos; el agua exige caudal, rápidos, profundidad y restricciones. La libreta de destinos almacena tipos de lugares y notas privadas de pesca con GeoJSON portable.
 
 ## Componentes que no reimplementaremos
 

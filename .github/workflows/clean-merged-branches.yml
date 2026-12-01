@@ -104,4 +104,48 @@ jobs:
               }
             }
 
+            // These branches are superseded by the consolidated offline integration.
+            // Delete them only after that integration has reached main, and only
+            // when no open PR still references the branch.
+            const supersededBranches = [
+              'feat/brouter-maneuver-guidance',
+              'feat/integrated-tts-navigation',
+              'feat/tts-offline-latino',
+              'feature/brouter-offline-engine'
+            ];
+
+            if (context.eventName === 'push' && context.ref === 'refs/heads/main') {
+              for (const branch of supersededBranches) {
+                if (openBranches.has(branch)) {
+                  core.info('Keeping ' + branch + ': an open PR still uses it.');
+                  kept++;
+                  continue;
+                }
+
+                let current;
+                try {
+                  current = await github.rest.git.getRef({
+                    owner, repo, ref: 'heads/' + branch
+                  });
+                } catch (error) {
+                  if (error.status === 404) {
+                    core.info('Already absent: ' + branch);
+                    continue;
+                  }
+                  throw error;
+                }
+
+                try {
+                  await github.rest.git.deleteRef({
+                    owner, repo, ref: 'heads/' + branch
+                  });
+                  core.info('Deleted superseded branch: ' + branch);
+                  deleted++;
+                } catch (error) {
+                  core.warning('Could not delete ' + branch + ': ' + error.message);
+                  kept++;
+                }
+              }
+            }
+
             core.notice('Branch cleanup complete. Deleted: ' + deleted + '; kept: ' + kept + '.');

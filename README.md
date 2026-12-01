@@ -1,6 +1,6 @@
 # RastroX
 
-Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, integrado como submódulo versionado y personalizado por una serie de parches propios.
+Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, acompañado por FIT Parser y BRouter como submódulos versionados. Las funciones reutilizadas se ejecutan desde código local y se adaptan mediante personalizaciones determinísticas.
 
 ## El proyecto completo está integrado
 
@@ -18,7 +18,7 @@ cd RastroX
 ./scripts/rastrox.sh bootstrap
 ~~~
 
-El script también inicializa el submódulo si ya clonaste RastroX sin --recurse-submodules.
+El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local. BRouter se incorpora como repositorio completo fijado y sus módulos Java runtime se compilan dentro del APK principal; el plugin Capacitor local expone estado, importación de regiones y cálculo offline. No se incluye la aplicación Android separada de BRouter. El primer paquete regional `.rd5` de Misiones todavía debe generarse e instalarse para calcular rutas reales.
 
 ## Ejecutar y modificar
 
@@ -30,6 +30,8 @@ Instalá Node.js 24, JDK 21 y Android SDK 36. Luego:
 ./scripts/rastrox.sh build-debug
 ~~~
 
+El comando `test` ejecuta la validación de perfil, TypeScript y suite unitaria de FIT Parser, las pruebas del motor BRouter y las pruebas de la aplicación. Sus dependencias npm se instalan dentro del submódulo solo para desarrollo/pruebas; RastroX sigue importando el código FIT directamente desde ese submódulo y no incluye el paquete npm como dependencia de ejecución.
+
 El APK queda en:
 
 upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
@@ -40,41 +42,77 @@ Las adaptaciones propias se guardan como parches versionados en patches/trailenc
 
 Primera adaptación:
 - Identidad Android RastroX y package ID propio.
-- Modo local anónimo como inicio predeterminado en la app Android, sin formulario de registro.
-- Conservación del inicio de sesión normal en la aplicación web del upstream.
+- Sesión anónima local como inicio predeterminado en web y Android, sin registro ni autenticación de servidor.
+- Sincronización, consultas de conectividad y descargas externas desactivadas; la única conectividad opcional es la del módulo Planificación de viajes, bajo confirmación explícita y mediante un plugin nativo con hosts y endpoints permitidos.
 - Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
+
+## Motor de rutas BRouter integrado en Android
+
+El repositorio completo `abrensch/brouter` está fijado a `v1.7.10`, commit `4d2639af77ea5ed9c30d3e400764eb6f9e8522da` (MIT). El APK compila e incluye los cinco módulos Java runtime y registra el plugin Capacitor `RastroxBRouter`; la aplicación Android independiente de BRouter no se incorpora.
+
+El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, calcular una ruta local y previsualizarla. Se puede guardar en la colección **Mis recorridos** mediante el importador GPX de Trailence, conservando elevación por punto, actividad, perfil, región, fecha OSM y atribución. Los recorridos guardados quedan disponibles para editar y exportar.
+
+El motor no recurre a servicios remotos. El workflow `RastroX BRouter Misiones regional pack` obtiene los segmentos oficiales semanales `W60_S30.rd5` y `W55_S30.rd5`, verifica fecha y tamaños publicados y calcula SHA-256. En la rama de trabajo, el ZIP se versiona junto con su manifiesto y checksum en `data/offline/brouter/`; también se publica una copia como artefacto de CI. El paquete no se incrusta en el APK: se importa desde **Mapas sin conexión** para mantener liviana la instalación. La cobertura preliminar tiene límites `[-57.5, -28.5, -53.5, -25.5]`; debe probarse con rutas reales, especialmente bordes y accesos brasileños, antes de describirla como cobertura integral.
 
 ## Funciones reutilizadas del upstream
 
 - Grabación GPS y seguimiento de tracks.
-- Mapas offline mediante descarga previa de regiones y caché local.
-- Importación GPX, TCX, KML, KMZ y FIT; exportación GPX.
+- Visualización de mapas guardados en caché e importación de paquetes offline XYZ/TMS desde ZIP. El menú común **Mapas sin conexión** está disponible desde cualquier mapa; separa cartografía base y datos de ruteo regional BRouter. RastroX no descarga mosaicos nuevos.
+- Importación GPX, TCX, KML, KMZ y FIT; exportación GPX. FIT conserva segmentos por vuelta, puntos de curso, métricas deportivas y datos de desarrollador.
 - Waypoints, edición de recorridos y perfiles de elevación.
-- Estadísticas, fotos georreferenciadas, colecciones y búsqueda.
+- Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
 - Servicio Android para funciones de geolocalización en segundo plano.
 - Almacenamiento local para el modo anónimo.
+- El APK Android declara `android.permission.INTERNET` para permitir las consultas explícitas del plugin nativo `RastroxTrip`. La capa genérica del WebView (`fetch`/XHR), el cliente HTTP estándar, la sincronización y la descarga de teselas siguen bloqueados. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
 
 ## Destinos guardados
 
 La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La exportación e importación portable de destinos está disponible mediante archivos GeoJSON estándar. Se pueden transferir entre teléfonos o equipos sin servidor. Los enlaces cortos sin coordenadas embebidas aún deben abrirse para copiar las coordenadas. Ver `docs/DESTINOS_GUARDADOS.md`.
 
-## Objetivo sin servidor propio
+## Ejecución local y consultas online opcionales
 
-RastroX inicia por defecto una sesión local anónima en Android. En ese modo la aplicación guarda sus datos localmente y no sincroniza los tracks con el backend de Trailence. No desplegamos trailence-back ni mantenemos un servidor propio.
+RastroX inicia una sesión anónima local tanto en web como en Android. Los recorridos, colecciones, fotos y destinos permanecen en almacenamiento local. Se desactivan las comprobaciones de conectividad, el ping al backend, la sincronización periódica, la importación desde URL, el enriquecimiento remoto automático y la consulta externa de elevaciones.
 
-Algunas funciones online (por ejemplo, descargar mapas, geocodificación o recursos externos) siguen necesitando conexión con sus proveedores. Los mapas previamente descargados y los datos locales se utilizan offline.
+La capa HTTP genérica, `fetch`/XHR y el cliente HTTP nativo estándar bloquean solicitudes externas; la CSP limita las conexiones del WebView al origen local. Los mapas se muestran desde mosaicos de la caché local y no se descargan automáticamente. GPX/TCX/KML/KMZ/FIT se procesan en el dispositivo.
+
+La única excepción de red es el módulo independiente **Planificación de viajes**: tras una confirmación visible, el plugin nativo `RastroxTrip` puede consultar rutas, geocodificación, datos OSM e IA. Tiene proveedores, hosts y rutas HTTP permitidos en código, límites de tamaño/tiempo y no sigue redirecciones. Las claves se cifran con Android Keystore. El permiso Android `INTERNET` existe para esa función, pero no habilita navegación web genérica ni sincronización. En modo avión la planificación online queda inactiva y las bibliotecas, recorridos y mapas ya descargados siguen funcionando localmente.
+
+La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario. La lista de pruebas funcionales en modo avión está en `docs/VALIDACION_MODO_LOCAL.md`.
+
+## Actividades outdoor y lugares especiales
+
+- Evaluación orientativa de dificultad por actividad usando ascenso, descenso y pendientes (caminata, trekking, running y ciclismo).
+- Actividades de kayak, pesca, motociclismo, conducción y 4x4 en el selector.
+- Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones, además de un historial local de visitas y capturas exportable en GeoJSON.
+- Importación local de paquetes de mapas raster XYZ/TMS desde ZIP.
+- Catálogo inicial de 122 lugares de Misiones: saltos/cascadas, parques y reservas, patrimonio, museos, geología, avistaje de aves, turismo de yerba mate y recreación.
+- Biblioteca personal de destinos con filtros por país, provincia, localidad, actividad y categoría; cada ficha conserva fuente, acceso y nivel de verificación. La pantalla separa Explorar del catálogo y Mis lugares; se pueden importar marcadores GeoJSON, KML y waypoints GPX.
+- Valoración y reseña privada local de cada destino (1–5); no se copian reseñas ni puntuaciones de Google Maps.
+- Importación guiada de recorridos y actividades exportadas por el usuario desde Strava, Komoot, Wikiloc, Garmin y otros GPS (GPX, TCX, KML/KMZ y FIT), con conservación de la autoría/procedencia y de los metadatos efectivamente presentes. Strava OAuth todavía no está implementado; Google My Maps se incorpora mediante marcadores KML y Google Takeout mediante GeoJSON compatible.
+- Ubicación de recorridos editable como localidad · provincia · país y buscable desde los filtros existentes de actividad, etiquetas y ubicación. La asignación automática de todas las localidades/provincias atravesadas requiere un paquete futuro de límites administrativos offline.
+
+Documentación:
+- `docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md`
+- `docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md`
+- `docs/PLANIFICACION_VIAJES_IA.md`
+- `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
+- `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
+- `docs/PAQUETES_MAPAS_OFFLINE.md`
+- `docs/INTEGRACIONES_EXTERNAS.md`
 
 ## Qué desarrollaremos nosotros
 
 Solo las diferencias que no estén suficientemente resueltas por el upstream:
 - Resolver enlaces cortos compartidos de mapas que requieran abrir la URL.
-- Ampliar la preservación de datos deportivos (frecuencia cardíaca, cadencia y potencia) y la exportación a formatos de intercambio. GPX, TCX, KML, KMZ y FIT ya se pueden importar desde archivos o ZIP.
+- Ampliar la visualización y exportación de métricas deportivas preservadas desde FIT. GPX, TCX, KML, KMZ y FIT se pueden importar desde archivos o ZIP.
 - Respaldo portable y restauración de la biblioteca completa.
 - Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
 
 ## Estructura
 
-- upstream/trailence-front/: proyecto completo de base, fijado por submódulo.
+- upstream/trailence-front/: aplicación base completa, fijada por submódulo.
+- upstream/fit-parser/: parser FIT completo (perfil, decoder, encoder, lector raw, ejemplos, pruebas y documentación), fijado por submódulo.
+- upstream/brouter/: motor de rutas offline completo (core, mapaccess, util, expressions, codec, map creator, servidor, perfiles y pruebas), fijado por submódulo.
 - patches/trailence/: personalizaciones aplicables al upstream.
 - scripts/rastrox.sh: inicialización, dependencias, pruebas y compilación Android.
 - app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
@@ -86,4 +124,4 @@ Solo las diferencias que no estén suficientemente resueltas por el upstream:
 
 ## Licencias
 
-Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. `fit-file-parser@6.2.10` se incorpora bajo licencia MIT; su aviso se conserva en `upstream-customizations/trailence/src/assets/licenses/fit-file-parser.MIT.txt` y se copia a los recursos de la aplicación durante la inicialización. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
+Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Los proyectos completos `jimmykane/fit-parser` y `abrensch/brouter` se incorporan como submódulos MIT con sus `LICENSE` originales; ambos avisos se copian a los recursos de la aplicación. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.

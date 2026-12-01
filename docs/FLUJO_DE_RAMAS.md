@@ -31,6 +31,8 @@ El workflow solo elimina ramas que cumplen todas estas condiciones:
 
 Si alguien reutiliza una rama y agrega commits, el SHA deja de coincidir y la limpieza la conserva. Las ramas protegidas o sin permisos también quedan intactas. Nunca se elimina `main`.
 
+Durante la consolidación de diciembre de 2026, el push final a `main` también elimina, si no tienen un PR abierto, estas ramas reemplazadas por la integración unificada: `feat/brouter-maneuver-guidance`, `feat/integrated-tts-navigation`, `feat/tts-offline-latino` y `feature/brouter-offline-engine`. La rama del PR fusionado se elimina con la regla de SHA exacto indicada arriba. Así el repositorio vuelve a quedar con `main` como única rama permanente y sin ramas paralelas antiguas.
+
 ## Integración continua
 
 Android CI se ejecuta en cada actualización de `main` y en cada actualización de un PR dirigido a `main`. Los pushes sueltos a ramas de trabajo no duplican una ejecución: se validan a través de su PR.
