@@ -200,6 +200,9 @@ public class RastroxBRouterPlugin extends Plugin {
 
         RoutingContext context = new RoutingContext();
         context.localFunction = profileFile.getAbsolutePath();
+        // BRouter's native VoiceHintProcessor generates junction-aware cues,
+        // including roundabout exits. Mode 3 provides structured OsmAnd-style hints.
+        context.turnInstructionMode = 3;
         Map<String, String> parameters = new HashMap<>();
         parameters.put("format", "json");
         parameters.put("alternativeidx", "0");
@@ -225,6 +228,7 @@ public class RastroxBRouterPlugin extends Plugin {
         String geoJson = new FormatJson(context).format(track);
         JSObject result = new JSObject();
         result.put("geojson", geoJson);
+        result.put("turnHints", btools.router.RastroxVoiceHintAdapter.toJson(track, context));
         result.put("profile", profile);
         result.put("engineVersion", ENGINE_VERSION);
         result.put("regionId", region.id);
