@@ -2183,16 +2183,20 @@ import org.trailence.routing.RastroxTripPlugin;
     void (async () => {
       try {
         if (recording.followingTrackUuid && recording.followingTrailOwner) {
-          const followedTrack = await firstValueFrom(
-            this.trackService.getFullTrackReady$(recording.followingTrackUuid, recording.followingTrailOwner)
-              .pipe(filterDefined(), timeout(15000))
-          );
-          const segments = followedTrack.getAllPositionsSegmented().map(segment =>
-            segment.map(point => ({lat: point.lat, lng: point.lng}))
-          );
-          if (segments.some(segment => segment.length >= 2)) {
-            await this.rastroxNavigation.startRoute(recording.trail.name, segments);
-            return;
+          try {
+            const followedTrack = await firstValueFrom(
+              this.trackService.getFullTrackReady$(recording.followingTrackUuid, recording.followingTrailOwner)
+                .pipe(filterDefined(), timeout(15000))
+            );
+            const segments = followedTrack.getAllPositionsSegmented().map(segment =>
+              segment.map(point => ({lat: point.lat, lng: point.lng}))
+            );
+            if (segments.some(segment => segment.length >= 2)) {
+              await this.rastroxNavigation.startRoute(recording.trail.name, segments);
+              return;
+            }
+          } catch (error) {
+            logger.info('The followed track is unavailable; using activity voice feedback.', error);
           }
         }
         await this.rastroxNavigation.startActivity(recording.trail.name);
@@ -2209,11 +2213,7 @@ import org.trailence.routing.RastroxTripPlugin;
         "    this.stopRecording(recording);\n    this.save(recording);\n    this._recording$.next(recording);",
         "    this.stopRecording(recording);\n    void this.rastroxNavigation.pause().catch(error => logger.warn('Could not pause voice guidance', error));\n    this.save(recording);\n    this._recording$.next(recording);",
     )
-    replace_once(
-        "src/app/services/trace-recorder/trace-recorder.service.ts",
-        "    return this.startRecording(recording);\n  }",
-        "    void this.rastroxNavigation.resume().catch(error => logger.warn('Could not resume voice guidance', error));\n    return this.startRecording(recording);\n  }",
-    )
+    # startRecording() below restarts the matching navigation session on resume.
     replace_once(
         "src/app/services/trace-recorder/trace-recorder.service.ts",
         "    this._recording$.next(null);\n    this.stopRecording(recording);",
