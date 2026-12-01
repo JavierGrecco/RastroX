@@ -388,8 +388,8 @@ public class RastroxNavigationService extends Service {
 
     preferences().edit()
       .putBoolean(KEY_OFF_ROUTE, offRoute)
-      .putDouble(KEY_DISTANCE_REMAINING, guidance.distanceRemainingMeters)
-      .putDouble(KEY_PROGRESS, guidance.progress)
+      .putFloat(KEY_DISTANCE_REMAINING, (float) guidance.distanceRemainingMeters)
+      .putFloat(KEY_PROGRESS, (float) guidance.progress)
       .apply();
     publishCurrent(offRoute ? "off-route" : "on-route",
       offRoute ? "Posible desvío · " + formatMeters(guidance.distanceFromRouteMeters) + " fuera del trazado" :
@@ -439,8 +439,8 @@ public class RastroxNavigationService extends Service {
         ACTIVITY_SPLIT_METERS;
     }
     preferences().edit()
-      .putDouble(KEY_DISTANCE_REMAINING, 0)
-      .putDouble(KEY_PROGRESS, 0)
+      .putFloat(KEY_DISTANCE_REMAINING, 0f)
+      .putFloat(KEY_PROGRESS, 0f)
       .apply();
     publishCurrent("activity", "Actividad GPS activa · " + formatKilometers(activityDistanceMeters) + " km");
     if (System.currentTimeMillis() - lastNotificationAt > 15000L) {
@@ -576,8 +576,8 @@ public class RastroxNavigationService extends Service {
     result.put("language", speechLanguage);
     result.put("voiceAvailable", speechAvailable);
     result.put("instruction", lastInstruction == null ? "" : lastInstruction);
-    result.put("distanceRemainingMeters", preferences().getDouble(KEY_DISTANCE_REMAINING, 0));
-    result.put("progress", preferences().getDouble(KEY_PROGRESS, 0));
+    result.put("distanceRemainingMeters", preferences().getFloat(KEY_DISTANCE_REMAINING, 0f));
+    result.put("progress", preferences().getFloat(KEY_PROGRESS, 0f));
     result.put("offRoute", offRoute);
     result.put("arrived", arrived);
     RastroxNavigationPlugin.emitGuidanceEvent(result);
