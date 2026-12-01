@@ -1,104 +1,83 @@
 # Voz y síntesis de voz offline en RastroX
 
-**Estado:** decisión técnica inicial y auditoría de voces, 2026-12-01.  
-**Rama:** `feat/tts-offline-latino`.
+**Estado:** implementación incremental en la rama `feat/tts-offline-latino` (2026-12-01).  
+**PR:** [#12 — TTS latino offline](https://github.com/JavierGrecco/RastroX/pull/12).
 
-## 1. Qué hay hoy en el proyecto
+## 1. Auditoría del proyecto
 
-RastroX integra Trailence v2.3.3 como submódulo y conserva las diferencias propias en `upstream-customizations/trailence/` y en el script de personalización. En el código versionado de `main` no encontré un motor TTS propio, modelos de voz ni un catálogo descargable de voces. Trailence aporta GPS, mapas y tracks; no aporta un paquete de voces latinoamericanas listo para reutilizar.
+RastroX integra Trailence v2.3.3 como submódulo y mantiene sus cambios propios en `upstream-customizations/trailence/` y mediante `scripts/apply_upstream_customizations.py`. En la base previa no había un motor TTS propio ni un catálogo regional de voces.
 
-La preferencia regional `es-419` por sí sola no garantiza una voz latinoamericana instalada. Android puede tener varias voces por idioma y cada voz puede requerir red. La aplicación debe inspeccionar cada voz concreta, no asumir que la primera voz cuyo idioma sea español sirve.
+Configurar `es-419` en una preferencia no garantiza que Android tenga una voz latinoamericana instalada. Tampoco permite distinguir por sí solo si el motor concreto necesita conexión de red. Por eso la nueva función usa voces descargadas y almacenadas por RastroX, sin recurrir a una voz del sistema de región desconocida.
 
-## 2. Decisión recomendada: motor local + catálogo propio
+## 2. Arquitectura implementada en la rama
 
-Propongo integrar **sherpa-onnx** como motor de inferencia offline para Android y usar modelos Piper compatibles como paquetes de voz descargables.
+- **Motor local:** sherpa-onnx v1.13.8, con API Android/Java VITS adaptada a las clases necesarias para RastroX. El código del motor se distribuye bajo Apache-2.0; su texto se incluye en `LICENSES/SHERPA-ONNX-APACHE-2.0.txt`.
+- **Bibliotecas nativas:** el build descarga el archivo Android oficial de sherpa-onnx v1.13.8, comprueba su SHA-256 y copia `libonnxruntime.so` y `libsherpa-onnx-jni.so` a los directorios ABI antes de compilar el APK. Las librerías nativas no se guardan en el repositorio.
+- **Modelos:** se descargan bajo demanda al almacenamiento privado de la app. Se verifica el hash, se extrae en un directorio temporal, se comprueba que el paquete tenga los archivos esperados y recién entonces se instala.
+- **Puente nativo:** `RastroXTtsPlugin` expone catálogo, descarga, eliminación, selección, síntesis de prueba y detención.
+- **Interfaz:** la sección de voz se añade a Ajustes → Voz de navegación. El usuario descarga, escucha una frase de muestra, selecciona su voz, ajusta velocidad y puede eliminar las demás.
+- **Persistencia:** el ID elegido se guarda en preferencias privadas de Android; la velocidad queda guardada localmente en el dispositivo.
+- **Idiomas de interfaz:** la sección se agrega a los recursos de traducción en inglés, español, alemán, francés, italiano y portugués.
 
-- El motor sherpa-onnx funciona en Android sin conexión y su código se distribuye bajo Apache-2.0.
-- Cada modelo conserva su propia licencia. La licencia del motor no convierte las voces en Apache ni permite ignorar sus condiciones.
-- Los modelos deben descargarse bajo demanda, guardarse en el almacenamiento privado de RastroX y verificarse por SHA-256. No conviene meter cuatro modelos neuronales en el APK base: aumenta mucho el tamaño y obliga a todos a instalar voces que quizá no quieran.
-- No recomiendo integrar directamente `piper-kotlin` en esta aplicación sin una decisión de licencia: su aplicación de referencia declara GPL-3.0. sherpa-onnx ofrece una alternativa Apache-2.0 para el runtime; igualmente hay que auditar las bibliotecas nativas y los modelos concretos.
+Los modelos neuronales no se incorporan al APK base. Así la instalación inicial no descarga decenas de megabytes de voces que quizá no se usen.
 
-Referencias técnicas:
-- [sherpa-onnx: proyecto y soporte offline/Android](https://github.com/k2-fsa/sherpa-onnx)
-- [sherpa-onnx: APKs de motor TTS y licencias de modelos](https://k2-fsa.github.io/sherpa/onnx/tts/apk-engine.html)
-- [sherpa-onnx: API Kotlin de TTS](https://github.com/k2-fsa/sherpa-onnx/blob/master/sherpa-onnx/kotlin-api/Tts.kt)
-- [piper-kotlin: motor Android y licencia de su aplicación](https://github.com/piper-tts-apps/piper-app-android)
+## 3. Catálogo de voces y límites reales
 
-## 3. Catálogo inicial investigado
-
-Estos son candidatos reales con fonemizador `es-419`; no todos están autorizados para cualquier forma de distribución. El estado de género indica lo que informa el catálogo consultado, no una inferencia hecha por RastroX.
-
-| Opción | Variante | Perfil | Calidad publicada | Licencia del modelo | Estado |
+| Voz | Región / fonemizador | Perfil | Calidad | Licencia | Estado en esta rama |
 |---|---|---|---|---|---|
-| Daniela | Argentina (`es_AR`) | Femenina | Alta | MIT | Candidata preferida; voz argentina y licencia abierta |
-| Laura | México (`es_MX`) | Femenina | Alta | CC BY-NC 4.0 | Solo pruebas/no comercial; no incluir como voz estándar distribuible sin resolver la restricción |
-| Ald | México (`es-419`) | Masculina | Media | MIT | Candidata abierta |
-| Claude | México (`es-419`) | Masculina por confirmar | Alta | MIT | Candidato; validar género, pronunciación y calidad escuchando la muestra antes de exponerlo como perfil masculino |
+| Daniela | Argentina (`es_AR`) | Femenina | Alta | MIT | Paquete Piper int8; hash SHA-256 fijado |
+| Laura | México (`es-419`) | Femenina | Alta | CC BY-NC 4.0 | Descarga opcional, requiere aceptar uso no comercial; se convierte a formato sherpa localmente |
+| Ald | México (`es_MX`) | Masculina | Media | MIT | Paquete Piper int8; hash SHA-256 fijado |
+| Claude | México (`es_MX`) | Pendiente de validar | Alta | MIT | Paquete Piper int8; aparece como perfil no verificado y no se cuenta todavía como segundo hombre |
 
-Fuentes de fichas y licencias:
-- [Daniela — español argentino, fonemas es-419, MIT](https://piperhub.org/es/model/daniela-spanish-ar-high/)
-- [Laura — español mexicano, femenina, CC BY-NC 4.0](https://piperhub.org/es/model/laura-mexican-spanish-high/)
-- [Ald — español mexicano, modelo medio, MIT](https://piperhub.org/es/model/ald-spanish-mx-medium/)
-- [Claude — español mexicano, alta, MIT](https://piperhub.org/es/model/claude-spanish-mx-high-piper-voices/)
-- [Catálogo de modelos españoles Piper](https://piperhub.org/es/voices/language/es/)
+Hashes fijados para los paquetes oficiales de sherpa-onnx:
+- Daniela: `7218f0a119e4c16533ac187f71ab3019f2092f1594e43fef8392ae1f5b64abab`
+- Ald: `447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692`
+- Claude: `0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa`
 
-### Resultado de la auditoría
+El modelo Laura proviene de [HirCoir/Piper-TTS-Laura](https://huggingface.co/HirCoir/Piper-TTS-Laura), está marcado con licencia CC BY-NC 4.0 y declara `es-419` en su configuración. Su descarga se fija a una revisión inmutable y el archivo ONNX se verifica con SHA-256 `c1415da8e5409734e9b7f1e?` (véase nota de validación más abajo). Laura no debe usarse con fines comerciales. La app exige aceptación explícita antes de descargarla y atribuye el modelo a HirCoir.
 
-Hay una base viable para empezar, pero **todavía no puedo certificar cuatro voces latinoamericanas (dos femeninas y dos masculinas) con licencias abiertas y género verificado**. Daniela y Ald son los puntos de partida más claros. Claude necesita una escucha/validación humana de su perfil y Laura tiene una restricción no comercial. Otros modelos comunitarios encontrados tienen licencia no indicada: no los incorporaría a una versión distribuible.
-
-Por eso el catálogo de producción debe separar tres estados: disponible, requiere aceptación/condición de licencia, y pendiente de validación. No presentar como descargable una voz que no haya superado ambos controles.
+**Todavía no puedo certificar el requisito exacto de dos voces masculinas:** Ald está identificado como masculino; Claude queda disponible para escucha, pero no se etiqueta como masculino confirmado hasta validar el audio. No se rellena ese cupo inventando el género del modelo.
 
 ## 4. Reglas de idioma y fallback
 
-La selección del motor Android nativo debe enumerar las voces disponibles y filtrar por locale y conectividad. La API de Android expone las voces y permite comprobar si una voz exige conexión de red.
+La nueva ruta de síntesis usa las voces regionales RastroX descargadas. No busca una voz española genérica del dispositivo ni cambia automáticamente a `es-ES`. Tampoco utiliza un fallback silencioso al motor de Android. Si el modelo no está instalado o falla la carga, la operación devuelve un error y la UI informa que hace falta descargar o elegir otra voz.
 
-Política estricta inicial:
-1. Aceptar únicamente locales regionales autorizados, por ejemplo `es-419`, `es-AR` y `es-MX`; ampliar la lista solo después de escuchar y aprobar esa variante.
-2. Excluir `es-ES` y variantes de España. No aceptar `es` sin región como equivalente automático a español latinoamericano.
-3. En modo sin conexión, exigir que el motor/modelo no requiera conexión. No basta con que el idioma coincida.
-4. Prioridad: voz RastroX descargada y elegida por el usuario; luego voz Android instalada que cumpla exactamente el filtro regional y offline; en otro caso, informar que falta una voz compatible y ofrecer instalar una. **Nunca cambiar silenciosamente a español de España.**
-5. Si la voz seleccionada deja de estar disponible, conservar la preferencia y mostrar el problema; no reemplazarla silenciosamente por otra voz.
+La auditoría del sistema Android (enumerar voces del dispositivo, locale real y requisito de red) queda separada de esta primera integración; no se debe presentar como implementada todavía.
 
-Referencia Android: [TextToSpeech y Voice](https://developer.android.com/reference/android/speech/tts/TextToSpeech).
+## 5. Estado funcional actual
 
-## 5. Experiencia de usuario propuesta
+Implementado en código:
+- catálogo de cuatro perfiles con metadatos de región, licencia, calidad y estado de validación;
+- descargas de paquetes oficiales con límite de tamaño y verificación SHA-256;
+- extracción segura y almacenamiento privado;
+- preparación local de Laura a partir de los archivos Piper originales;
+- inicialización del motor VITS de sherpa-onnx;
+- reproducción PCM con `AudioTrack`;
+- selección persistida, muestra de locución, ajuste de velocidad y eliminación de voces no seleccionadas;
+- registro del plugin en `MainActivity` y dependencias Android;
+- descarga verificada de librerías nativas en la preparación del APK.
 
-En Ajustes → Navegación por voz:
+No debe confundirse la muestra de voz de Ajustes con navegación por turnos: **la locución todavía no está conectada a instrucciones de ruta en tiempo real**. En esta rama también falta completar la validación auditiva de Claude, pruebas en dispositivos reales y comprobar que la compilación Android queda verde.
 
-- Cuatro espacios de selección: **Mujer 1**, **Mujer 2**, **Hombre 1**, **Hombre 2**. Los nombres visibles deben ser nombres de voz/variante, no etiquetas de género como único identificador.
-- Cada tarjeta muestra país/variante, calidad, tamaño de descarga, licencia y estado (no descargada, descargando, lista o no compatible).
-- Botón **Escuchar muestra** antes de elegir y **Descargar voz** cuando corresponda.
-- Selector de voz preferida, velocidad de lectura y botón para detener la locución.
-- Guardar la preferencia en el perfil local del dispositivo; no exigir cuenta ni backend.
-- Permitir quitar modelos descargados sin borrar la preferencia de forma silenciosa.
+## 6. Compilación y verificación
 
-Las cuatro tarjetas deben aparecer cuando existan cuatro modelos aprobados. Mientras la auditoría no los complete, la aplicación mostrará solo las opciones legal y técnicamente habilitadas e informará qué perfiles faltan; no inventará voces ni reutilizará una misma voz con otro nombre.
+El workflow de GitHub Actions `RastroX Android` ejecuta bootstrap, pruebas web y build de APK en cada actualización del PR. Las primeras ejecuciones detectaron y permitieron corregir errores en el script de personalización (JSON de traducciones y sintaxis Python). La ejecución posterior a esas correcciones debe quedar verde antes de integrar el cambio.
 
-## 6. Implementación por etapas
+Checklist pendiente:
+1. build completo y pruebas CI;
+2. instalar el APK en Android arm64 y comprobar que el motor carga;
+3. descargar y probar Daniela, Ald, Claude y Laura en modo avión;
+4. verificar pronunciación de topónimos, números, nombres de calles y abreviaturas;
+5. validar con escucha humana el perfil de Claude;
+6. integrar las locuciones de navegación cuando exista una fuente de instrucciones/indicaciones en el flujo de la app.
 
-1. Incorporar el runtime Android offline con una versión fijada de sherpa-onnx y el puente Capacitor de RastroX.
-2. Añadir un catálogo versionado que incluya ID, locale regional, perfil vocal validado, licencia, URL de origen, hashes SHA-256 y tamaño.
-3. Implementar descarga reanudable, verificación de integridad, almacenamiento privado, eliminación y progreso.
-4. Incorporar el selector y las muestras al panel de ajustes, guardando la opción elegida en el modo local.
-5. Integrar la reproducción de instrucciones con cola, interrupción y liberación de recursos.
-6. Añadir pruebas: sin red, sin modelo, hash incorrecto, voz Android `es-ES`, voz genérica `es`, cambio de voz, interrupción y reinicio de la aplicación.
-7. Compilar el APK y probarlo en dispositivos Android reales de distintas versiones y arquitecturas antes de declarar la función terminada.
+## 7. Puntos de integración
 
-**Criterio de aceptación:** cuatro voces diferenciadas, dos femeninas y dos masculinas, latinoamericanas, descargables, probadas y con licencia compatible; locución funcional en modo avión; cero fallback silencioso a `es-ES`.
+- `upstream-customizations/trailence/android/app/src/main/java/org/trailence/RastroXTtsPlugin.java`: plugin Capacitor Android.
+- `upstream-customizations/trailence/android/app/src/main/java/com/k2fsa/sherpa/onnx/`: clases Java del motor y configuración VITS, adaptadas desde sherpa-onnx.
+- `scripts/download_sherpa_android_runtime.py`: descarga y valida bibliotecas nativas del release oficial.
+- `scripts/rastrox.sh`: incorpora el runtime nativo antes de `assembleDebug`.
+- `scripts/apply_upstream_customizations.py`: registra el plugin, añade dependencias Android, aplica la pantalla de preferencias y sus traducciones.
 
-## 7. Alcance de este cambio
-
-Este documento deja registrada la investigación y la arquitectura propuesta en una rama separada. No agrega todavía binarios de modelos, no cambia el APK y no afirma que la síntesis offline esté implementada o probada. La integración nativa y la selección visual deben hacerse como la siguiente unidad de desarrollo, una vez que estén cerradas la validación de las cuatro voces y la auditoría de licencias.
-
-## 8. Puntos de integración ya localizados
-
-La revisión del upstream fijado identifica los puntos concretos para implementar el siguiente incremento:
-
-- **Interfaz:** `src/app/pages/preferences/preferences.page.html` y `preferences.page.ts`. La pantalla ya reúne las preferencias de usuario; el selector de voz debe agregarse como sección de navegación/locución, sin crear otra pantalla de ajustes.
-- **Código RastroX:** los archivos propios se agregan bajo `upstream-customizations/trailence/`; `scripts/apply_upstream_customizations.py` los copia al submódulo durante bootstrap/build.
-- **Puente Android:** `android/app/src/main/java/org/trailence/MainActivity.java` registra los plugins Capacitor nativos. El plugin de voz se registra allí y expone al frontend operaciones pequeñas: listar voces, descargar/eliminar modelo, seleccionar, sintetizar y detener.
-- **Persistencia:** guardar el ID de voz y la velocidad en configuración local del dispositivo; el runtime y los modelos no necesitan cuenta ni backend.
-- **Aislamiento:** mantener los modelos y el reproductor en un servicio RastroX separado. Las instrucciones de ruta deben consumir esa interfaz, no llamar directamente a una voz global de WebView.
-
-El PR actual registra esta arquitectura y la auditoría. La siguiente implementación debe fijar una versión de runtime, cerrar el catálogo de cuatro modelos y después añadir el puente y los controles; no se deben copiar librerías nativas ni modelos al repositorio hasta fijar versiones, ABI y licencias.
-
+Los archivos upstream no se modifican directamente en su submódulo: se reconstruyen desde el commit Trailence fijado y las personalizaciones declaradas en RastroX.
