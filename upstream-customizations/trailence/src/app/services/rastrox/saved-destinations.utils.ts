@@ -169,6 +169,7 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
         geography: safeDestinationGeography(destination.geography),
         activities: safeDestinationActivities(destination.activities),
         sourceUrl: safeText(destination.sourceUrl, 2000),
+        catalogPlaceId: safeText(destination.catalogPlaceId, 120),
         access: destination.access,
         verification: destination.verification,
         personalRating: safePersonalRating(destination.personalRating),
@@ -234,6 +235,7 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
     const geography = safeDestinationGeography(properties.geography);
     const activities = safeDestinationActivities(properties.activities);
     const sourceUrl = safeText(properties.sourceUrl, 2000);
+    const catalogPlaceId = safeText(properties.catalogPlaceId, 120);
     const access = ['public-confirmed', 'check-before-visit', 'private-permission', 'seasonal-or-weather-dependent', 'unknown'].includes(properties.access)
       ? properties.access as SavedDestination['access'] : undefined;
     const verification = ['user', 'official', 'community', 'needs-review'].includes(properties.verification)
@@ -259,6 +261,7 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       geography,
       activities,
       sourceUrl,
+      catalogPlaceId,
       access,
       verification,
       personalRating,
