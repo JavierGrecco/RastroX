@@ -805,6 +805,38 @@ def install_destination_category_translations() -> None:
         print(f"Traducciones de categorías de destinos instaladas: {lang}")
 
 
+LATAM_SPANISH_REPLACEMENTS = {
+    "Haz clic en Permitir de esta fuente": "Selecciona Permitir de esta fuente",
+    "Haz clic en Instalar": "Selecciona Instalar",
+    "Haz clic en Más detalles en el centro de la pantalla": "Selecciona Más detalles en el centro de la pantalla",
+    "Se ha producido un error; vuelve atrás e inténtalo de nuevo": "Ocurrió un error; regresa e inténtalo de nuevo",
+    "Introduce un correo electrónico válido": "Ingresa un correo electrónico válido",
+    "Introduce tus datos": "Ingresa tus datos",
+    "Introduce una dirección de correo electrónico válida": "Ingresa una dirección de correo electrónico válida",
+    "Haz clic para seleccionar": "Selecciona una actividad",
+    "Desplázate por el mapa hasta la zona donde quieres buscar rutas y luego haz clic en «Buscar en esta zona».": "Mueve el mapa hasta la zona donde quieres buscar rutas y después selecciona «Buscar en esta zona».",
+    "Amplía el mapa y haz clic en «Buscar en esta zona», o haz clic directamente en las burbujas para ver las rutas disponibles.": "Acerca el mapa y selecciona «Buscar en esta zona», o selecciona directamente las burbujas para ver las rutas disponibles.",
+    "Para comparar esta ruta con otra, abre el menú de la otra ruta y haz clic en «Comparar con esta ruta».": "Para comparar esta ruta con otra, abre el menú de la otra ruta y selecciona «Comparar con esta ruta».",
+    "Puedes añadir los mapas de thunderforest.com si tienes una cuenta con ellos (hay disponible una cuenta gratuita). Para ello, introduce tu clave de API a continuación": "Puedes añadir los mapas de Thunderforest si tienes una cuenta (hay disponible una cuenta gratuita). Para ello, ingresa tu clave de API a continuación.",
+    "Aplicación móvil": "Aplicación para celular",
+    "Termina con información práctica si es pertinente: aparcamiento, puntos de agua disponibles, etc.": "Termina con información práctica si corresponde: estacionamiento, puntos de agua disponibles, etc.",
+    "Introduce una dirección de correo electrónico": "Ingresa una dirección de correo electrónico",
+    "Introduce al menos una dirección de correo electrónico": "Ingresa al menos una dirección de correo electrónico",
+}
+
+
+def normalize_latam_spanish(value):
+    """Normalize the Spanish UI's most region-specific wording without touching other locales."""
+    if isinstance(value, dict):
+        return {key: normalize_latam_spanish(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [normalize_latam_spanish(item) for item in value]
+    if isinstance(value, str):
+        for source, replacement in LATAM_SPANISH_REPLACEMENTS.items():
+            value = value.replace(source, replacement)
+    return value
+
+
 def install_translations() -> None:
     for lang, base_texts in TRANSLATIONS.items():
         page_texts = {**base_texts, **PORTABILITY_TRANSLATIONS[lang]}
@@ -812,6 +844,7 @@ def install_translations() -> None:
         if not path.is_file():
             raise SystemExit(f"No se encontró el archivo de idioma: {path}")
         data = json.loads(path.read_text(encoding="utf-8"))
+        original = json.dumps(data, ensure_ascii=False, sort_keys=True)
         pages = data.setdefault("pages", {})
         existing = pages.get("rastrox_destinations") or {}
         for key, value in page_texts.items():
@@ -823,6 +856,9 @@ def install_translations() -> None:
         merged = {**existing, **page_texts}
         if merged != existing:
             pages["rastrox_destinations"] = merged
+        if lang == "es":
+            data = normalize_latam_spanish(data)
+        if json.dumps(data, ensure_ascii=False, sort_keys=True) != original:
             path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(f"Traducciones RastroX instaladas/actualizadas: {lang}")
 

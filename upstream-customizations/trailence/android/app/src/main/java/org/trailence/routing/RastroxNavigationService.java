@@ -263,7 +263,9 @@ public class RastroxNavigationService extends Service {
     for (Voice voice : availableVoices) {
       Locale locale = voice.getLocale();
       if (locale == null || !"es".equalsIgnoreCase(locale.getLanguage())) continue;
-      if ("ES".equalsIgnoreCase(locale.getCountry())) continue;
+      String region = locale.getCountry().toUpperCase(Locale.ROOT);
+      // Only advertise es-419 guidance when Android exposes a recognized Latin American region.
+      if (!preferredRegions.contains(region) || "ES".equalsIgnoreCase(region)) continue;
       if (voice.isNetworkConnectionRequired()) continue;
       matches.add(voice);
     }
