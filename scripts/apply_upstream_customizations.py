@@ -2208,6 +2208,7 @@ import org.trailence.routing.RastroxTripPlugin;
         "src/app/services/trace-recorder/trace-recorder.service.ts",
         "  private newPositionReceived(position: PointDto, recording: Recording): void { // NOSONAR",
         """  private startVoiceGuidanceForRecording(recording: Recording): void {
+    if (!this.rastroxNavigation.supported) return;
     void (async () => {
       try {
         // A resume() call reaches startRecording() again. Reuse the existing
