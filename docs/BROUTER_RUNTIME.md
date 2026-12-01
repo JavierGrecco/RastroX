@@ -30,13 +30,13 @@ El menú del mapa ofrece **Importar región BRouter** y **Calcular ruta offline*
 
 El plugin nativo ofrece `importSegmentsPack()`, que abre el selector de documentos Android. El importador exige un manifiesto `rastrox-brouter-pack.json`, versión y motor compatibles, región con límites válidos, fuente y fecha, licencia ODbL-1.0, atribución OpenStreetMap, entre 1 y 32 archivos y checksums SHA-256. Cada segmento tiene un máximo de 256 MiB y el paquete un máximo total de 1 GiB. Los archivos se escriben primero en una carpeta temporal, se verifican y solo después se renombran al directorio privado; ante error, se restauran los archivos previos.
 
-El generador local está en `scripts/create_rastrox_brouter_pack.py`. Recibe archivos `.rd5` ya preparados; no descarga ni crea datos OSM por su cuenta.
+El generador de paquetes está en `scripts/create_rastrox_brouter_pack.py`. El primer pipeline regional está en `scripts/fetch_misiones_brouter_segments.py`: obtiene desde el índice oficial de BRouter los segmentos `W60_S30.rd5` y `W55_S30.rd5`, exige fecha de publicación coincidente, contrasta los tamaños anunciados, calcula SHA-256 y crea el paquete de región `misiones-frontera`. El workflow `RastroX BRouter Misiones regional pack` publica el ZIP como artefacto. La fecha del manifiesto se obtiene del índice en cada ejecución; los segmentos oficiales son semanales.
 
 ## Qué falta antes de habilitar navegación regional en campo
 
-1. Generar e instalar los segmentos `.rd5` que cubran Misiones y accesos transfronterizos de Brasil; el repositorio no incluye todavía un dataset regional real.
+1. Ejecutar el workflow regional, importar su ZIP en Android y probar rutas reproducibles entre Oberá, San Ignacio, El Soberbio, Iguazú y accesos brasileños; el índice oficial confirma los dos tiles, pero todavía falta validar la cobertura efectiva de cada camino.
 2. Añadir puntos intermedios, inversión de ruta y edición de la geometría antes de guardarla.
-3. Contrastar las rutas calculadas con accesos legales, cierres y pruebas de campo; BRouter no conoce necesariamente el estado actual del camino.
+3. Contrastar rutas calculadas con accesos legales, cierres y pruebas de campo; BRouter no conoce necesariamente el estado actual del camino.
 4. Validar en dispositivos Android reales y modo avión, con paquetes instalados y sin solicitudes de red.
 
 Mientras no exista al menos un `.rd5` instalado, `getStatus()` devuelve `ready=false` y `calculateRoute()` rechaza la operación con un motivo explícito. El APK no consulta Internet ni presenta un resultado ficticio.

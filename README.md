@@ -52,7 +52,7 @@ El repositorio completo `abrensch/brouter` está fijado a `v1.7.10`, commit `4d2
 
 El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, calcular una ruta local y previsualizarla. Se puede guardar en la colección **Mis recorridos** mediante el importador GPX de Trailence, conservando elevación por punto, actividad, perfil, región, fecha OSM y atribución. Los recorridos guardados quedan disponibles para editar y exportar.
 
-El motor no recurre a servicios remotos. **Todavía falta preparar e instalar un paquete regional real de Misiones y probarlo en campo y en modo avión**; sin segmentos instalados la aplicación informa que falta cobertura y no devuelve rutas ficticias.
+El motor no recurre a servicios remotos. El workflow `RastroX BRouter Misiones regional pack` prepara el primer ZIP usando los segmentos oficiales semanales BRouter `W60_S30.rd5` y `W55_S30.rd5`, verificando fecha y tamaños publicados y calculando SHA-256. El paquete se publica como artefacto de GitHub Actions para importarlo desde Android. La cobertura preliminar tiene límites `[-57.5, -28.5, -53.5, -25.5]`; debe probarse con rutas reales, especialmente bordes y accesos brasileños, antes de describirla como cobertura integral.
 
 ## Funciones reutilizadas del upstream
 

@@ -1,0 +1,40 @@
+name: RastroX BRouter Misiones regional pack
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/local-fit-parser
+    paths:
+      - scripts/fetch_misiones_brouter_segments.py
+      - scripts/create_rastrox_brouter_pack.py
+      - scripts/tests/test_fetch_misiones_brouter_segments.py
+      - .github/workflows/brouter-misiones-pack.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-regional-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout RastroX
+        uses: actions/checkout@v4
+
+      - name: Test regional package tooling
+        run: |
+          python3 -m py_compile scripts/fetch_misiones_brouter_segments.py scripts/create_rastrox_brouter_pack.py
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Download official BRouter segments and create Misiones pack
+        run: |
+          mkdir -p dist
+          python3 scripts/fetch_misiones_brouter_segments.py --output dist/rastrox-brouter-misiones.zip
+
+      - name: Upload verified regional package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RastroX-BRouter-Misiones-\${{ github.run_id }}
+          path: dist/rastrox-brouter-misiones.zip
+          if-no-files-found: error
+          retention-days: 30
