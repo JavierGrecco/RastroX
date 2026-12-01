@@ -8,8 +8,8 @@ import { HeaderComponent } from '@trailence/components/header/header.component';
 
 @Component({
   selector: 'app-rastrox-hub',
-  templateUrl: './rastrox-hub.page.html',
-  styleUrl: './rastrox-hub.page.scss',
+  templateUrl: './rastrox.page.html',
+  styleUrl: './rastrox.page.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     HeaderComponent, IonContent, IonGrid, IonRow, IonCol,
