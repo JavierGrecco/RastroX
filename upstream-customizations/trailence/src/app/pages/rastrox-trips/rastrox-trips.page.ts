@@ -122,7 +122,13 @@ export class RastroxTripsPage {
       this.routes = await this.planning.calculateDrivingRoutes(origin.point, destination.point, 3);
       this.selectedRouteId = this.routes[0]?.id ?? '';
       this.statusText = 'Buscando atractivos, parques, playas, patrimonio y restaurantes…';
-      this.places = await this.planning.findPlacesAlongRoutes(this.routes, destination.point);
+      try {
+        this.places = await this.planning.findPlacesAlongRoutes(this.routes, destination.point);
+      } catch (error) {
+        this.places = [];
+        this.error = 'No se pudieron consultar los puntos de interés ahora. Las rutas siguen disponibles. ' +
+          (error instanceof Error ? error.message : String(error));
+      }
       this.applyPlaceFilters();
 
       const settings = this.planning.getSettings();
@@ -198,15 +204,17 @@ export class RastroxTripsPage {
 
   async savePlace(place: RastroxTripPlace): Promise<void> {
     const all = await this.destinations.getAll();
-    const sourceUrl = place.website ?? 'https://www.openstreetmap.org/' + place.osmType + '/' + place.osmId;
+    const sourceUrl = 'https://www.openstreetmap.org/' + place.osmType + '/' + place.osmId;
     const existing = all.find(item => item.sourceUrl === sourceUrl ||
       (item.name === place.name && Math.abs(item.latitude - place.latitude) < 0.00015 &&
        Math.abs(item.longitude - place.longitude) < 0.00015));
     const now = Date.now();
     const destination: SavedDestination = {
+      ...(existing ?? {}),
       id: existing?.id ?? ('osm-' + place.osmType + '-' + place.osmId),
       name: place.name.slice(0, 120),
-      description: [place.description, 'Importado desde OpenStreetMap por el planificador RastroX.'].filter(Boolean).join(' · ').slice(0, 10000),
+      description: [place.description, place.website ? 'Web: ' + place.website : undefined,
+        'Importado desde OpenStreetMap por el planificador RastroX.'].filter(Boolean).join(' · ').slice(0, 10000),
       latitude: place.latitude,
       longitude: place.longitude,
       createdAt: existing?.createdAt ?? now,
@@ -221,10 +229,27 @@ export class RastroxTripsPage {
       activities: this.mapActivities(place),
       sourceUrl,
       access: existing?.access ?? 'unknown',
-      verification: 'community',
+      verification: existing?.verification ?? 'community',
+      personalRating: existing?.personalRating,
+      personalReview: existing?.personalReview,
     };
     await firstValueFrom(this.destinations.save(destination));
     this.statusText = 'Lugar guardado en Mis destinos: ' + place.name;
+  }
+
+  get detourDistanceDifferenceKm(): number {
+    return this.selectedDetour && this.selectedRoute
+      ? (this.selectedDetour.distanceMeters - this.selectedRoute.distanceMeters) / 1000 : 0;
+  }
+
+  get detourDurationDifferenceMinutes(): number {
+    return this.selectedDetour && this.selectedRoute
+      ? (this.selectedDetour.durationSeconds - this.selectedRoute.durationSeconds) / 60 : 0;
+  }
+
+  googleMapsUrl(place: RastroxTripPlace): string {
+    const query = [place.name, place.locality].filter(Boolean).join(', ');
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
   }
 
   async saveSelectedRoute(): Promise<void> {
