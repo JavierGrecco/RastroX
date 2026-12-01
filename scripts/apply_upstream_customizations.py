@@ -257,6 +257,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_female": "Female",
         "rastrox_tts_male": "Male",
         "rastrox_tts_gender_unverified": "Voice profile not yet verified",
+        "rastrox_tts_source": "Voice source",
         "rastrox_tts_noncommercial_accept": "I accept Laura's CC BY-NC 4.0 license: non-commercial use only.",
         "rastrox_tts_dictionary_note": "Download Daniela, Ald or Claude first to install the shared pronunciation dictionary required by Laura.",
         "rastrox_tts_license_note": "Laura is offered only for non-commercial use. The other listed models use MIT."
@@ -271,6 +272,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_female": "Femenina",
         "rastrox_tts_male": "Masculina",
         "rastrox_tts_gender_unverified": "Perfil de voz pendiente de validar",
+        "rastrox_tts_source": "Fuente de la voz",
         "rastrox_tts_noncommercial_accept": "Acepto la licencia CC BY-NC 4.0 de Laura: solo uso no comercial.",
         "rastrox_tts_dictionary_note": "Descargá primero Daniela, Ald o Claude para instalar el diccionario de pronunciación que Laura comparte.",
         "rastrox_tts_license_note": "Laura se ofrece únicamente para uso no comercial. Los otros modelos listados usan MIT."
@@ -285,6 +287,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_female": "Weiblich",
         "rastrox_tts_male": "Männlich",
         "rastrox_tts_gender_unverified": "Stimmenprofil noch nicht bestätigt",
+        "rastrox_tts_source": "Stimmenquelle",
         "rastrox_tts_noncommercial_accept": "Ich akzeptiere Lauras CC BY-NC 4.0-Lizenz: nur nichtkommerzielle Nutzung.",
         "rastrox_tts_dictionary_note": "Lade zuerst Daniela, Ald oder Claude herunter, um das von Laura benötigte Aussprachedictionary zu installieren.",
         "rastrox_tts_license_note": "Laura ist nur für nichtkommerzielle Nutzung verfügbar. Die anderen Modelle verwenden MIT."
@@ -299,6 +302,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_female": "Féminine",
         "rastrox_tts_male": "Masculine",
         "rastrox_tts_gender_unverified": "Profil vocal non encore vérifié",
+        "rastrox_tts_source": "Source de la voix",
         "rastrox_tts_noncommercial_accept": "J'accepte la licence CC BY-NC 4.0 de Laura : usage non commercial uniquement.",
         "rastrox_tts_dictionary_note": "Téléchargez d'abord Daniela, Ald ou Claude pour installer le dictionnaire de prononciation partagé par Laura.",
         "rastrox_tts_license_note": "Laura est proposée uniquement pour un usage non commercial. Les autres modèles utilisent MIT."
@@ -313,6 +317,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_female": "Femminile",
         "rastrox_tts_male": "Maschile",
         "rastrox_tts_gender_unverified": "Profilo vocale non ancora verificato",
+        "rastrox_tts_source": "Fonte della voce",
         "rastrox_tts_noncommercial_accept": "Accetto la licenza CC BY-NC 4.0 di Laura: solo uso non commerciale.",
         "rastrox_tts_dictionary_note": "Scarica prima Daniela, Ald o Claude per installare il dizionario di pronuncia condiviso da Laura.",
         "rastrox_tts_license_note": "Laura è disponibile solo per uso non commerciale. Gli altri modelli usano MIT."
@@ -327,6 +332,7 @@ TTS_TRANSLATIONS = {
         "rastrox_tts_female": "Feminina",
         "rastrox_tts_male": "Masculina",
         "rastrox_tts_gender_unverified": "Perfil de voz ainda não verificado",
+        "rastrox_tts_source": "Origem da voz",
         "rastrox_tts_noncommercial_accept": "Aceito a licença CC BY-NC 4.0 de Laura: somente uso não comercial.",
         "rastrox_tts_dictionary_note": "Baixe Daniela, Ald ou Claude primeiro para instalar o dicionário de pronúncia compartilhado por Laura.",
         "rastrox_tts_license_note": "Laura é oferecida apenas para uso não comercial. Os outros modelos usam MIT."
@@ -440,38 +446,12 @@ def install_tts_customizations() -> None:
     replace_once(
         ts,
         "import { DropFileTarget } from '@trailence/utils/drop-file-target.directive';",
-        "import { registerPlugin } from '@capacitor/core';\nimport { DropFileTarget } from '@trailence/utils/drop-file-target.directive';",
+        "import { RastroXTtsService, RastroXTtsVoice } from '@trailence/services/rastrox/rastrox-tts.service';\nimport { DropFileTarget } from '@trailence/utils/drop-file-target.directive';",
     )
-    insert_before_once(
+    replace_once(
         ts,
-        "@Component({",
-        "interface RastroXTtsVoice",
-        """interface RastroXTtsVoice {
-  id: string;
-  name: string;
-  region: string;
-  locale: string;
-  gender: 'female' | 'male' | 'unknown';
-  genderVerified: boolean;
-  quality: string;
-  license: string;
-  nonCommercialOnly: boolean;
-  installed: boolean;
-  canInstall: boolean;
-}
-
-interface RastroXTtsPlugin {
-  getVoices(): Promise<{voices: RastroXTtsVoice[], selectedVoice: string}>;
-  downloadVoice(options: {voiceId: string, acceptNonCommercial: boolean}): Promise<{voiceId: string, installed: boolean}>;
-  selectVoice(options: {voiceId: string}): Promise<{voiceId: string}>;
-  deleteVoice(options: {voiceId: string}): Promise<void>;
-  speak(options: {text: string, voiceId: string, speed: number}): Promise<{voiceId: string}>;
-  stop(): Promise<void>;
-}
-
-const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
-
-""",
+        "    private readonly avatarService: AvatarService,\n    private readonly injector: Injector,",
+        "    private readonly avatarService: AvatarService,\n    private readonly ttsService: RastroXTtsService,\n    private readonly injector: Injector,",
     )
     replace_once(
         ts,
@@ -499,7 +479,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
     this.ttsBusy = true;
     this.ttsError = '';
     try {
-      const result = await RastroXTts.getVoices();
+      const result = await this.ttsService.getVoices();
       this.ttsVoices = result.voices ?? [];
       this.ttsSelectedVoice = result.selectedVoice ?? 'daniela-ar';
       const savedSpeed = Number(localStorage.getItem('rastrox.tts.speed') ?? '1');
@@ -516,10 +496,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
     this.ttsError = '';
     this.ttsMessage = '';
     try {
-      await RastroXTts.downloadVoice({
-        voiceId: voice.id,
-        acceptNonCommercial: this.ttsAcceptLaura && voice.nonCommercialOnly
-      });
+      await this.ttsService.downloadVoice(voice.id, this.ttsAcceptLaura && voice.nonCommercialOnly);
       await this.refreshTtsVoices();
       this.ttsMessage = voice.name + ' instalada. Ya funciona sin conexión.';
     } catch (error) {
@@ -532,7 +509,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
   async selectTtsVoice(voiceId: string | undefined): Promise<void> {
     if (!voiceId || !this.ttsVoices.some(voice => voice.id === voiceId && voice.installed)) return;
     try {
-      await RastroXTts.selectVoice({voiceId});
+      await this.ttsService.selectVoice(voiceId);
       this.ttsSelectedVoice = voiceId;
       this.ttsMessage = 'Voz de navegación actualizada.';
       this.ttsError = '';
@@ -547,11 +524,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
     this.ttsPlayingVoice = voice.id;
     this.ttsError = '';
     try {
-      await RastroXTts.speak({
-        text: 'En trescientos metros, girá a la derecha. Continuá por la avenida principal.',
-        voiceId: voice.id,
-        speed: this.ttsSpeed
-      });
+      await this.ttsService.speak('En trescientos metros, girá a la derecha. Continuá por la avenida principal.', this.ttsSpeed, voice.id);
     } catch (error) {
       this.ttsError = error instanceof Error ? error.message : String(error);
     } finally {
@@ -562,7 +535,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
 
   async removeTtsVoice(voice: RastroXTtsVoice): Promise<void> {
     try {
-      await RastroXTts.deleteVoice({voiceId: voice.id});
+      await this.ttsService.deleteVoice(voice.id);
       await this.refreshTtsVoices();
       this.ttsMessage = voice.name + ' eliminada del dispositivo.';
     } catch (error) {
@@ -601,6 +574,7 @@ const RastroXTts = registerPlugin<RastroXTtsPlugin>('RastroXTts');
                     @if (!voice.genderVerified && voice.gender !== 'unknown') { · {{i18n.texts.pages.preferences.rastrox_tts_gender_unverified}} }
                     · {{voice.quality}} · {{voice.license}}
                   </div>
+                  <div class="explaination">{{i18n.texts.pages.preferences.rastrox_tts_source}}: {{voice.attribution}}</div>
                 </div>
               </ion-radio>
               <div class="tts-voice-buttons">
