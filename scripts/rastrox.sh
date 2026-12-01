@@ -78,6 +78,10 @@ build_debug() {
     printf 'ext { jkspass = "" }\n' > android/keys.gradle
   fi
 
+  # Native sherpa-onnx runtime is downloaded from the signed upstream release
+  # and verified by SHA-256; model weights remain separate on-demand downloads.
+  python3 "$ROOT_DIR/scripts/download_sherpa_android_runtime.py" "$UPSTREAM_DIR/android/app/src/main/jniLibs"
+
   cd android
   chmod +x gradlew
   ./gradlew --no-daemon testDebugUnitTest assembleDebug
