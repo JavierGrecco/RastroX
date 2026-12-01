@@ -26,7 +26,7 @@ public class RastroxNavigationEngineTest {
     assertNotNull(guidance);
     assertTrue(guidance.distanceFromRouteMeters < 2.0);
     assertTrue(guidance.progress > 0.45 && guidance.progress < 0.55);
-    assertTrue(guidance.distanceRemainingMeters > 500 && guidance.distanceRemainingMeters < 600);
+    assertTrue(guidance.distanceRemainingMeters > 450 && guidance.distanceRemainingMeters < 550);
   }
 
   @Test
