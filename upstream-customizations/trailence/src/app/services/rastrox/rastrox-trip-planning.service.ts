@@ -109,7 +109,7 @@ const DEFAULT_SETTINGS: RastroxTripSettings = {
     // available models in settings; provider quotas and model availability change.
   },
   useAiRanking: true,
-  useWebResearch: false,
+  useWebResearch: true,
   maxPois: 45,
   searchRadiusMeters: 7000,
 };
@@ -283,7 +283,9 @@ export class RastroxTripPlanningService {
     destination: RastroxGeoPoint,
   ): Promise<RastroxTripPlace[]> {
     const settings = this.getSettings();
-    const samplePoints = this.routeSamplePoints(routes[0].geometry.coordinates, 18);
+    const samplePoints = routes.slice(0, 3).flatMap(route =>
+      this.routeSamplePoints(route.geometry.coordinates, Math.max(6, Math.floor(18 / Math.min(3, routes.length))))
+    );
     samplePoints.push(destination);
     const around = samplePoints.map(point => {
       const lat = point.latitude.toFixed(5);
@@ -304,8 +306,15 @@ export class RastroxTripPlanningService {
       ].join('\n');
     }).join('\n');
     const query = '[out:json][timeout:45];(\n' + around + '\n);out center tags;';
-    const response = await this.request('overpass', '/api/interpreter', 'POST', 'data=' + encodeURIComponent(query));
-    this.assertSuccess('OpenStreetMap Overpass', response);
+    let response: NativeJsonResult;
+    try {
+      response = await this.request('overpass', '/api/interpreter', 'POST', 'data=' + encodeURIComponent(query));
+      this.assertSuccess('OpenStreetMap Overpass', response);
+    } catch {
+      // Public instances are shared; retry once on a second independent endpoint.
+      response = await this.request('overpass-alt', '/api/interpreter', 'POST', 'data=' + encodeURIComponent(query));
+      this.assertSuccess('OpenStreetMap Overpass alternativo', response);
+    }
     const data = JSON.parse(response.body) as {elements?: {
       type: string; id: number; lat?: number; lon?: number; center?: {lat: number; lon: number};
       tags?: Record<string, string>;
@@ -341,11 +350,35 @@ export class RastroxTripPlanningService {
       .slice(0, settings.maxPois);
   }
 
+  public async searchWeb(query: string): Promise<{title: string; url: string; content: string; score?: number}[]> {
+    const status = await this.credentialStatus();
+    if (!status.tavilyConfigured || !this.getSettings().useWebResearch) return [];
+    const response = await this.request('tavily', '/search', 'POST', JSON.stringify({
+      query,
+      search_depth: 'basic',
+      topic: 'general',
+      max_results: 8,
+      include_answer: false,
+      include_raw_content: false,
+    }));
+    this.assertSuccess('Tavily Search', response);
+    const data = JSON.parse(response.body) as {
+      results?: {title?: string; url?: string; content?: string; score?: number}[];
+    };
+    return (data.results ?? []).filter(item => item.title && item.url).map(item => ({
+      title: item.title!,
+      url: item.url!,
+      content: (item.content ?? '').slice(0, 1200),
+      score: item.score,
+    }));
+  }
+
   public async rankPlacesWithAi(
     originLabel: string,
     destinationLabel: string,
     routes: RastroxTripRoute[],
     places: RastroxTripPlace[],
+    webSources: {title: string; url: string; content: string; score?: number}[] = [],
   ): Promise<{text: string; provider: RastroxAiProvider}> {
     const candidates = places.map(place => ({
       id: place.id,
@@ -366,12 +399,15 @@ export class RastroxTripPlanningService {
         hours: Number((route.durationSeconds / 3600).toFixed(1)), source: route.source,
       }))),
       'Lugares detectados desde OpenStreetMap: ' + JSON.stringify(candidates),
+      'Investigación web adicional (Tavily; cada URL y fragmento debe citarse al usarlo): ' + JSON.stringify(webSources),
       'Selecciona lugares turísticos, naturaleza, playas, parques, patrimonio, miradores y restaurantes de interés.',
       'Prioriza lugares extraordinarios y bien ubicados, y no escondas atractivos que merezcan un desvío razonable.',
       'Separa lugares cercanos a la ruta de los cercanos al destino.',
       'La distancia indicada en candidatos es línea recta al corredor de ruta, NO kilómetros de desvío en carretera.',
-      'Nunca inventes reseñas, puntuaciones, accesos, horarios o datos que no estén en los candidatos.',
-      'Distingue datos OSM de inferencias. Si un dato falta, indícalo.',
+      'Nunca inventes reseñas, puntuaciones, accesos, horarios o datos que no estén en los candidatos o fuentes web.',
+      'Distingue datos OSM, datos de las páginas enlazadas e inferencias. Si un dato falta, indícalo.',
+      'No presentes un establecimiento como abierto sin información horaria actual verificable.',
+      'No llames desvío por carretera al cálculo en línea recta; identifica toda distancia aproximada como tal.',
       'Responde en español, con una lista corta priorizada, explicación del interés y preguntas concretas a verificar.',
     ].join('\n\n');
     const result = await this.askAiWithFallback(prompt);
