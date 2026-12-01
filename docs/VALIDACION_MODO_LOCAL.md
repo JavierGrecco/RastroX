@@ -10,7 +10,7 @@ Este documento separa la validación automática de CI de las pruebas que requie
 - La importación desde URL y el enriquecimiento posterior de fuentes/elevaciones están desactivados.
 - Las solicitudes HTTP de Angular, `fetch`/XHR y el cliente HTTP nativo estándar rechazan destinos de red externos o APIs.
 - La política CSP limita conexiones, imágenes, fuentes y workers del WebView al origen local y recursos empaquetados.
-- El único canal online es `RastroxTripPlugin`, iniciado por el usuario desde Planificación de viajes tras aceptar enviar origen/destino y consultas a servicios externos; sus hosts y rutas están limitados en código y no sigue redirecciones.
+- Hay dos operaciones online dedicadas, iniciadas por el usuario: `RastroxTripPlugin` para planificar viajes tras aceptar el envío de origen/destino y consultas externas (hosts/rutas permitidos en código, sin seguir redirecciones), y `RastroXTtsPlugin` para descargar un modelo de voz seleccionado desde el catálogo fijo de Ajustes (URLs de origen y hashes fijados; sin URLs arbitrarias ni descargas automáticas).
 - El service worker se desactiva y las teselas de mapas nuevas no se descargan.
 - GPX, TCX, KML, KMZ y FIT se procesan en el dispositivo.
 - El parser FIT se carga desde el submódulo completo `upstream/fit-parser`, no desde un paquete npm.
@@ -18,16 +18,18 @@ Este documento separa la validación automática de CI de las pruebas que requie
 ## Validación automática
 
 - [x] El bootstrap inicializa Trailence y FIT Parser en sus commits fijados.
-- [x] El customizer aplica las adaptaciones locales y conserva `INTERNET` para el puente nativo de viajes; elimina reglas de los flavors que lo quitaban.
+- [x] El customizer aplica las adaptaciones locales y conserva `INTERNET` para los dos puentes nativos opt-in: planificación de viajes y descargas verificadas de voces; elimina reglas de los flavors que lo quitaban.
 - [x] La suite propia del parser FIT valida perfil generado, tipos y mensajes binarios.
 - [x] La suite web de RastroX incluye pruebas FIT de CRC, coordenadas, altitud, timestamps, vueltas, métricas deportivas y archivos concatenados.
 - [x] La compilación del APK Android termina correctamente y se publica como artefacto de CI.
-- [x] El build inspecciona con `aapt` que el APK declara `android.permission.INTERNET`, necesario para el plugin nativo opt-in. Las llamadas genéricas del WebView siguen bloqueadas por interceptores y CSP.
+- [x] El build inspecciona con `aapt` que el APK declara `android.permission.INTERNET`, necesario para los plugins nativos opt-in de viajes y voz. Las llamadas genéricas del WebView siguen bloqueadas por interceptores y CSP.
 - [ ] El APK resultante se instala y se abre en un dispositivo físico.
 
 El estado actualizado de las pruebas automáticas se publica en [GitHub Actions](https://github.com/JavierGrecco/RastroX/actions).
 
 ## Prueba manual en modo avión
+
+Preparación previa, con Wi-Fi: instalar la app, descargar desde Ajustes → Voz de navegación al menos Daniela o Ald, seleccionarla y confirmar que la muestra se escucha. Esta descarga inicial necesita conexión. No elegir una voz Android que indique que requiere red. Después activar modo avión y ejecutar las comprobaciones siguientes; mantener habilitada la ubicación del teléfono.
 
 Ejecutar con una instalación limpia y también con datos ya guardados:
 
@@ -46,6 +48,8 @@ Ejecutar con una instalación limpia y también con datos ya guardados:
 13. Abrir Planificación de viajes sin aceptar la confirmación: no debe enviar origen, destino ni consultas. Aceptarla y verificar que solo se invoquen los proveedores/hosts habilitados.
 14. Configurar una clave de un proveedor, ejecutar la consulta, comprobar que la clave nunca aparece en logs ni en JavaScript y confirmar que una respuesta HTTP 3xx no se sigue hacia otro host.
 15. Con la planificación online desactivada, verificar que la grabación, la biblioteca, los destinos y los mapas/segmentos ya descargados continúan funcionando en modo avión.
+16. Abrir Ajustes → Voz de navegación y repetir la muestra de la voz RastroX instalada. Confirmar que se oye en modo avión y que la selección continúa guardada.
+17. Iniciar navegación sobre un track conocido y comprobar al menos una instrucción hablada con el modo avión activo. Una voz no instalada no puede descargarse durante esta fase offline.
 
 ## Evidencia a registrar
 

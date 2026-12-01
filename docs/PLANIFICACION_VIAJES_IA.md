@@ -50,7 +50,7 @@ El routing online actual de esta primera versión es de conducción. BRouter sig
 
 ## Privacidad y manejo de claves
 
-Las credenciales se cifran con Android Keystore y no se guardan en Git ni en localStorage. La app habilita INTERNET solo para el puente nativo de RastroX, con una lista cerrada de hosts y rutas; las peticiones genéricas del WebView siguen bloqueadas.
+Las credenciales de proveedores se cifran con Android Keystore y no se guardan en Git ni en localStorage. El permiso INTERNET se utiliza exclusivamente mediante dos puentes nativos opt-in: `RastroxTrip` para el planificador online (con hosts/rutas permitidos en código) y `RastroXTtsPlugin` para descargar, a pedido del usuario, modelos del catálogo de voces offline (URLs fijadas en código y hashes verificados). Las peticiones genéricas del WebView, la sincronización y las descargas automáticas siguen bloqueadas.
 
 Antes de cada planificación, el usuario confirma que acepta enviar el origen/destino a geocodificación y routing, y las consultas necesarias a OSM/Tavily/IA según los proveedores activados. La IA recibe la ruta resumida y los candidatos de lugares, no la biblioteca completa, tracks privados, reseñas personales ni claves. El usuario puede borrar las credenciales guardadas en el dispositivo.
 
