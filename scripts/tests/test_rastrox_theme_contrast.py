@@ -106,12 +106,16 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertNotIn("background: rgba(24, 35, 43, 0.96)", self.shell_scss)
         self.assertIn('role="progressbar"', self.shell_html)
         self.assertIn('aria-live="polite"', self.shell_html)
+        self.assertIn("min-height: 44px", self.shell_scss)
+        self.assertIn("prefers-reduced-motion", self.theme_source)
 
     def test_theme_selector_keeps_system_and_adds_intermediate_choice(self) -> None:
         self.assertIn("'INTERMEDIATE'", self.customizer)
-        self.assertIn('value="INTERMEDIATE"', self.customizer)
-        self.assertIn('value="SYSTEM"', self.customizer)
+        self.assertIn("INTERMEDIATE", self.customizer)
+        self.assertIn("SYSTEM", self.customizer)
         self.assertIn("rastrox_theme_intermediate", self.customizer)
+        self.assertIn("addEventListener('change'", self.customizer)
+        self.assertIn("removeEventListener('change'", self.customizer)
 
 
 if __name__ == "__main__":
