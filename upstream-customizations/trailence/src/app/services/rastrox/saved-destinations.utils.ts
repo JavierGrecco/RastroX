@@ -223,18 +223,20 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
     }
 
     const properties = feature.properties ?? {};
-    const name = typeof properties.name === 'string' ? properties.name.trim() : '';
+    const importedName = properties.name ?? properties.Name ?? properties.title ?? properties.Title ?? properties['Place Name'];
+    const name = typeof importedName === 'string' ? importedName.trim() : '';
     if (!name || name.length > 120) {
       throw new Error('GeoJSON feature ' + (index + 1) + ' needs a name of 1 to 120 characters.');
     }
 
-    const description = typeof properties.description === 'string' ? properties.description : '';
+    const importedDescription = properties.description ?? properties.Description ?? properties.Note ?? properties.Comment;
+    const description = typeof importedDescription === 'string' ? importedDescription : '';
     const category = DESTINATION_CATEGORIES.includes(properties.category)
       ? properties.category as SavedDestinationCategory
       : 'general';
     const geography = safeDestinationGeography(properties.geography);
     const activities = safeDestinationActivities(properties.activities);
-    const sourceUrl = safeText(properties.sourceUrl, 2000);
+    const sourceUrl = safeText(properties.sourceUrl ?? properties['Google Maps URL'] ?? properties.url, 2000);
     const catalogPlaceId = safeText(properties.catalogPlaceId, 120);
     const access = ['public-confirmed', 'check-before-visit', 'private-permission', 'seasonal-or-weather-dependent', 'unknown'].includes(properties.access)
       ? properties.access as SavedDestination['access'] : undefined;
