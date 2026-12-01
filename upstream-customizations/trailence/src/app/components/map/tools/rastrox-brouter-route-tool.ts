@@ -7,6 +7,7 @@ import { TrailCollectionService } from '@trailence/services/database/trail-colle
 import { importGpx } from '@trailence/services/functions/import';
 import { convertBRouterGeoJsonToGpx } from '@trailence/utils/formats/rastrox-brouter-gpx';
 import { RastroxBRouterProfile, RastroxBRouterRegion, RastroxBRouterService } from '@trailence/services/rastrox/rastrox-brouter.service';
+import { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';
 import { MapTool, MapToolContext } from './tool.interface';
 
 export class RastroxBRouterRouteTool extends MapTool {
@@ -77,9 +78,67 @@ export class RastroxBRouterRouteTool extends MapTool {
       ', región ' + result.regionName + ', datos ' + result.dataDate + '.';
     await this.notify(ctx, message, 'success', 8000);
 
+    if (await this.confirmStartNavigation(ctx)) {
+      const segments = this.geoJsonToNavigationSegments(result.geojson);
+      if (segments.length === 0) throw new Error('BRouter no devolvió una geometría válida para navegar.');
+      await ctx.injector.get(RastroxNavigationService).startRoute(
+        'Ruta BRouter · ' + result.regionName,
+        segments,
+        result.turnHints ?? [],
+      );
+      await this.notify(ctx, 'Navegación iniciada. RastroX seguirá los giros calculados por BRouter y anunciará las maniobras con la voz seleccionada.', 'success', 9000);
+    }
+
     if (await this.confirmSave(ctx)) {
       await this.saveRoute(ctx, result, profile);
     }
+  }
+
+  private async confirmStartNavigation(ctx: MapToolContext): Promise<boolean> {
+    const alert = await ctx.injector.get(AlertController).create({
+      header: 'Iniciar navegación giro a giro',
+      message: 'BRouter generó las maniobras de esta ruta. ¿Querés iniciar ahora el seguimiento GPS con indicaciones por voz?',
+      buttons: [
+        {text: 'Seguir después', role: 'cancel'},
+        {text: 'Iniciar navegación', role: 'confirm'},
+      ],
+    });
+    await alert.present();
+    const dismissed = await alert.onDidDismiss();
+    return dismissed.role === 'confirm';
+  }
+
+  private geoJsonToNavigationSegments(source: string): Array<Array<{lat: number; lng: number}>> {
+    const parsed = JSON.parse(source) as {
+      type?: string;
+      features?: Array<{geometry?: {type?: string; coordinates?: unknown}}>;
+      geometry?: {type?: string; coordinates?: unknown};
+    };
+    const geometries = parsed.type === 'FeatureCollection'
+      ? (parsed.features ?? []).map(feature => feature.geometry).filter(Boolean) as Array<{type?: string; coordinates?: unknown}>
+      : [parsed.geometry ?? parsed as {type?: string; coordinates?: unknown}];
+
+    const segments: Array<Array<{lat: number; lng: number}>> = [];
+    const addLine = (coordinates: unknown): void => {
+      if (!Array.isArray(coordinates)) return;
+      const points = coordinates
+        .filter((coordinate): coordinate is number[] =>
+          Array.isArray(coordinate) && coordinate.length >= 2 &&
+          Number.isFinite(coordinate[0]) && Number.isFinite(coordinate[1]) &&
+          Math.abs(coordinate[1]) <= 90 && Math.abs(coordinate[0]) <= 180)
+        )
+        .map(coordinate => ({lat: coordinate[1], lng: coordinate[0]}));
+      if (points.length >= 2) segments.push(points);
+    };
+
+    for (const geometry of geometries) {
+      if (geometry?.type === 'LineString') {
+        addLine(geometry.coordinates);
+      } else if (geometry?.type === 'MultiLineString' && Array.isArray(geometry.coordinates)) {
+        for (const line of geometry.coordinates) addLine(line);
+      }
+    }
+    return segments;
   }
 
   private async confirmSave(ctx: MapToolContext): Promise<boolean> {
