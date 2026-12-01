@@ -202,7 +202,12 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
     if count == 0:
         if after and after in current:
             return
-        return
+        if after == "":
+            return
+        raise SystemExit(
+            f"Conflicto de personalización en {relative_path}: "
+            "no se encontró el texto original ni el reemplazo esperado."
+        )
     if count != 1:
         raise SystemExit(
             f"Conflicto de personalización en {relative_path}: "
