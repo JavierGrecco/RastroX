@@ -1,7 +1,6 @@
 import * as L from 'leaflet';
 import { AlertController, ToastController } from '@ionic/angular';
 import { firstValueFrom, of } from 'rxjs';
-import { TrailActivity } from '@trailence/model/dto/trail-activity';
 import { TrailSourceType } from '@trailence/model/dto/trail';
 import { TrailCollectionService } from '@trailence/services/database/trail-collection.service';
 import { SavedDestination, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
