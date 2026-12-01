@@ -2,7 +2,36 @@ import type { FishingSpotDetails, FishingSpotVisit, SavedDestination, SavedDesti
 
 const DESTINATION_CATEGORIES: readonly SavedDestinationCategory[] = [
   'general', 'waterfall', 'fishing', 'boat-access', 'trailhead', 'viewpoint', 'camp', 'water-source',
+  'nature-reserve', 'heritage', 'museum', 'thematic-park', 'camping', 'beach', 'birding-site',
+  'mate-point', 'tea-experience', 'geological-site', 'recreation',
 ];
+
+function safeText(value: unknown, max: number): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim().slice(0, max) : undefined;
+}
+
+function safeDestinationActivities(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const result = [...new Set(value.filter((v): v is string =>
+    typeof v === 'string' && /^[a-z0-9-]{1,60}$/i.test(v.trim())
+  ).map(v => v.trim()))].slice(0, 30);
+  return result.length ? result : undefined;
+}
+
+function safeDestinationGeography(value: unknown): SavedDestination['geography'] | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const source = value as Record<string, unknown>;
+  const result = {
+    countryCode: safeText(source['countryCode'], 3)?.toUpperCase(),
+    countryName: safeText(source['countryName'], 120),
+    provinceCode: safeText(source['provinceCode'], 12)?.toUpperCase(),
+    provinceName: safeText(source['provinceName'], 120),
+    departmentName: safeText(source['departmentName'], 120),
+    localityName: safeText(source['localityName'], 120),
+    regionName: safeText(source['regionName'], 120),
+  };
+  return Object.values(result).some(Boolean) ? result : undefined;
+}
 
 function safeFishingDetails(value: unknown): FishingSpotDetails | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
@@ -133,6 +162,11 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
         updatedAt: destination.updatedAt,
         source: destination.source,
         category: destination.category ?? 'general',
+        geography: safeDestinationGeography(destination.geography),
+        activities: safeDestinationActivities(destination.activities),
+        sourceUrl: safeText(destination.sourceUrl, 2000),
+        access: destination.access,
+        verification: destination.verification,
         fishingDetails: destination.category === 'fishing' ? safeFishingDetails(destination.fishingDetails) : undefined,
         fishingVisits: destination.category === 'fishing' ? safeFishingVisits(destination.fishingVisits) : undefined,
       },
@@ -191,6 +225,13 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
     const category = DESTINATION_CATEGORIES.includes(properties.category)
       ? properties.category as SavedDestinationCategory
       : 'general';
+    const geography = safeDestinationGeography(properties.geography);
+    const activities = safeDestinationActivities(properties.activities);
+    const sourceUrl = safeText(properties.sourceUrl, 2000);
+    const access = ['public-confirmed', 'check-before-visit', 'private-permission', 'seasonal-or-weather-dependent', 'unknown'].includes(properties.access)
+      ? properties.access as SavedDestination['access'] : undefined;
+    const verification = ['user', 'official', 'community', 'needs-review'].includes(properties.verification)
+      ? properties.verification as SavedDestination['verification'] : undefined;
     const fishingDetails = category === 'fishing' ? safeFishingDetails(properties.fishingDetails) : undefined;
     const fishingVisits = category === 'fishing' ? safeFishingVisits(properties.fishingVisits) : undefined;
     if (description.length > 10000) {
@@ -205,8 +246,13 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       longitude,
       createdAt: now,
       updatedAt: now,
-      source: 'manual' as const,
+      source: 'import' as const,
       category,
+      geography,
+      activities,
+      sourceUrl,
+      access,
+      verification,
       fishingDetails,
       fishingVisits,
     };
