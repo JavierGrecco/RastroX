@@ -173,16 +173,16 @@ def validate() -> None:
     preferences_ts = read("src/app/pages/preferences/preferences.page.ts")
     if preferences_ts.count("import { RastroXTtsService, RastroXTtsVoice }") != 1:
         fail("preferences page must contain exactly one RastroX TTS service import")
-    for member in (
-        "ttsVoices:",
-        "ttsSelectedVoice =",
-        "ttsSpeed =",
-        "ttsBusy =",
-        "ttsPlayingVoice =",
-        "ttsAcceptLaura =",
+    for member, declaration in (
+        ("ttsVoices", r"^  ttsVoices\\s*:"),
+        ("ttsSelectedVoice", r"^  ttsSelectedVoice\\s*="),
+        ("ttsSpeed", r"^  ttsSpeed\\s*="),
+        ("ttsBusy", r"^  ttsBusy\\s*="),
+        ("ttsPlayingVoice", r"^  ttsPlayingVoice\\s*="),
+        ("ttsAcceptLaura", r"^  ttsAcceptLaura\\s*="),
     ):
-        if preferences_ts.count(member) != 1:
-            fail(f"preferences page must contain exactly one {member} declaration")
+        if len(re.findall(declaration, preferences_ts, flags=re.MULTILINE)) != 1:
+            fail(f"preferences page must contain exactly one {member} class-field declaration")
     global_scss = read("src/global.scss")
     if global_scss.count('@use "style/rastrox-theme.scss";') != 1:
         fail("RastroX theme stylesheet must be imported exactly once")
