@@ -5,15 +5,15 @@ import { openImportTrailsFileDialog } from '@trailence/services/functions/import
 import { MapTool, MapToolContext } from './tool.interface';
 
 /**
- * Guided, user-initiated import of a route previously downloaded from Wikiloc.
- * RastroX never contacts Wikiloc or downloads tracks automatically.
+ * Guided, user-initiated import for files exported from Strava, Komoot, Wikiloc,
+ * Garmin and compatible GPS devices. No third-party account is accessed here.
  */
 export class RastroxWikilocImportTool extends MapTool {
 
   constructor() {
     super();
     this.icon = 'download';
-    this.label = 'Importar ruta Wikiloc';
+    this.label = 'Importar recorridos y actividades';
     this.visible = () => true;
     this.execute = (ctx: MapToolContext) => {
       void this.importFromFile(ctx).catch(error => this.notifyError(
@@ -26,19 +26,20 @@ export class RastroxWikilocImportTool extends MapTool {
 
   private async importFromFile(ctx: MapToolContext): Promise<void> {
     const alert = await ctx.injector.get(AlertController).create({
-      header: 'Importar recorrido de Wikiloc',
+      header: 'Importar desde Strava, Komoot u otro GPS',
       message: [
-        '1. En Wikiloc, abrí la ficha de la ruta y elegí Descargar → Archivo → GPX.',
-        '2. Seleccioná Ruta original e incluí los Puntos de Interés (waypoints), si están disponibles.',
-        '3. Guardá el GPX en el teléfono y seleccionalo en el explorador que se abrirá.',
+        'Strava: exportá la actividad como GPX, TCX o FIT si el formato está disponible para esa actividad.',
+        'Komoot: en Perfil, abrí una ruta guardada o actividad completada y descargá el GPX. Komoot no incluye en ese archivo los POI ni waypoints de planificación.',
+        'Wikiloc, Garmin y otros GPS: exportá GPX, TCX o FIT. También se admiten KML/KMZ y varios archivos en una misma selección.',
         '',
-        'RastroX lo importa en Mis recorridos para verlo y utilizarlo sin conexión. Se conservan los datos que incluya el archivo; distancia y desnivel también se calculan desde la geometría.',
+        'Guardá los archivos en el teléfono y seleccionalos en el explorador. RastroX los procesa localmente y los agrega a Mis recorridos.',
         '',
-        'La importación es local y personal. No se descargan mapas, fotos ni comentarios de Wikiloc, y no se consulta su catálogo desde RastroX.',
+        'No se solicitan contraseñas ni se conectan cuentas externas en este flujo. La conexión directa con Strava mediante OAuth todavía no está implementada.',
+        'La geometría, métricas y puntos de interés se conservan solo cuando el archivo realmente los contiene.',
       ].join('<br>'),
       buttons: [
         {text: 'Cancelar', role: 'cancel'},
-        {text: 'Elegir archivo GPX', role: 'confirm'},
+        {text: 'Elegir archivos', role: 'confirm'},
       ],
     });
     await alert.present();
