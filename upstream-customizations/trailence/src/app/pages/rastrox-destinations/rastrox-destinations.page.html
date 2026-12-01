@@ -14,6 +14,9 @@
       ></app-map>
       <div class="map-hint">{{destinationView === 'explore' ? 'Explorá los atractivos de Misiones y guardá los que te interesen.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
     </div>
+    @if (navigationStatusText) {
+      <div class="destination-navigation-status" role="status">{{navigationStatusText}}</div>
+    }
 
     @if (destinationView === 'saved') {
     <div class="destination-actions">
@@ -161,8 +164,11 @@
                 <ion-button fill="clear" (click)="openGoogleMaps(destination.name, destination.geography?.localityName, destination.geography?.provinceName, destination.geography?.countryName)" aria-label="Consultar en Google Maps">
                   <ion-icon name="star"></ion-icon>
                 </ion-button>
+                <ion-button fill="clear" (click)="navigateToDestination(destination)" aria-label="Navegar a este lugar con GPS y voz offline">
+                  <ion-icon name="navigate-circle"></ion-icon>
+                </ion-button>
                 <ion-button fill="clear" (click)="goToDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.show">
-                  <ion-icon name="navigate"></ion-icon>
+                  <ion-icon name="locate"></ion-icon>
                 </ion-button>
                 <ion-button fill="clear" (click)="editDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.edit">
                   <ion-icon name="create"></ion-icon>
@@ -230,6 +236,11 @@
               <ion-button fill="clear" (click)="openGoogleMaps(place.name, place.geography.localityName, place.geography.provinceName, place.geography.countryName)" aria-label="Consultar en Google Maps">
                 <ion-icon name="star"></ion-icon>
               </ion-button>
+              @if (place.latitude !== undefined && place.longitude !== undefined) {
+                <ion-button fill="clear" (click)="navigateToCoordinates(place.name, place.latitude, place.longitude, place.activities)" aria-label="Navegar a este lugar con GPS y voz offline">
+                  <ion-icon name="navigate-circle"></ion-icon>
+                </ion-button>
+              }
               <ion-button fill="clear" (click)="addCatalogPlace(place)" aria-label="Incorporar a mis destinos">
                 <ion-icon name="bookmark"></ion-icon>
               </ion-button>
