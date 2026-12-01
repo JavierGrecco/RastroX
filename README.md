@@ -92,6 +92,7 @@ La instalación de herramientas de compilación sigue requiriendo preparar el en
 Documentación:
 - `docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md`
 - `docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md`
+- `docs/PLANIFICACION_VIAJES_IA.md`
 - `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
 - `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
 - `docs/PAQUETES_MAPAS_OFFLINE.md`
