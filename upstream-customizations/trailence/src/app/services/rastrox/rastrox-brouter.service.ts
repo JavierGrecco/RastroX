@@ -36,6 +36,14 @@ export interface RastroxBRouterRouteResult {
 interface NativeRastroxBRouterPlugin {
   getStatus(): Promise<RastroxBRouterStatus>;
   calculateRoute(options: RastroxBRouterRouteRequest): Promise<RastroxBRouterRouteResult>;
+  importSegmentsPack(): Promise<{
+    cancelled: boolean;
+    regionId?: string;
+    regionName?: string;
+    segmentsImported?: number;
+    bytesImported?: number;
+    attribution?: string;
+  }>;
 }
 
 const nativeBRouter = registerPlugin<NativeRastroxBRouterPlugin>('RastroxBRouter');
@@ -63,6 +71,20 @@ export class RastroxBRouterService {
       throw new Error('El cálculo BRouter local está disponible únicamente en Android.');
     }
     return nativeBRouter.calculateRoute(request);
+  }
+
+  public async importSegmentsPack(): Promise<{
+    cancelled: boolean;
+    regionId?: string;
+    regionName?: string;
+    segmentsImported?: number;
+    bytesImported?: number;
+    attribution?: string;
+  }> {
+    if (!this.isSupported()) {
+      throw new Error('La instalación de paquetes BRouter está disponible únicamente en Android.');
+    }
+    return nativeBRouter.importSegmentsPack();
   }
 
 }

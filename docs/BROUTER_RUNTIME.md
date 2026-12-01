@@ -22,14 +22,18 @@ Nombre registrado: `RastroxBRouter`.
 
 El puente TypeScript está en `RastroxBRouterService`. Solo funciona en Android. En web no se sustituye por un servicio remoto. Se validan rangos de coordenadas, perfil permitido y tiempo máximo de ejecución (5–60 segundos).
 
+## Importación de segmentos regionales
+
+El plugin nativo ofrece `importSegmentsPack()`, que abre el selector de documentos Android. El importador exige un manifiesto `rastrox-brouter-pack.json`, versión y motor compatibles, región con límites válidos, fuente y fecha, licencia ODbL-1.0, atribución OpenStreetMap, entre 1 y 32 archivos y checksums SHA-256. Cada segmento tiene un máximo de 256 MiB y el paquete un máximo total de 1 GiB. Los archivos se escriben primero en una carpeta temporal, se verifican y solo después se renombran al directorio privado; ante error, se restauran los archivos previos.
+
+El generador local está en `scripts/create_rastrox_brouter_pack.py`. Recibe archivos `.rd5` ya preparados; no descarga ni crea datos OSM por su cuenta.
+
 ## Qué falta antes de habilitar navegación en producto
 
-1. Crear el formato de paquete regional de segmentos `.rd5` con manifiesto, región, origen OSM, fecha, nombres de archivo y checksum SHA-256.
-2. Añadir importación por selector de archivos Android hacia el directorio privado, con límites de tamaño, rutas seguras y verificación de hash antes de activar el paquete.
-3. Generar y probar segmentos que cubran Misiones y accesos transfronterizos de Brasil.
-4. Incorporar UI de planificación, selección de perfil y puntos intermedios.
-5. Convertir el GeoJSON calculado al modelo Track de Trailence conservando puntos de elevación y metadatos del perfil.
-6. Validar rutas en modo avión y contrastarlas con vías legales/accesibles y pruebas de campo.
+1. Generar y probar segmentos que cubran Misiones y accesos transfronterizos de Brasil; no se ha incluido aún ningún dataset regional.
+2. Incorporar UI de planificación, selección de perfil y puntos intermedios.
+3. Convertir el GeoJSON calculado al modelo Track de Trailence conservando puntos de elevación y metadatos del perfil.
+4. Validar rutas en modo avión y contrastarlas con vías legales/accesibles y pruebas de campo.
 
 Mientras no exista al menos un `.rd5` instalado, `getStatus()` devuelve `ready=false` y `calculateRoute()` rechaza la operación con un motivo explícito. El APK no consulta Internet ni presenta un resultado ficticio.
 
