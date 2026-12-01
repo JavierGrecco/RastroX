@@ -4,6 +4,7 @@
 from pathlib import Path
 import json
 import shutil
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = ROOT / "upstream" / "trailence-front"
@@ -711,13 +712,34 @@ def install_android_security_baseline() -> None:
     for flavor in ("fdroid", "playstore", "appgallery"):
         flavor_gradle = f"android/environments/{flavor}/app.gradle"
         if (UPSTREAM / flavor_gradle).is_file():
-            replace_once(flavor_gradle, "appId = 'trailence.org'", "appId = 'org.rastrox.app'")
+            gradle_content = (UPSTREAM / flavor_gradle).read_text(encoding="utf-8")
+            if "appId = 'org.rastrox.app'" not in gradle_content:
+                replace_once(flavor_gradle, "appId = 'trailence.org'", "appId = 'org.rastrox.app'")
+
         flavor_strings = f"android/environments/{flavor}/app/src/main/res/values/strings.xml"
         if (UPSTREAM / flavor_strings).is_file():
-            replace_once(flavor_strings, "<string name=\"app_name\">Trailence</string>", "<string name=\"app_name\">RastroX</string>")
-            replace_once(flavor_strings, "<string name=\"title_activity_main\">Trailence</string>", "<string name=\"title_activity_main\">RastroX</string>")
-            replace_once(flavor_strings, "<string name=\"package_name\">org.trailence</string>", "<string name=\"package_name\">org.rastrox.app</string>")
-            replace_once(flavor_strings, "<string name=\"custom_url_scheme\">org.trailence</string>", "<string name=\"custom_url_scheme\">org.rastrox.app</string>")
+            tree = ET.parse(UPSTREAM / flavor_strings)
+            root = tree.getroot()
+            values = {node.get("name"): node for node in root.findall("string")}
+            required_values = {
+                "app_name": "RastroX",
+                "title_activity_main": "RastroX",
+                "package_name": "org.rastrox.app",
+                "custom_url_scheme": "org.rastrox.app",
+            }
+            missing_values = set(required_values) - values.keys()
+            if missing_values:
+                raise SystemExit(
+                    f"Faltan recursos de identidad en {flavor_strings}: {', '.join(sorted(missing_values))}"
+                )
+            changed = False
+            for name, value in required_values.items():
+                if values[name].text != value:
+                    values[name].text = value
+                    changed = True
+            if changed:
+                tree.write(UPSTREAM / flavor_strings, encoding="utf-8", xml_declaration=True)
+                print(f"Identidad RastroX aplicada a {flavor_strings}")
 
     for security_config in [
         "android/app/src/main/res/xml/network_security_config.xml",
