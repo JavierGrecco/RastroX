@@ -42,6 +42,16 @@ export class RastroxSettingsPage {
     void this.refresh();
   }
 
+  configured(provider: RastroxAiProvider): boolean {
+    if (!this.status) return false;
+    const key = provider === 'openrouter' ? 'openRouterConfigured'
+      : provider === 'deepseek' ? 'deepSeekConfigured'
+      : provider === 'openai' ? 'openAiConfigured'
+      : provider === 'gemini' ? 'geminiConfigured'
+      : provider === 'groq' ? 'groqConfigured' : 'cerebrasConfigured';
+    return this.status[key];
+  }
+
   async refresh(): Promise<void> {
     try {
       this.status = await this.planning.credentialStatus();
