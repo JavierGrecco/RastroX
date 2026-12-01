@@ -164,7 +164,9 @@ export function findRegionCoveringRoute(
   spacingMeters = 100,
 ): RastroxRouterRegionBounds | undefined {
   if (!regions.length) return undefined;
-  const samples = sampleRouteCoordinates(coordinates, spacingMeters).coordinates;
+  const sampling = sampleRouteCoordinates(coordinates, spacingMeters);
+  if (sampling.truncated) return undefined;
+  const samples = sampling.coordinates;
   return regions.find(region =>
     Number.isFinite(region.west) && Number.isFinite(region.south) &&
     Number.isFinite(region.east) && Number.isFinite(region.north) &&
