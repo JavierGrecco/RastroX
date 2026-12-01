@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injector } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import {
@@ -17,6 +17,8 @@ import { TrailSourceType } from '@trailence/model/dto/trail';
 import { importGpx } from '@trailence/services/functions/import';
 import { firstValueFrom } from 'rxjs';
 import { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';
+import { RastroxOfflineReadinessReport, RastroxOfflineReadinessService } from '@trailence/services/rastrox/rastrox-offline-readiness.service';
+import { RastroxRouteCoordinate } from '@trailence/services/rastrox/rastrox-offline-readiness.utils';
 
 class TripRouteMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -60,6 +62,7 @@ class TripPlaceMapElement implements MapElement {
   ],
 })
 export class RastroxTripsPage {
+  @ViewChild(MapComponent) private map?: MapComponent;
   public originText = 'Oberá, Misiones, Argentina';
   public destinationText = '';
   public confirmedExternalSearch = false;
@@ -77,6 +80,9 @@ export class RastroxTripsPage {
   public webSources: {title: string; url: string; content: string; score?: number}[] = [];
   public selectedDetour?: RastroxTripRoute;
   public detourPlace?: RastroxTripPlace;
+  public offlineCheckLoading = false;
+  public offlineReadiness?: RastroxOfflineReadinessReport;
+  private savedRouteId = '';
   private readonly mapElementsSubject = new BehaviorSubject<MapElement[]>([]);
   public readonly routeElements$ = this.mapElementsSubject.asObservable();
   private origin?: RastroxGeoPoint;
@@ -88,10 +94,16 @@ export class RastroxTripsPage {
     private readonly collections: TrailCollectionService,
     private readonly injector: Injector,
     private readonly navigation: RastroxNavigationService,
+    private readonly offlineReadinessService: RastroxOfflineReadinessService,
   ) {}
 
   get selectedRoute(): RastroxTripRoute | undefined {
     return this.routes.find(route => route.id === this.selectedRouteId) ?? this.routes[0];
+  }
+
+  get selectedRouteIsSaved(): boolean {
+    const route = this.selectedDetour ?? this.selectedRoute;
+    return !!route && route.id === this.savedRouteId;
   }
 
   async plan(): Promise<void> {
@@ -113,6 +125,8 @@ export class RastroxTripsPage {
     this.webSources = [];
     this.selectedDetour = undefined;
     this.detourPlace = undefined;
+    this.savedRouteId = '';
+    this.offlineReadiness = undefined;
     try {
       const [origin, destination] = await Promise.all([
         this.planning.geocode(this.originText),
@@ -184,6 +198,8 @@ export class RastroxTripsPage {
     this.selectedRouteId = route.id;
     this.selectedDetour = undefined;
     this.detourPlace = undefined;
+    this.savedRouteId = '';
+    this.offlineReadiness = undefined;
     this.refreshMap();
   }
 
@@ -196,6 +212,8 @@ export class RastroxTripsPage {
         this.origin, this.destination, {latitude: place.latitude, longitude: place.longitude},
       );
       this.detourPlace = place;
+      this.savedRouteId = '';
+      this.offlineReadiness = undefined;
       this.refreshMap();
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error);
@@ -254,6 +272,35 @@ export class RastroxTripsPage {
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
   }
 
+  async inspectOfflineReadiness(): Promise<void> {
+    const route = this.selectedDetour ?? this.selectedRoute;
+    if (!route || route.geometry.coordinates.length < 2) {
+      this.error = 'Elegí primero una ruta con geometría GPS para comprobar su preparación offline.';
+      return;
+    }
+
+    this.offlineCheckLoading = true;
+    this.offlineReadiness = undefined;
+    this.error = '';
+    this.statusText = 'Comprobando solamente los datos locales de esta ruta…';
+    try {
+      const layerName = this.map?.getState().tilesName ?? 'osm';
+      this.offlineReadiness = await this.offlineReadinessService.inspectRoute(
+        route.geometry.coordinates as RastroxRouteCoordinate[],
+        layerName,
+        this.savedRouteId === route.id,
+      );
+      this.statusText = this.offlineReadiness.readyToNavigateOffline
+        ? 'La ruta, el mapa y la voz están preparados para una prueba sin conexión.'
+        : 'La comprobación encontró elementos que todavía debés preparar.';
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : String(error);
+      this.statusText = '';
+    } finally {
+      this.offlineCheckLoading = false;
+    }
+  }
+
   async navigateSelectedRoute(): Promise<void> {
     const route = this.selectedDetour ?? this.selectedRoute;
     if (!route || route.geometry.coordinates.length < 2) {
@@ -309,6 +356,8 @@ export class RastroxTripsPage {
       Date.now(),
     );
     await Promise.all(imports.map(value => value.allDone));
+    this.savedRouteId = route.id;
+    this.offlineReadiness = undefined;
     this.statusText = 'Ruta guardada en Mis recorridos.';
   }
 
