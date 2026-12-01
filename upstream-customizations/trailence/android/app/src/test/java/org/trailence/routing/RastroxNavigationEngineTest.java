@@ -111,6 +111,9 @@ public class RastroxNavigationEngineTest {
 
     assertEquals(1, route.cues.size());
     assertEquals(4, route.cues.get(0).pointIndex);
+    assertEquals(92.0, route.cues.get(0).angle, 0.001);
+    assertEquals(80.0, route.cues.get(0).distanceToNextMeters, 0.001);
+    assertEquals("Turn right", route.cues.get(0).sourceMessage);
     assertTrue("The cue must use the second visit to the repeated coordinate",
       route.cues.get(0).distanceFromStartMeters > 400.0);
   }
