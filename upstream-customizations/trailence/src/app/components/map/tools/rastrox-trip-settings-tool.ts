@@ -1,5 +1,5 @@
 import { AlertController, ToastController } from '@ionic/angular';
-import { firstValueFrom, of } from 'rxjs';
+import { of } from 'rxjs';
 import { RastroxTripPlanningService } from '@trailence/services/rastrox/rastrox-trip-planning.service';
 import { MapTool, MapToolContext } from './tool.interface';
 
@@ -67,7 +67,11 @@ export class RastroxTripSettingsTool extends MapTool {
     }
     if (result.role !== 'confirm') return;
 
-    const credentials: Record<string, string> = {};
+    const credentials: {
+      openRouterApiKey?: string; geminiApiKey?: string; groqApiKey?: string;
+      cerebrasApiKey?: string; deepSeekApiKey?: string; openAiApiKey?: string;
+      tavilyApiKey?: string; openRouteServiceApiKey?: string;
+    } = {};
     for (const key of [
       'openRouterApiKey', 'geminiApiKey', 'groqApiKey', 'cerebrasApiKey',
       'deepSeekApiKey', 'openAiApiKey', 'tavilyApiKey', 'openRouteServiceApiKey',
