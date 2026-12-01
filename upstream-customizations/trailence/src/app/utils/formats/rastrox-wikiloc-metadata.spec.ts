@@ -73,8 +73,8 @@ describe('RastroX external route metadata in GPX', () => {
       new DOMParser(),
     );
 
-    // Preserve a generic device creator as provenance, but never mislabel it as Wikiloc.
-    expect(imported.trail.externalMetadata?.provider).toBe('Other GPS');
+    // Do not promote arbitrary GPX creator strings to verified provider metadata.
+    expect(imported.trail.externalMetadata?.provider).toBeUndefined();
     expect(imported.trail.externalMetadata?.provider).not.toBe('Wikiloc');
     expect(imported.trail.activity).toBeUndefined();
   });
