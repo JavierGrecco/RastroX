@@ -15,6 +15,7 @@
       <div class="map-hint">{{destinationView === 'explore' ? 'Explorá los atractivos de Misiones y guardá los que te interesen.' : i18n.texts.pages.rastrox_destinations.tap_map}}</div>
     </div>
 
+    @if (destinationView === 'saved') {
     <div class="destination-actions">
       <ion-button expand="block" (click)="useCurrentLocation()">
         <ion-icon name="locate" slot="start"></ion-icon>
@@ -38,6 +39,7 @@
       </ion-button>
     </ion-item>
     <p class="shared-location-help">También podés importar marcadores KML de Google My Maps, waypoints GPX o lugares GeoJSON desde archivos que vos exportaste.</p>
+    }
 
     @if (destinationView === 'saved') {
     <div class="destination-actions portable-actions">
