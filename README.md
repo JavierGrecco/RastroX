@@ -52,7 +52,11 @@ El repositorio completo `abrensch/brouter` está fijado a `v1.7.10`, commit `4d2
 
 El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, calcular una ruta local y previsualizarla. Se puede guardar en la colección **Mis recorridos** mediante el importador GPX de Trailence, conservando elevación por punto, actividad, perfil, región, fecha OSM y atribución. Los recorridos guardados quedan disponibles para editar y exportar.
 
-El motor no recurre a servicios remotos. El workflow `RastroX BRouter Misiones regional pack` obtiene los segmentos oficiales semanales `W60_S30.rd5` y `W55_S30.rd5`, verifica fecha y tamaños publicados y calcula SHA-256. En la rama de trabajo, el ZIP se versiona junto con su manifiesto y checksum en `data/offline/brouter/`; también se publica una copia como artefacto de CI. El paquete no se incrusta en el APK: se importa desde **Mapas sin conexión** para mantener liviana la instalación. La cobertura preliminar tiene límites `[-57.5, -28.5, -53.5, -25.5]`; debe probarse con rutas reales, especialmente bordes y accesos brasileños, antes de describirla como cobertura integral.
+El motor no recurre a servicios remotos. El paquete versionado se genera desde segmentos oficiales semanales `W60_S30.rd5` y `W55_S30.rd5`, verificando fecha, tamaños y SHA-256. El ZIP, manifiesto y checksum se conservan en `data/offline/brouter/` y también se publican como artefacto de CI. El paquete no se incrusta en el APK: se importa desde **Mapas sin conexión** para mantener liviana la instalación. La cobertura tiene límites `[-57.5, -28.5, -53.5, -25.5]`; es parcial y debe validarse con rutas reales, especialmente en bordes y accesos brasileños.
+
+## Navegación GPS y voces offline
+
+La guía giro a giro en Android usa GPS en primer plano y voces en español latinoamericano. El APK incluye el runtime sherpa-onnx; los modelos de voz se descargan desde **Ajustes → Voz de navegación** y funcionan offline después de instalarse. Daniela (Argentina) es la voz inicial recomendada. La selección se conecta a las instrucciones de BRouter y a la navegación de tracks. Las voces Android que requieren Internet no se consideran aptas para navegación en modo avión. Ver `docs/VOZ_TTS_OFFLINE.md`, `docs/NAVEGACION_GPS_VOZ.md` y `docs/PRUEBA_PILOTO_ANDROID.md`.
 
 ## Funciones reutilizadas del upstream
 
@@ -98,6 +102,9 @@ Documentación:
 - `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
 - `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
 - `docs/PAQUETES_MAPAS_OFFLINE.md`
+- `docs/PRUEBA_PILOTO_ANDROID.md`
+- `docs/VOZ_TTS_OFFLINE.md`
+- `docs/NAVEGACION_GPS_VOZ.md`
 - `docs/INTEGRACIONES_EXTERNAS.md`
 
 ## Qué desarrollaremos nosotros
