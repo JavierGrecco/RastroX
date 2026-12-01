@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import {
   AlertController, IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle,
-  IonContent, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonSpinner,
+  IonCheckbox, IonContent, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonSpinner,
   IonTextarea, IonText,
 } from '@ionic/angular';
 import { BehaviorSubject } from 'rxjs';
@@ -54,8 +54,8 @@ class TripPlaceMapElement implements MapElement {
   styleUrl: './rastrox-trips.page.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    AsyncPipe, FormsModule, HeaderComponent, MapComponent,
-    IonContent, IonInput, IonButton, IonItem, IonLabel, IonList, IonSelect, IonSelectOption,
+    FormsModule, HeaderComponent, MapComponent,
+    IonCheckbox, IonContent, IonInput, IonButton, IonItem, IonLabel, IonList, IonSelect, IonSelectOption,
     IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonBadge, IonSpinner, IonTextarea, IonText,
   ],
 })
@@ -77,8 +77,8 @@ export class RastroxTripsPage {
   public webSources: {title: string; url: string; content: string; score?: number}[] = [];
   public selectedDetour?: RastroxTripRoute;
   public detourPlace?: RastroxTripPlace;
-  public routeElements$ = this.mapElementsSubject.asObservable();
   private readonly mapElementsSubject = new BehaviorSubject<MapElement[]>([]);
+  public readonly routeElements$ = this.mapElementsSubject.asObservable();
   private origin?: RastroxGeoPoint;
   private destination?: RastroxGeoPoint;
 
@@ -87,6 +87,7 @@ export class RastroxTripsPage {
     private readonly destinations: SavedDestinationsService,
     private readonly collections: TrailCollectionService,
     private readonly alerts: AlertController,
+    private readonly injector: Injector,
   ) {}
 
   get selectedRoute(): RastroxTripRoute | undefined {
@@ -246,7 +247,7 @@ export class RastroxTripsPage {
       '</trkseg></trk></gpx>';
     const imports = importGpx(
       // The import flow registers the resulting GPX in the user's local collection.
-      (this.collections as unknown as {injector?: never}).injector as never,
+      this.injector,
       gpx,
       collection.getContentOwner(),
       collection.uuid,
