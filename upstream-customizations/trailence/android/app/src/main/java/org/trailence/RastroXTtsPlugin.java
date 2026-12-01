@@ -386,14 +386,22 @@ public class RastroXTtsPlugin extends Plugin {
     }
 
     private static void writeTokens(JSONObject phonemeMap, File output) throws Exception {
+        // Piper token IDs, not hash-map iteration order, define token ordering.
+        java.util.TreeMap<Integer, String> tokens = new java.util.TreeMap<>();
+        Iterator<String> keys = phonemeMap.keys();
+        while (keys.hasNext()) {
+            String symbol = keys.next();
+            Object value = phonemeMap.get(symbol);
+            int id = value instanceof org.json.JSONArray
+                ? ((org.json.JSONArray) value).getInt(0) : ((Number) value).intValue();
+            String previous = tokens.put(id, symbol);
+            if (previous != null) {
+                throw new IllegalArgumentException("ID de fonema duplicado: " + id);
+            }
+        }
         try (OutputStream stream = new BufferedOutputStream(new FileOutputStream(output))) {
-            Iterator<String> keys = phonemeMap.keys();
-            while (keys.hasNext()) {
-                String symbol = keys.next();
-                Object value = phonemeMap.get(symbol);
-                int id = value instanceof org.json.JSONArray
-                    ? ((org.json.JSONArray) value).getInt(0) : ((Number) value).intValue();
-                stream.write((symbol + " " + id + "\n").getBytes("UTF-8"));
+            for (java.util.Map.Entry<Integer, String> token : tokens.entrySet()) {
+                stream.write((token.getValue() + " " + token.getKey() + "\n").getBytes("UTF-8"));
             }
         }
     }
