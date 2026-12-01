@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout RastroX
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.ref }}
 
       - name: Test regional package tooling
         run: |
@@ -48,7 +50,7 @@ jobs:
           retention-days: 30
 
       - name: Version regional pack in the repository
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/feature/local-fit-parser'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/feature/local-fit-parser') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/local-fit-parser') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/local-fit-parser' && github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           target="data/offline/brouter"
           mkdir -p "$target"
@@ -68,4 +70,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "data: update Misiones BRouter offline pack"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          target_branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git push origin "HEAD:${target_branch}"
