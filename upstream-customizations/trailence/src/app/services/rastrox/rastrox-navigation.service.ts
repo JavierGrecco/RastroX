@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import { BehaviorSubject } from 'rxjs';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
+import { ScreenLockService } from '@trailence/services/screen-lock/screen-lock.service';
 
 export interface RastroxNavigationTurnHint {
   latitude: number;
@@ -80,7 +81,10 @@ export class RastroxNavigationService {
   public get paused(): boolean { return this._status$.value.paused; }
   public get supported(): boolean { return Capacitor.getPlatform() === 'android'; }
 
-  constructor(private readonly geolocation: GeolocationService) {
+  constructor(
+    private readonly geolocation: GeolocationService,
+    private readonly screenLock: ScreenLockService,
+  ) {
     if (this.supported) {
       this.listenerSetup = nativeNavigation.addListener('guidanceUpdate', event => {
         this.applyStatus(event);
@@ -113,8 +117,7 @@ export class RastroxNavigationService {
         Math.abs(hint.latitude) <= 90 && Math.abs(hint.longitude) <= 180
       ).slice(0, 5000),
     });
-    this._status$.next({
-      ...this._status$.value,
+    this.applyStatus({
       active: true,
       paused: false,
       status: 'starting',
@@ -141,8 +144,7 @@ export class RastroxNavigationService {
       language: 'es-419',
       segments: [],
     });
-    this._status$.next({
-      ...this._status$.value,
+    this.applyStatus({
       active: true,
       paused: false,
       status: 'starting',
@@ -175,7 +177,7 @@ export class RastroxNavigationService {
   public async stop(): Promise<void> {
     if (!this.supported) return;
     await nativeNavigation.stopNavigation();
-    this._status$.next({...INACTIVE_STATUS, status: 'stopped', message: 'Navegación finalizada.'});
+    this.applyStatus({...INACTIVE_STATUS, status: 'stopped', message: 'Navegación finalizada.'});
   }
 
   public async openVoiceSettings(): Promise<void> {
@@ -204,7 +206,21 @@ export class RastroxNavigationService {
   }
 
   private applyStatus(status: Partial<RastroxNavigationStatus>): void {
-    this._status$.next({...this._status$.value, ...status, language: 'es-419'});
+    const previous = this._status$.value;
+    const next = {...previous, ...status, language: 'es-419' as const};
+    this._status$.next(next);
+    if (previous.active !== next.active || previous.paused !== next.paused) {
+      void this.setScreenAwake(next.active && !next.paused);
+    }
+  }
+
+  private async setScreenAwake(enabled: boolean): Promise<void> {
+    if (!this.supported) return;
+    try {
+      await this.screenLock.set(enabled);
+    } catch {
+      // GPS/voice navigation must remain usable even if the display flag fails.
+    }
   }
 
   private toNativeSegments(
