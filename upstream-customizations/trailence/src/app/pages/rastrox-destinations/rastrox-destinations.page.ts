@@ -24,6 +24,8 @@ import { BehaviorSubject, Observable, combineLatest, firstValueFrom, map } from 
 import Trailence from '@trailence/services/trailence.service';
 import { Capacitor } from '@capacitor/core';
 import { parseGpxDestinationWaypoints, parseKmlDestinationPoints } from '@trailence/services/rastrox/rastrox-external-place-import';
+import { RastroxBRouterProfile, RastroxBRouterService } from '@trailence/services/rastrox/rastrox-brouter.service';
+import { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';
 
 class CatalogPlaceMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -162,6 +164,8 @@ export class RastroxDestinationsPage {
     private readonly alerts: AlertController,
     private readonly files: FileService,
     private readonly route: ActivatedRoute,
+    private readonly brouter: RastroxBRouterService,
+    private readonly navigation: RastroxNavigationService,
   ) {
     this.setDestinationView(this.route.snapshot.queryParamMap.get('view') ?? 'explore');
     this.destinations$ = destinations.destinations$;
@@ -607,6 +611,86 @@ export class RastroxDestinationsPage {
       void Trailence.openLink({link: url});
     } else {
       globalThis.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  public navigationStatusText = '';
+
+  async navigateToDestination(destination: SavedDestination): Promise<void> {
+    await this.navigateToCoordinates(
+      destination.name,
+      destination.latitude,
+      destination.longitude,
+      destination.activities ?? [],
+    );
+  }
+
+  async navigateToCoordinates(
+    name: string,
+    latitude: number,
+    longitude: number,
+    activities: string[] = [],
+  ): Promise<void> {
+    this.navigationStatusText = 'Obteniendo ubicación GPS y comprobando la cobertura offline…';
+    try {
+      if (!this.brouter.isSupported()) {
+        throw new Error('La navegación offline a destinos está disponible en Android.');
+      }
+      const current = await this.geolocation.getCurrentPosition();
+      const routerStatus = await this.brouter.getStatus();
+      if (!routerStatus || !routerStatus.ready || routerStatus.regions.length === 0) {
+        throw new Error('No hay regiones BRouter instaladas. Importá un paquete regional .rd5 desde Mapas sin conexión.');
+      }
+      const region = routerStatus.regions.find(candidate =>
+        current.n >= candidate.west && current.n <= candidate.east &&
+        current.l >= candidate.south && current.l <= candidate.north &&
+        longitude >= candidate.west && longitude <= candidate.east &&
+        latitude >= candidate.south && latitude <= candidate.north,
+      );
+      if (!region) {
+        throw new Error('No hay cobertura BRouter offline instalada que incluya tu posición GPS y este destino. No se enviará tu ubicación a un servicio externo.');
+      }
+      const profile: RastroxBRouterProfile = activities.some(value =>
+        ['mountain-biking', 'mtb', 'moutain-biking'].includes(value)
+      ) ? 'mtb' : activities.some(value =>
+        ['gravel-biking', 'gravel'].includes(value)
+      ) ? 'gravel' : activities.some(value =>
+        ['road-biking', 'cycling', 'biking'].includes(value)
+      ) ? 'fastbike' : 'trekking';
+      if (!routerStatus.profiles.includes(profile)) {
+        throw new Error('El perfil offline ' + profile + ' no está instalado en este dispositivo.');
+      }
+      this.navigationStatusText = 'Calculando una ruta ' + profile + ' con datos offline de ' + region.name + '…';
+      const result = await this.brouter.calculateRoute({
+        startLat: current.l,
+        startLon: current.n,
+        endLat: latitude,
+        endLon: longitude,
+        regionId: region.id,
+        profile,
+        timeoutSeconds: 45,
+      });
+      const featureCollection = JSON.parse(result.geojson) as {
+        features?: Array<{geometry?: {type?: string; coordinates?: unknown}}>;
+      };
+      const feature = featureCollection.features?.find(value =>
+        value.geometry?.type === 'LineString' && Array.isArray(value.geometry.coordinates),
+      );
+      const coordinates = feature?.geometry?.coordinates as unknown[] | undefined;
+      if (!coordinates || coordinates.length < 2) {
+        throw new Error('BRouter no devolvió una geometría GPS válida para llegar al destino.');
+      }
+      const points = coordinates.flatMap(value => {
+        if (!Array.isArray(value) || value.length < 2 ||
+            typeof value[0] !== 'number' || typeof value[1] !== 'number') return [];
+        return [{lat: value[1], lng: value[0]}];
+      });
+      if (points.length < 2) throw new Error('La ruta offline no tiene suficientes puntos GPS.');
+      await this.navigation.startRoute(name, [points]);
+      this.navigationStatusText = 'Navegación en vivo iniciada hacia ' + name +
+        '. GPS y voz en español latinoamericano; seguimiento disponible sin Internet.';
+    } catch (error) {
+      this.navigationStatusText = error instanceof Error ? error.message : String(error);
     }
   }
 
