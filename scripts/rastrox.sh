@@ -102,6 +102,60 @@ install_dependencies() {
   npm run postinstall
 }
 
+prepare_brouter_android_runtime() {
+  local android_dir="$UPSTREAM_DIR/android"
+  local app_libs="$android_dir/app/libs"
+  local profile_assets="$android_dir/app/src/main/assets/rastrox/brouter/profiles2"
+  local module
+  local jar
+
+  cd "$BROUTER_DIR"
+  chmod +x gradlew
+  ./gradlew --no-daemon \\
+    :brouter-core:jar \\
+    :brouter-mapaccess:jar \\
+    :brouter-util:jar \\
+    :brouter-expressions:jar \\
+    :brouter-codec:jar
+
+  mkdir -p "$app_libs"
+  rm -f "$app_libs"/rastrox-brouter-*.jar
+  for module in brouter-core brouter-mapaccess brouter-util brouter-expressions brouter-codec; do
+    local -a jars=()
+    mapfile -t jars < <(find "$BROUTER_DIR/$module/build/libs" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort)
+    if [[ "${#jars[@]}" -ne 1 ]]; then
+      echo "Se esperaba un único JAR compilado para $module; encontrados: ${#jars[@]}." >&2
+      exit 1
+    fi
+    jar="${jars[0]}"
+    cp "$jar" "$app_libs/rastrox-$module.jar"
+  done
+
+  mkdir -p "$profile_assets"
+  rm -f "$profile_assets"/*.brf "$profile_assets"/lookups.dat
+  cp "$BROUTER_DIR"/misc/profiles2/*.brf "$profile_assets/"
+  cp "$BROUTER_DIR/misc/profiles2/lookups.dat" "$profile_assets/lookups.dat"
+  printf '%s\\n' "$PINNED_BROUTER_COMMIT" > "$profile_assets/version.txt"
+
+  for module in brouter-core brouter-mapaccess brouter-util brouter-expressions brouter-codec; do
+    if [[ ! -s "$app_libs/rastrox-$module.jar" ]]; then
+      echo "No se pudo empaquetar el módulo runtime $module." >&2
+      exit 1
+    fi
+  done
+  for module in trekking fastbike gravel mtb; do
+    if [[ ! -s "$profile_assets/$module.brf" ]]; then
+      echo "Falta el perfil BRouter requerido: $module.brf." >&2
+      exit 1
+    fi
+  done
+  if [[ ! -s "$profile_assets/lookups.dat" ]]; then
+    echo "Falta lookups.dat para resolver etiquetas OSM en los perfiles BRouter." >&2
+    exit 1
+  fi
+  echo "BRouter runtime preparado: 5 módulos Java, perfiles y lookups incluidos en Android."
+}
+
 build_debug() {
   init_upstream
   apply_patches
@@ -112,6 +166,10 @@ build_debug() {
 
   # Copiar el flavor F-Droid, personalizado con la identidad RastroX.
   cp -R android/environments/fdroid/* android/
+
+  # Compile only BRouter's Java runtime modules and package them into Trailence's existing app/libs.
+  # The independent BRouter Android application and its Gradle build are not included in this APK.
+  prepare_brouter_android_runtime
 
   # El build Gradle upstream importa keys.gradle incluso para debug.
   # Un archivo local vacío basta para assembleDebug y está ignorado por Git.

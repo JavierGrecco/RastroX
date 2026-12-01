@@ -1,0 +1,40 @@
+# BRouter runtime local en Android
+
+## Qué se integra
+
+RastroX usa el repositorio completo `upstream/brouter/`, fijado a `v1.7.10` / `4d2639af77ea5ed9c30d3e400764eb6f9e8522da` (MIT). El APK principal no incorpora la aplicación Android separada de BRouter.
+
+Durante `./scripts/rastrox.sh build-debug` se compilan los módulos Java `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions` y `brouter-codec`. Sus JAR se copian a `upstream/trailence-front/android/app/libs/`, que ya es consumido por el build Android de Trailence. Los módulos de preparación de mapas, servidor y app upstream permanecen fuera del APK.
+
+La compilación también copia los perfiles `.brf` del commit fijado y `lookups.dat` a los assets locales del APK. Al iniciar el plugin, los perfiles se instalan en el directorio privado:
+
+- `files/rastrox/brouter/profiles2/`
+- `files/rastrox/brouter/segments4/`
+
+Los perfiles empaquetados y habilitados por esta primera versión son `trekking`, `fastbike`, `gravel` y `mtb`. No se habilitan todavía perfiles motorizados: su configuración requiere revisar restricciones y accesos regionales.
+
+## API Capacitor
+
+Nombre registrado: `RastroxBRouter`.
+
+- `getStatus()`: informa versión del motor, perfiles disponibles, cantidad de archivos `.rd5` instalados y si hay cobertura.
+- `calculateRoute({startLat, startLon, endLat, endLon, profile, timeoutSeconds})`: ejecuta BRouter en un executor local de un solo hilo y devuelve GeoJSON, distancia, ascenso, tiempo formateado, enlaces procesados y cantidad de segmentos disponibles.
+
+El puente TypeScript está en `RastroxBRouterService`. Solo funciona en Android. En web no se sustituye por un servicio remoto. Se validan rangos de coordenadas, perfil permitido y tiempo máximo de ejecución (5–60 segundos).
+
+## Qué falta antes de habilitar navegación en producto
+
+1. Crear el formato de paquete regional de segmentos `.rd5` con manifiesto, región, origen OSM, fecha, nombres de archivo y checksum SHA-256.
+2. Añadir importación por selector de archivos Android hacia el directorio privado, con límites de tamaño, rutas seguras y verificación de hash antes de activar el paquete.
+3. Generar y probar segmentos que cubran Misiones y accesos transfronterizos de Brasil.
+4. Incorporar UI de planificación, selección de perfil y puntos intermedios.
+5. Convertir el GeoJSON calculado al modelo Track de Trailence conservando puntos de elevación y metadatos del perfil.
+6. Validar rutas en modo avión y contrastarlas con vías legales/accesibles y pruebas de campo.
+
+Mientras no exista al menos un `.rd5` instalado, `getStatus()` devuelve `ready=false` y `calculateRoute()` rechaza la operación con un motivo explícito. El APK no consulta Internet ni presenta un resultado ficticio.
+
+## Seguridad y límites
+
+El motor devuelve una ruta según datos OSM, perfiles y segmentos instalados. No garantiza estado actual, permiso de paso, apertura de portones, transitabilidad física ni seguridad. No se usa para certificar navegación acuática ni reemplaza cartas náuticas oficiales.
+
+El archivo de licencia MIT original de BRouter se conserva en `upstream/brouter/LICENSE` y en los recursos legales de RastroX.

@@ -37,7 +37,9 @@ La integración de fuente del proyecto es completa; no todas sus capacidades est
 
 El submódulo contiene el repositorio completo: `brouter-core`, `brouter-mapaccess`, `brouter-util`, `brouter-expressions`, `brouter-codec`, `brouter-map-creator`, `brouter-server`, la app Android upstream, documentación, perfiles y pruebas. La CI ejecuta `./gradlew --no-daemon test` usando el Gradle Wrapper de BRouter. Al no crear `local.properties` dentro del submódulo, esa validación compila y prueba los módulos Java sin incluir la app Android independiente de BRouter.
 
-**Límite actual:** BRouter está integrado como fuente reproducible y sus módulos Java se validan, pero todavía no está conectado al APK RastroX ni calcula rutas en la interfaz. Tampoco están generados los segmentos regionales `.rd5`. No se debe presentar la navegación offline como función disponible hasta completar ambos elementos.
+**Integración Android completada en esta fase:** el build genera los JAR de los cinco módulos Java runtime y los agrega al `app/libs` de Trailence; copia los perfiles base y `lookups.dat` a los assets privados de la app; registra un plugin Capacitor `RastroxBRouter` con `getStatus()` y `calculateRoute()`. La llamada de cálculo recibe coordenadas validadas, acepta únicamente los perfiles permitidos (`trekking`, `fastbike`, `gravel`, `mtb`), devuelve GeoJSON y métricas y se ejecuta en un hilo dedicado. No hay fallback de red. La aplicación Android independiente de BRouter no se incluye.
+
+**Límite funcional restante:** aún no existe en RastroX el importador de paquetes de segmentos regionales `.rd5` ni una pantalla de planificación conectada a este servicio. Por tanto el motor nativo queda embebido y disponible por API, pero no puede generar recorridos reales hasta instalar los segmentos. El plugin falla de forma explícita si no hay perfiles o segmentos y nunca simula una ruta.
 
 Siguiente integración funcional:
 1. exponer los módulos runtime (`core`, `mapaccess`, `util`, `expressions`, `codec`) mediante una capa Java/Android local y un plugin Capacitor;

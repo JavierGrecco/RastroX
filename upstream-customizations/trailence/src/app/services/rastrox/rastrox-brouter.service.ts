@@ -1,0 +1,68 @@
+import { Injectable } from '@angular/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+export type RastroxBRouterProfile = 'trekking' | 'fastbike' | 'gravel' | 'mtb';
+
+export interface RastroxBRouterStatus {
+  engineVersion: string;
+  profiles: RastroxBRouterProfile[];
+  segmentsInstalled: number;
+  segmentsDirectory: string;
+  ready: boolean;
+  requiresOfflineSegments: boolean;
+}
+
+export interface RastroxBRouterRouteRequest {
+  startLat: number;
+  startLon: number;
+  endLat: number;
+  endLon: number;
+  profile?: RastroxBRouterProfile;
+  timeoutSeconds?: number;
+}
+
+export interface RastroxBRouterRouteResult {
+  geojson: string;
+  profile: RastroxBRouterProfile;
+  engineVersion: string;
+  distanceMeters: number;
+  ascentMeters: number;
+  plainAscentMeters: number;
+  formattedTime: string;
+  linksProcessed: number;
+  segmentsUsed: number;
+}
+
+interface NativeRastroxBRouterPlugin {
+  getStatus(): Promise<RastroxBRouterStatus>;
+  calculateRoute(options: RastroxBRouterRouteRequest): Promise<RastroxBRouterRouteResult>;
+}
+
+const nativeBRouter = registerPlugin<NativeRastroxBRouterPlugin>('RastroxBRouter');
+
+/**
+ * Local bridge to the embedded BRouter engine.
+ *
+ * The bridge never falls back to a remote router. Route calculations are
+ * available only on Android and only after regional .rd5 data is installed.
+ */
+@Injectable({ providedIn: 'root' })
+export class RastroxBRouterService {
+
+  public isSupported(): boolean {
+    return Capacitor.getPlatform() === 'android';
+  }
+
+  public async getStatus(): Promise<RastroxBRouterStatus | undefined> {
+    if (!this.isSupported()) return undefined;
+    return nativeBRouter.getStatus();
+  }
+
+  public async calculateRoute(request: RastroxBRouterRouteRequest): Promise<RastroxBRouterRouteResult> {
+    if (!this.isSupported()) {
+      throw new Error('El cálculo BRouter local está disponible únicamente en Android.');
+    }
+    return nativeBRouter.calculateRoute(request);
+  }
+
+}
