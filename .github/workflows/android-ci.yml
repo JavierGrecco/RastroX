@@ -26,7 +26,7 @@ jobs:
       - name: Validate local RastroX build tooling
         run: |
           bash -n scripts/rastrox.sh
-          python3 -m py_compile scripts/create_rastrox_brouter_pack.py scripts/fetch_misiones_brouter_segments.py
+          python3 -m py_compile scripts/create_rastrox_brouter_pack.py scripts/fetch_misiones_brouter_segments.py scripts/validate_android_launch_baseline.py
           python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
       - name: Setup Node.js
@@ -52,6 +52,9 @@ jobs:
 
       - name: Initialize complete upstream and apply RastroX customizations
         run: ./scripts/rastrox.sh bootstrap
+
+      - name: Validate Android launch security baseline
+        run: python3 scripts/validate_android_launch_baseline.py
 
       - name: Validate complete local FIT parser project
         working-directory: upstream/fit-parser
