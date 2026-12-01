@@ -45,6 +45,11 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
         self.assertIn("if receiver_before in manifest_text:", self.baseline)
         self.assertIn('android:exported="false"', self.baseline)
 
+    def test_tts_preferences_and_theme_import_are_guarded_against_duplicate_injection(self) -> None:
+        self.assertIn("Preferences TTS customization must appear exactly once", (ROOT / "scripts/validate_android_launch_baseline.py").read_text(encoding="utf-8"))
+        self.assertIn("RastroX theme stylesheet must be imported exactly once", (ROOT / "scripts/validate_android_launch_baseline.py").read_text(encoding="utf-8"))
+        self.assertIn("active_positions", self.source)
+
     def test_privacy_notice_is_localized_and_missing_translations_fall_back(self) -> None:
         self.assertIn("def install_rastrox_privacy_notice()", self.source)
         self.assertIn("RASTROX_PILOT_PRIVACY_NOTICE", self.source)
