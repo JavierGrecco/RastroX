@@ -1621,12 +1621,21 @@ def main() -> None:
       return response;
     });
   }""",
-        """  constructor() {
+        """  private readonly updateInternetStatus = () => {
+    const online = globalThis.navigator.onLine;
+    if (this._internet$.value !== online) {
+      logger.info('Device network connectivity changed', online);
+      this._internet$.next(online);
+    }
+  };
+
+  constructor() {
     this._server$ = new BehaviorSubject<PingResponse | null>(null);
-    this._internet$ = new BehaviorSubject<boolean>(false);
-    logger.info('RastroX local-only mode: network probes and server APIs are disabled.');
-    this._server$.next(null);
-    this._internet$.next(false);
+    this._internet$ = new BehaviorSubject<boolean>(globalThis.navigator.onLine);
+    // Device-reported connectivity only: no external probes, server ping, or sync.
+    globalThis.addEventListener('online', this.updateInternetStatus);
+    globalThis.addEventListener('offline', this.updateInternetStatus);
+    logger.info('RastroX remote server and synchronization remain disabled.');
   }""",
     )
     replace_once(
@@ -1635,7 +1644,8 @@ def main() -> None:
     this.destroyed = true;
   }""",
         """  ngOnDestroy(): void {
-    // No polling, timers or online listeners are registered in local-only mode.
+    globalThis.removeEventListener('online', this.updateInternetStatus);
+    globalThis.removeEventListener('offline', this.updateInternetStatus);
   }""",
     )
     replace_between_once(
