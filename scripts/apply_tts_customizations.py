@@ -653,12 +653,12 @@ def install_android_security_baseline() -> None:
         )
         replace_once(
             manifest,
-            '    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\\n',
+            '    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n',
             "",
         )
         replace_once(
             manifest,
-            '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\\n',
+            '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n',
             "",
         )
         replace_once(
