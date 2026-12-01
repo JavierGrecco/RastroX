@@ -131,6 +131,64 @@ TTS_TRANSLATIONS = {
     }
 }
 
+RastroX_NAV_MENU_TRANSLATIONS = {
+    "en": {
+        "start_trace": "Start activity",
+        "current_trace": "Activity in progress",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "My places",
+        "rastrox_trips": "Trips",
+        "rastrox_collections": "My collections",
+        "rastrox_settings": "RastroX settings",
+    },
+    "es": {
+        "start_trace": "Iniciar actividad",
+        "current_trace": "Actividad en curso",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Mis lugares",
+        "rastrox_trips": "Viajes",
+        "rastrox_collections": "Mis colecciones",
+        "rastrox_settings": "Ajustes RastroX",
+    },
+    "de": {
+        "start_trace": "Aktivität starten",
+        "current_trace": "Aktivität läuft",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Meine Orte",
+        "rastrox_trips": "Reisen",
+        "rastrox_collections": "Meine Sammlungen",
+        "rastrox_settings": "RastroX-Einstellungen",
+    },
+    "fr": {
+        "start_trace": "Démarrer une activité",
+        "current_trace": "Activité en cours",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Mes lieux",
+        "rastrox_trips": "Voyages",
+        "rastrox_collections": "Mes collections",
+        "rastrox_settings": "Paramètres RastroX",
+    },
+    "it": {
+        "start_trace": "Avvia attività",
+        "current_trace": "Attività in corso",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "I miei luoghi",
+        "rastrox_trips": "Viaggi",
+        "rastrox_collections": "Le mie raccolte",
+        "rastrox_settings": "Impostazioni RastroX",
+    },
+    "pt": {
+        "start_trace": "Iniciar atividade",
+        "current_trace": "Atividade em andamento",
+        "rastrox_section_title": "RastroX",
+        "rastrox_places": "Meus lugares",
+        "rastrox_trips": "Viagens",
+        "rastrox_collections": "Minhas coleções",
+        "rastrox_settings": "Configurações RastroX",
+    },
+}
+
+
 
 def replace_once(relative_path: str, before: str, after: str) -> None:
     path = UPSTREAM / relative_path
@@ -392,9 +450,56 @@ def install_tts_preferences() -> None:
             if key in page and page[key] != value:
                 raise SystemExit(f"Conflicto de traducción TTS en {lang}: {key}")
         merged = {**page, **values}
-        if merged != page:
+        menu = data.setdefault("menu", {})
+        menu_values = RastroX_NAV_MENU_TRANSLATIONS[lang]
+        menu_changed = any(menu.get(key) != value for key, value in menu_values.items())
+        if merged != page or menu_changed:
             page.update(values)
+            menu.update(menu_values)
             lang_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+
+def install_rastrox_menu_shortcuts() -> None:
+    menu = "src/app/components/menus/global-menu/menu.component.html"
+    anchor = "  @if (liveGroups.length === 0 && !isAnonymous) {"
+    shortcuts = """  <div class="menu-section" id="section-rastrox-shortcuts">
+    <div class="menu-section-header no-separator-before">
+      <ion-icon name="compass" class="left-icon"></ion-icon>
+      <div class="section-title">{{i18n.texts.menu.rastrox_section_title}}</div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/rastrox-destinations'); close();"
+      (keydown.enter)="goTo('/rastrox-destinations'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/rastrox-destinations'); close();">
+      <ion-icon name="map" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_places}}</div></div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/rastrox-trips'); close();"
+      (keydown.enter)="goTo('/rastrox-trips'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/rastrox-trips'); close();">
+      <ion-icon name="car" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_trips}}</div></div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/trails/all-collections'); close();"
+      (keydown.enter)="goTo('/trails/all-collections'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/trails/all-collections'); close();">
+      <ion-icon name="albums" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_collections}}</div></div>
+    </div>
+    <div class="menu-item" role="button" tabindex="0"
+      (click)="goTo('/rastrox-settings'); close();"
+      (keydown.enter)="goTo('/rastrox-settings'); close();"
+      (keydown.space)="$event.preventDefault(); goTo('/rastrox-settings'); close();">
+      <ion-icon name="settings" class="left-icon"></ion-icon>
+      <div class="item-title-container"><div class="item-title">{{i18n.texts.menu.rastrox_settings}}</div></div>
+    </div>
+  </div>
+
+"""
+    replace_once(menu, anchor, shortcuts + anchor)
 
 
 def install_intermediate_theme() -> None:
@@ -512,6 +617,7 @@ def main() -> None:
         raise SystemExit("No se encontró upstream/trailence-front; ejecutá bootstrap primero.")
     install_intermediate_theme()
     install_tts_preferences()
+    install_rastrox_menu_shortcuts()
     install_android_plugin()
     install_brouter_hint_adapter()
 
