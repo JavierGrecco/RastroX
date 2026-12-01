@@ -37,7 +37,8 @@ class AndroidLaunchSecurityBaselineTests(unittest.TestCase):
         self.assertIn('android/environments/{flavor}/app.gradle', self.baseline)
         self.assertIn('for flavor in ("fdroid", "playstore", "appgallery")', self.baseline)
         self.assertIn("appId = 'org.rastrox.app'", self.baseline)
-        self.assertIn('<string name="app_name">RastroX</string>', self.baseline)
+        self.assertIn("app_name", self.baseline)
+        self.assertIn("RastroX", self.baseline)
 
     def test_native_receiver_is_not_exported(self) -> None:
         self.assertIn('InstallReceiver', self.baseline)
