@@ -1169,6 +1169,39 @@ def main() -> None:
     if not (UPSTREAM / "package.json").is_file():
         raise SystemExit("No se encontró upstream/trailence-front; ejecutar bootstrap primero.")
 
+    # Keep the visible product identity consistent; internal Trailence service names
+    # and package namespaces remain unchanged.
+    replace_once(
+        "src/index.html",
+        "<title>Trailence</title>",
+        "<title>RastroX</title>",
+    )
+    replace_once(
+        "src/index.html",
+        "<div>Trailence</div>",
+        "<div>RastroX</div>",
+    )
+    replace_once(
+        "src/manifest.webmanifest",
+        '"name": "Trailence",',
+        '"name": "RastroX",',
+    )
+    replace_once(
+        "src/manifest.webmanifest",
+        '"short_name": "Trailence",',
+        '"short_name": "RastroX",',
+    )
+    replace_once(
+        "src/app/components/menus/global-menu/menu.component.html",
+        "<span>Trailence</span>",
+        "<span>RastroX</span>",
+    )
+    replace_once(
+        "src/app/components/menus/global-menu/menu.component.html",
+        ">Trailence {{versionName}}</div>",
+        ">RastroX {{versionName}}</div>",
+    )
+
     replace_once(
         "src/app/pages/home/home.page.html",
         """<app-header [title]="auth.email ? 'Trailence' : ''" [description]="i18n.texts.pages.home.hero.sub"></app-header>""",
