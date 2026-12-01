@@ -75,23 +75,24 @@ export class RastroxBRouterRouteTool extends MapTool {
 
   private async chooseRegion(ctx: MapToolContext, regions: RastroxBRouterRegion[]): Promise<RastroxBRouterRegion | undefined> {
     if (regions.length === 1) return regions[0];
+    let selectedId = regions[0].id;
     const alert = await ctx.injector.get(AlertController).create({
       header: 'Elegir región offline',
       inputs: regions.map((region, index) => ({
-        type: 'radio',
+        type: 'radio' as const,
         label: region.name + ' · datos ' + region.dataDate,
         value: region.id,
         checked: index === 0,
       })),
       buttons: [
         {text: 'Cancelar', role: 'cancel'},
-        {text: 'Usar región', role: 'confirm', handler: (value: string) => value},
+        {text: 'Usar región', role: 'confirm', handler: (value: string) => { selectedId = value; }},
       ],
     });
     await alert.present();
     const dismissed = await alert.onDidDismiss();
-    if (dismissed.role !== 'confirm' || typeof dismissed.data !== 'string') return undefined;
-    return regions.find(region => region.id === dismissed.data);
+    if (dismissed.role !== 'confirm') return undefined;
+    return regions.find(region => region.id === selectedId);
   }
 
   private async chooseProfile(ctx: MapToolContext, profiles: RastroxBRouterProfile[]): Promise<RastroxBRouterProfile | undefined> {
@@ -100,6 +101,7 @@ export class RastroxBRouterRouteTool extends MapTool {
       return undefined;
     }
     if (profiles.length === 1) return profiles[0];
+    let selectedProfile = profiles[0];
     const labels: Record<RastroxBRouterProfile, string> = {
       trekking: 'Trekking',
       fastbike: 'Bicicleta de ruta',
@@ -109,20 +111,20 @@ export class RastroxBRouterRouteTool extends MapTool {
     const alert = await ctx.injector.get(AlertController).create({
       header: 'Perfil de cálculo',
       inputs: profiles.map((profile, index) => ({
-        type: 'radio',
+        type: 'radio' as const,
         label: labels[profile],
         value: profile,
         checked: index === 0,
       })),
       buttons: [
         {text: 'Cancelar', role: 'cancel'},
-        {text: 'Calcular', role: 'confirm', handler: (value: string) => value},
+        {text: 'Calcular', role: 'confirm', handler: (value: RastroxBRouterProfile) => { selectedProfile = value; }},
       ],
     });
     await alert.present();
     const dismissed = await alert.onDidDismiss();
-    if (dismissed.role !== 'confirm' || typeof dismissed.data !== 'string') return undefined;
-    return profiles.find(profile => profile === dismissed.data);
+    if (dismissed.role !== 'confirm') return undefined;
+    return profiles.find(profile => profile === selectedProfile);
   }
 
   private nextMapPoint(map: L.Map): Promise<L.LatLng> {
