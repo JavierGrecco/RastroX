@@ -15,6 +15,8 @@ Configurar `es-419` en una preferencia no garantiza que Android tenga una voz la
 - **Bibliotecas nativas:** el build descarga el archivo Android oficial de sherpa-onnx v1.13.8, comprueba su SHA-256 y copia `libonnxruntime.so` y `libsherpa-onnx-jni.so` a los directorios ABI antes de compilar el APK. Las librerías nativas no se guardan en el repositorio.
 - **Modelos:** se descargan bajo demanda al almacenamiento privado de la app. Se verifica el hash, se extrae en un directorio temporal, se comprueba que el paquete tenga los archivos esperados y recién entonces se instala.
 - **Puente nativo:** `RastroXTtsPlugin` expone catálogo, descarga, eliminación, selección, síntesis de prueba y detención.
+- **Servicio Angular común:** `src/app/services/rastrox/rastrox-tts.service.ts` envuelve el plugin nativo. Preferencias lo usa para previsualizar voces y cualquier pantalla puede consumir la misma API.
+- **Control de reproducción:** la muestra puede detenerse desde Ajustes; la cancelación libera el reproductor y evita errores de finalización falsos.
 - **Interfaz:** la sección de voz se añade a Ajustes → Voz de navegación. El usuario descarga, escucha una frase de muestra, selecciona su voz, ajusta velocidad y puede eliminar las demás.
 - **Persistencia:** el ID elegido se guarda en preferencias privadas de Android; la velocidad queda guardada localmente en el dispositivo.
 - **Idiomas de interfaz:** la sección se agrega a los recursos de traducción en inglés, español, alemán, francés, italiano y portugués.
@@ -60,14 +62,14 @@ Implementado en código:
 - registro del plugin en `MainActivity` y dependencias Android;
 - descarga verificada de librerías nativas en la preparación del APK.
 
-No debe confundirse la muestra de voz de Ajustes con navegación por turnos: **la locución todavía no está conectada a instrucciones de ruta en tiempo real**. En esta rama también falta completar la validación auditiva de Claude, pruebas en dispositivos reales y comprobar que la compilación Android queda verde.
+No debe confundirse la muestra de voz de Ajustes con navegación por turnos: **la locución todavía no está conectada a instrucciones de ruta en tiempo real**. La versión upstream de Trailence no contiene navegación giro a giro: registra posiciones GPS y administra tracks, pero no produce instrucciones de maniobra. El servicio de voz queda reutilizable para esa integración futura; este cambio no inventa órdenes de giro ni emite avisos falsos. En esta rama también falta completar la validación auditiva de Claude y pruebas en dispositivos reales.
 
 ## 6. Compilación y verificación
 
 El workflow de GitHub Actions `RastroX Android` ejecutó bootstrap, pruebas web, build de APK y carga del artefacto. En la ejecución `46660230410` todos los pasos terminaron correctamente, incluidas las pruebas web y `assembleDebug`. Las primeras ejecuciones detectaron errores en el script de personalización (JSON de traducciones y sintaxis Python), que se corrigieron antes de esta ejecución exitosa. El artefacto APK de depuración generado se conserva en GitHub Actions.
 
 Checklist pendiente:
-1. build completo y pruebas CI;
+1. repetir CI tras los últimos cambios del selector/servicio de voz;
 2. instalar el APK en Android arm64 y comprobar que el motor carga;
 3. descargar y probar Daniela, Ald, Claude y Laura en modo avión;
 4. verificar pronunciación de topónimos, números, nombres de calles y abreviaturas;
