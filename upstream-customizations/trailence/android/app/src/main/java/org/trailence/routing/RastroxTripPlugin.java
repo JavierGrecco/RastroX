@@ -101,9 +101,9 @@ public class RastroxTripPlugin extends Plugin {
     requests.execute(() -> {
       HttpURLConnection connection = null;
       try {
-        String token = (provider.equals("overpass") || provider.equals("osrm") || provider.equals("photon"))
+        String token = (provider.equals("overpass") || provider.equals("overpass-alt") || provider.equals("osrm") || provider.equals("photon"))
           ? null : readSecret(provider);
-        if (!provider.equals("overpass") && !provider.equals("osrm") && !provider.equals("photon") &&
+        if (!provider.equals("overpass") && !provider.equals("overpass-alt") && !provider.equals("osrm") && !provider.equals("photon") &&
             (token == null || token.isEmpty())) {
           throw new IllegalStateException("Falta configurar la credencial de " + provider + ".");
         }
@@ -142,7 +142,7 @@ public class RastroxTripPlugin extends Plugin {
           connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
         } else if (provider.equals("tavily")) {
           connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        } else if (provider.equals("overpass")) {
+        } else if (provider.equals("overpass") || provider.equals("overpass-alt")) {
           connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
         }
 
