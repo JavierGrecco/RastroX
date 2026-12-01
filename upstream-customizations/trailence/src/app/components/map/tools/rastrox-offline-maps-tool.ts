@@ -45,9 +45,9 @@ export class RastroxOfflineMapsTool extends MapTool {
     const dismissed = await alert.onDidDismiss();
 
     if (dismissed.role === 'cartography') {
-      new RastroxImportMapPackTool().execute(ctx);
+      new RastroxImportMapPackTool().execute?.(ctx, new Event('click'));
     } else if (dismissed.role === 'routing') {
-      new RastroxBRouterSegmentsTool().execute(ctx);
+      new RastroxBRouterSegmentsTool().execute?.(ctx, new Event('click'));
     }
   }
 
