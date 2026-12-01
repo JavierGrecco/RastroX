@@ -1209,8 +1209,8 @@ def main() -> None:
     )
     replace_once(
         "src/app/pages/home/home.page.html",
-        "              Trailence\\n            </div>",
-        "              RastroX\\n            </div>",
+        "              Trailence\n            </div>",
+        "              RastroX\n            </div>",
     )
     replace_once(
         "src/app/pages/home/home.page.html",
