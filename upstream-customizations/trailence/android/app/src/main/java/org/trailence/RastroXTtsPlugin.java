@@ -44,25 +44,33 @@ public class RastroXTtsPlugin extends Plugin {
     private static final long MAX_UNPACKED_BYTES = 650L * 1024L * 1024L;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile AudioTrack audioTrack;
+
+    @Override
+    protected void handleOnDestroy() {
+        speechGeneration.incrementAndGet();
+        stopPlayback();
+        worker.shutdownNow();
+        super.handleOnDestroy();
+    }
     private final java.util.concurrent.atomic.AtomicLong speechGeneration = new java.util.concurrent.atomic.AtomicLong();
 
     private static final Voice[] VOICES = new Voice[] {
         new Voice("daniela-ar", "Daniela", "Argentina", "es-AR", "female", true,
             "Alta", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_AR-daniela-high-int8.tar.bz2",
-            "7218f0a119e4c16533ac187f71ab3019f2092f1594e43fef8392ae1f5b64abab", false, false),
+            "7218f0a119e4c16533ac187f71ab3019f2092f1594e43fef8392ae1f5b64abab", false, false, "Piper Voices"),
         new Voice("laura-mx", "Laura", "México", "es-419", "female", true,
             "Alta", "CC BY-NC 4.0 · HirCoir · solo uso no comercial",
             "https://huggingface.co/HirCoir/Piper-TTS-Laura/resolve/c0926e46c65546c8ed21872194ef818ac3454322/es_MX-laura-high.onnx",
-            "c1415da8e5409734e9be7623d34914461674eb1efc83873d5e6332cb61ed1068", true, true),
+            "c1415da8e5409734e9be7623d34914461674eb1efc83873d5e6332cb61ed1068", true, true, "HirCoir"),
         new Voice("ald-mx", "Ald", "México", "es-MX", "male", true,
             "Media", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-ald-medium-int8.tar.bz2",
-            "447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692", false, false),
+            "447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692", false, false, "Piper Voices"),
         new Voice("claude-mx", "Claude", "México", "es-MX", "unknown", false,
             "Alta", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-claude-high-int8.tar.bz2",
-            "0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa", false, false)
+            "0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa", false, false, "Piper Voices")
     };
 
     @PluginMethod
@@ -78,6 +86,7 @@ public class RastroXTtsPlugin extends Plugin {
             item.put("genderVerified", voice.genderVerified);
             item.put("quality", voice.quality);
             item.put("license", voice.license);
+            item.put("attribution", voice.attribution);
             item.put("nonCommercialOnly", voice.nonCommercialOnly);
             item.put("installed", getVoiceDirectory(voice).isDirectory());
             item.put("canInstall", !voice.requiresSharedEspeak || getSharedEspeakDirectory().isDirectory());
@@ -537,15 +546,15 @@ public class RastroXTtsPlugin extends Plugin {
     }
 
     private static final class Voice {
-        final String id, name, region, locale, gender, quality, license, archiveUrl, sha256;
+        final String id, name, region, locale, gender, quality, license, archiveUrl, sha256, attribution;
         final boolean genderVerified, nonCommercialOnly, requiresSharedEspeak;
         Voice(String id, String name, String region, String locale, String gender, boolean genderVerified,
               String quality, String license, String archiveUrl, String sha256,
-              boolean nonCommercialOnly, boolean requiresSharedEspeak) {
+              boolean nonCommercialOnly, boolean requiresSharedEspeak, String attribution) {
             this.id = id; this.name = name; this.region = region; this.locale = locale; this.gender = gender;
             this.genderVerified = genderVerified; this.quality = quality; this.license = license;
             this.archiveUrl = archiveUrl; this.sha256 = sha256; this.nonCommercialOnly = nonCommercialOnly;
-            this.requiresSharedEspeak = requiresSharedEspeak;
+            this.requiresSharedEspeak = requiresSharedEspeak; this.attribution = attribution;
         }
     }
 }
