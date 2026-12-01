@@ -54,6 +54,10 @@ El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, ca
 
 El motor no recurre a servicios remotos. El paquete versionado se genera desde segmentos oficiales semanales `W60_S30.rd5` y `W55_S30.rd5`, verificando fecha, tamaños y SHA-256. El ZIP, manifiesto y checksum se conservan en `data/offline/brouter/` y también se publican como artefacto de CI. El paquete no se incrusta en el APK: se importa desde **Mapas sin conexión** para mantener liviana la instalación. La cobertura tiene límites `[-57.5, -28.5, -53.5, -25.5]`; es parcial y debe validarse con rutas reales, especialmente en bordes y accesos brasileños.
 
+## Calidad y preparación del piloto
+
+La revisión contra Android Core App Quality, Google Play, OWASP MASVS y WCAG 2.2 está documentada en `docs/INDUSTRY_LAUNCH_READINESS.md`, con controles aplicados, decisiones de permisos y una matriz de aceptación para el primer dispositivo.
+
 ## Apariencia y accesibilidad
 
 Ajustes ofrece cuatro modos visuales: **Claro**, **Intermedio** (paleta cálida de bajo brillo), **Oscuro** y **Sistema** (sigue cambios del dispositivo). Los componentes propios comparten tokens de color y foco con Ionic; los overlays GPS y el panel de navegación se adaptan al tema. La suite automatizada comprueba contrastes WCAG AA para las paletas y colores semánticos. Ver `docs/REVISION_UX_VISUAL.md`.
@@ -116,7 +120,7 @@ Documentación:
 - `docs/NAVEGACION_GPS_VOZ.md`
 - `docs/INTEGRACIONES_EXTERNAS.md`
 - `docs/REVISION_UX_VISUAL.md`
-- `docs/REVISION_UX_VISUAL.md`
+- `docs/INDUSTRY_LAUNCH_READINESS.md`
 
 ## Qué desarrollaremos nosotros
 
