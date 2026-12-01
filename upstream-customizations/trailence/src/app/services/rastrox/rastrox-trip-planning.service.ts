@@ -315,7 +315,7 @@ export class RastroxTripPlanningService {
   ): Promise<RastroxTripPlace[]> {
     const settings = this.getSettings();
     const samplePoints = routes.slice(0, 3).flatMap(route =>
-      this.routeSamplePoints(route.geometry.coordinates, Math.max(6, Math.floor(18 / Math.min(3, routes.length))))
+      this.routeSamplePoints(route.geometry.coordinates, Math.max(2, Math.floor(6 / Math.min(3, routes.length))))
     );
     samplePoints.push(destination);
     const around = samplePoints.map(point => {
@@ -323,17 +323,11 @@ export class RastroxTripPlanningService {
       const lon = point.longitude.toFixed(5);
       const radius = settings.searchRadiusMeters;
       return [
-        `node(around:${radius},${lat},${lon})["name"]["tourism"];`,
-        `way(around:${radius},${lat},${lon})["name"]["tourism"];`,
-        `relation(around:${radius},${lat},${lon})["name"]["tourism"];`,
-        `node(around:${radius},${lat},${lon})["name"]["natural"~"waterfall|beach|hot_spring|cave"]; `,
-        `way(around:${radius},${lat},${lon})["name"]["natural"~"waterfall|beach|hot_spring|cave"]; `,
-        `node(around:4500,${lat},${lon})["name"]["historic"];`,
-        `way(around:4500,${lat},${lon})["name"]["historic"];`,
-        `node(around:4500,${lat},${lon})["name"]["amenity"="restaurant"];`,
-        `way(around:4500,${lat},${lon})["name"]["amenity"="restaurant"];`,
-        `node(around:4500,${lat},${lon})["name"]["leisure"~"nature_reserve|park|beach_resort"]; `,
-        `way(around:4500,${lat},${lon})["name"]["leisure"~"nature_reserve|park|beach_resort"]; `,
+        `nwr(around:${radius},${lat},${lon})["name"]["tourism"];`,
+        `nwr(around:${radius},${lat},${lon})["name"]["natural"~"waterfall|beach|hot_spring|cave"];`,
+        `nwr(around:${radius},${lat},${lon})["name"]["historic"];`,
+        `nwr(around:4500,${lat},${lon})["name"]["amenity"="restaurant"];`,
+        `nwr(around:${radius},${lat},${lon})["name"]["leisure"~"nature_reserve|park|beach_resort"];`,
       ].join('\n');
     }).join('\n');
     const query = '[out:json][timeout:45];(\n' + around + '\n);out center tags;';
