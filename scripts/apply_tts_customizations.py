@@ -196,24 +196,62 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
     if not path.is_file():
         raise SystemExit(f"Falta el archivo upstream esperado: {path}")
     current = path.read_text(encoding="utf-8")
-    # Prefer checking the original first: the replacement can be a substring
-    # of an already-updated sibling declaration (for example CSS indentation).
-    count = current.count(before)
-    if count == 0:
-        if after and after in current:
+
+    positions: list[int] = []
+    cursor = 0
+    while True:
+        index = current.find(before, cursor)
+        if index < 0:
+            break
+        positions.append(index)
+        cursor = index + 1
+
+    if after == "":
+        if not positions:
             return
-        if after == "":
-            return
-        raise SystemExit(
-            f"Conflicto de personalización en {relative_path}: "
-            "no se encontró el texto original ni el reemplazo esperado."
-        )
-    if count != 1:
-        raise SystemExit(
-            f"Conflicto de personalización en {relative_path}: "
-            f"texto original={count}, texto RastroX=0."
-        )
-    path.write_text(current.replace(before, after, 1), encoding="utf-8")
+        if len(positions) != 1:
+            raise SystemExit(
+                f"Conflicto de personalización en {relative_path}: "
+                f"texto original={len(positions)}, esperado=1."
+            )
+        index = positions[0]
+        updated = current[:index] + current[index + len(before):]
+    else:
+        after_positions: list[int] = []
+        cursor = 0
+        while True:
+            index = current.find(after, cursor)
+            if index < 0:
+                break
+            after_positions.append(index)
+            cursor = index + 1
+
+        # A replacement may itself contain the original anchor (e.g. an
+        # import line or CSS indentation). Such nested occurrences are already
+        # applied; only replace an original occurrence outside a full target.
+        active_positions = [
+            index for index in positions
+            if not any(
+                target <= index and index + len(before) <= target + len(after)
+                for target in after_positions
+            )
+        ]
+        if not active_positions:
+            if after_positions:
+                return
+            raise SystemExit(
+                f"Conflicto de personalización en {relative_path}: "
+                "no se encontró el texto original ni el reemplazo esperado."
+            )
+        if len(active_positions) != 1:
+            raise SystemExit(
+                f"Conflicto de personalización en {relative_path}: "
+                f"texto original independiente={len(active_positions)}, esperado=1."
+            )
+        index = active_positions[0]
+        updated = current[:index] + after + current[index + len(before):]
+
+    path.write_text(updated, encoding="utf-8")
     print(f"Personalizado: {relative_path}")
 
 
