@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Logger;
 import org.trailence.RastroXTtsPlugin;
+import org.trailence.RastroxVoicePolicy;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -308,12 +309,26 @@ public class RastroxNavigationService extends Service {
     if (RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
       String requestedName = selectedVoiceId.substring("android:".length());
       for (Voice voice : availableVoices) {
-        if (requestedName.equals(voice.getName())) return voice;
+        if (requestedName.equals(voice.getName()) &&
+            RastroxVoicePolicy.isOfflineLatinAmericanSpanish(
+              voice.getLocale() == null ? "" : voice.getLocale().toLanguageTag(),
+              voice.isNetworkConnectionRequired())) {
+          return voice;
+        }
       }
       return null;
     }
 
-    List<Voice> candidates = new ArrayList<>(availableVoices);
+    List<Voice> candidates = new ArrayList<>();
+    for (Voice voice : availableVoices) {
+      String languageTag = voice.getLocale() == null ? "" : voice.getLocale().toLanguageTag();
+      if (RastroxVoicePolicy.isOfflineLatinAmericanSpanish(
+          languageTag, voice.isNetworkConnectionRequired())) {
+        candidates.add(voice);
+      }
+    }
+    if (candidates.isEmpty()) return null;
+
     List<String> preferredRegions = Arrays.asList(
       "419", "AR", "MX", "CO", "US", "CL", "PE", "UY", "PY", "EC", "BO",
       "CR", "PA", "GT", "DO", "SV", "HN", "NI", "VE", "CU"
@@ -321,17 +336,11 @@ public class RastroxNavigationService extends Service {
     Collections.sort(candidates, (a, b) -> {
       Locale al = a.getLocale();
       Locale bl = b.getLocale();
-      int ai = al != null && "es".equalsIgnoreCase(al.getLanguage()) ? 0 : 1;
-      int bi = bl != null && "es".equalsIgnoreCase(bl.getLanguage()) ? 0 : 1;
-      if (ai != bi) return Integer.compare(ai, bi);
       int ar = al == null ? preferredRegions.size() : preferredRegions.indexOf(al.getCountry().toUpperCase(Locale.ROOT));
       int br = bl == null ? preferredRegions.size() : preferredRegions.indexOf(bl.getCountry().toUpperCase(Locale.ROOT));
       if (ar < 0) ar = preferredRegions.size();
       if (br < 0) br = preferredRegions.size();
       if (ar != br) return Integer.compare(ar, br);
-      if (a.isNetworkConnectionRequired() != b.isNetworkConnectionRequired()) {
-        return a.isNetworkConnectionRequired() ? 1 : -1;
-      }
       return a.getName().compareToIgnoreCase(b.getName());
     });
     return candidates.get(0);
