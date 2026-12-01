@@ -44,6 +44,7 @@ public class RastroXTtsPlugin extends Plugin {
     private static final long MAX_UNPACKED_BYTES = 650L * 1024L * 1024L;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile AudioTrack audioTrack;
+    private final java.util.concurrent.atomic.AtomicLong speechGeneration = new java.util.concurrent.atomic.AtomicLong();
 
     private static final Voice[] VOICES = new Voice[] {
         new Voice("daniela-ar", "Daniela", "Argentina", "es-AR", "female", true,
@@ -51,14 +52,14 @@ public class RastroXTtsPlugin extends Plugin {
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_AR-daniela-high-int8.tar.bz2",
             "7218f0a119e4c16533ac187f71ab3019f2092f1594e43fef8392ae1f5b64abab", false, false),
         new Voice("laura-mx", "Laura", "México", "es-419", "female", true,
-            "Alta", "CC BY-NC 4.0 · solo uso no comercial",
-            "https://huggingface.co/HirCoir/Piper-TTS-Laura/resolve/main/es_MX-laura-high.onnx",
-            "0ee2fc8f33622ac35010aab495af4a716dc3da724e38caf9f2aa3ee82a1c1469", true, true),
+            "Alta", "CC BY-NC 4.0 · HirCoir · solo uso no comercial",
+            "https://huggingface.co/HirCoir/Piper-TTS-Laura/resolve/c0926e46c65546c8ed21872194ef818ac3454322/es_MX-laura-high.onnx",
+            "c1415da8e5409734e9be7623d34914461674eb1efc83873d5e6332cb61ed1068", true, true),
         new Voice("ald-mx", "Ald", "México", "es-MX", "male", true,
             "Media", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-ald-medium-int8.tar.bz2",
             "447e82d080719409db08e54a4b6eec2e4b6ba850b98dcaf09d3fc67bf30ff692", false, false),
-        new Voice("claude-mx", "Claude", "México", "es-MX", "male", false,
+        new Voice("claude-mx", "Claude", "México", "es-MX", "unknown", false,
             "Alta", "MIT",
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-claude-high-int8.tar.bz2",
             "0f9fc9c07d2e17bdc0f5f33a657addae92085da85704cb86a861e59d32f3bbfa", false, false)
@@ -165,6 +166,7 @@ public class RastroXTtsPlugin extends Plugin {
             call.reject("Descargá la voz seleccionada para usarla sin conexión");
             return;
         }
+        long generation = speechGeneration.incrementAndGet();
         stopPlayback();
         worker.execute(() -> {
             OfflineTts engine = null;
@@ -190,7 +192,8 @@ public class RastroXTtsPlugin extends Plugin {
                     .build();
                 engine = new OfflineTts(OfflineTtsConfig.builder().setModel(model).build());
                 GeneratedAudio audio = engine.generate(text.trim(), 0, (float) speed);
-                playAudio(audio);
+                if (generation != speechGeneration.get()) return;
+                playAudio(audio, generation);
                 JSObject result = new JSObject();
                 result.put("voiceId", voice.id);
                 result.put("sampleRate", audio.getSampleRate());
@@ -206,11 +209,12 @@ public class RastroXTtsPlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        speechGeneration.incrementAndGet();
         stopPlayback();
         call.resolve();
     }
 
-    private void playAudio(GeneratedAudio audio) throws InterruptedException {
+    private void playAudio(GeneratedAudio audio, long generation) throws InterruptedException {
         float[] samples = audio.getSamples();
         if (samples == null || samples.length == 0) return;
         int sampleRate = audio.getSampleRate();
@@ -222,20 +226,20 @@ public class RastroXTtsPlugin extends Plugin {
         audioTrack = track;
         track.play();
         short[] pcm = new short[4096];
-        for (int offset = 0; offset < samples.length && audioTrack == track; offset += pcm.length) {
+        for (int offset = 0; offset < samples.length && audioTrack == track && generation == speechGeneration.get(); offset += pcm.length) {
             int count = Math.min(pcm.length, samples.length - offset);
             for (int i = 0; i < count; i++) {
                 float value = Math.max(-1.0f, Math.min(1.0f, samples[offset + i]));
                 pcm[i] = (short) Math.round(value * 32767.0f);
             }
             int written = 0;
-            while (written < count && audioTrack == track) {
+            while (written < count && audioTrack == track && generation == speechGeneration.get()) {
                 int n = track.write(pcm, written, count - written);
                 if (n < 0) throw new IllegalStateException("No se pudo reproducir el audio");
                 written += n;
             }
         }
-        while (audioTrack == track && track.getPlaybackHeadPosition() < samples.length) Thread.sleep(20);
+        while (audioTrack == track && generation == speechGeneration.get() && track.getPlaybackHeadPosition() < samples.length) Thread.sleep(20);
         if (audioTrack == track) audioTrack = null;
         try { track.stop(); } catch (Exception ignored) {}
         track.release();
@@ -287,7 +291,7 @@ public class RastroXTtsPlugin extends Plugin {
         File tokens = new File(staging, "tokens.txt");
         downloadAndVerify(voice.archiveUrl, voice.sha256, "SHA-256", rawModel, 120 * 1024 * 1024);
         downloadAndVerify(
-            "https://huggingface.co/HirCoir/Piper-TTS-Laura/resolve/main/es_MX-laura-high.onnx.json",
+            "https://huggingface.co/HirCoir/Piper-TTS-Laura/resolve/f094ac04a60b2c8ee27c4a8c6fec2f2d2066c05e/es_MX-laura-high.onnx.json",
             "ca1251b2638f63e71729089d5f9a950222640e9f", "SHA-1", config, 256 * 1024);
         JSONObject metadata = new JSONObject(readText(config));
         JSONObject language = metadata.getJSONObject("language");
@@ -473,7 +477,7 @@ public class RastroXTtsPlugin extends Plugin {
     }
 
     private String getSelectedVoice() {
-        return getContext().getSharedPreferences(PREFS, 0).getString(SELECTED_VOICE, "daniela-ar");
+        return getContext().getSharedPreferences(PREFS, 0).getString(SELECTED_VOICE, "");
     }
 
     private static Voice findVoice(String id) {
