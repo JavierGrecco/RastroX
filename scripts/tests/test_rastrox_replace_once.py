@@ -49,6 +49,20 @@ class ReplaceOnceTests(unittest.TestCase):
             "    min-height: 48px;\\n  min-height: 48px;\\n",
         )
 
+    def test_replacement_that_contains_its_anchor_is_idempotent(self) -> None:
+        target = self.root / "preferences.ts"
+        anchor = "import { DropFileTarget } from '@trailence/utils/drop-file-target.directive';"
+        replacement = (
+            "import { RastroXTtsService, RastroXTtsVoice } from '@trailence/services/rastrox/rastrox-tts.service';\\n"
+            + anchor
+        )
+        target.write_text(anchor + "\\n", encoding="utf-8")
+        self.customizer.replace_once("preferences.ts", anchor, replacement)
+        self.customizer.replace_once("preferences.ts", anchor, replacement)
+        content = target.read_text(encoding="utf-8")
+        self.assertEqual(content.count("RastroXTtsService"), 1)
+        self.assertEqual(content.count("DropFileTarget"), 1)
+
     def test_empty_replacement_really_removes_permission_and_is_idempotent(self) -> None:
         target = self.root / "AndroidManifest.xml"
         target.write_text(
