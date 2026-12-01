@@ -95,6 +95,8 @@ public class RastroxNavigationService extends Service {
   private String lastInstruction = "Seguí el recorrido marcado.";
   private String speechLanguage = "es-419";
   private boolean speechInitialized;
+  private boolean speechInitializationPending;
+  private String initializedVoiceId = "";
   private boolean speechAvailable;
   private boolean paused;
   private boolean offRoute;
@@ -234,8 +236,10 @@ public class RastroxNavigationService extends Service {
       textToSpeech = null;
     }
     speechInitialized = false;
+    speechInitializationPending = false;
     speechAvailable = false;
     String selectedVoiceId = getSelectedVoiceId();
+    initializedVoiceId = selectedVoiceId == null ? "" : selectedVoiceId;
     if (selectedVoiceId != null && !selectedVoiceId.isEmpty() &&
         !RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
       speechInitialized = true;
@@ -253,7 +257,9 @@ public class RastroxNavigationService extends Service {
       }
       return;
     }
+    speechInitializationPending = true;
     textToSpeech = new TextToSpeech(getApplicationContext(), status -> {
+      speechInitializationPending = false;
       speechInitialized = true;
       if (status == TextToSpeech.SUCCESS) {
         Voice voice = findOfflineLatinSpanishVoice(textToSpeech.getVoices(), selectedVoiceId);
@@ -261,8 +267,9 @@ public class RastroxNavigationService extends Service {
           int result = textToSpeech.setVoice(voice);
           speechAvailable = result == TextToSpeech.SUCCESS;
           if (speechAvailable && (selectedVoiceId == null || selectedVoiceId.isEmpty())) {
+            initializedVoiceId = "android:" + voice.getName();
             getSharedPreferences("rastrox_tts", MODE_PRIVATE).edit()
-              .putString("selected_voice", "android:" + voice.getName()).apply();
+              .putString("selected_voice", initializedVoiceId).apply();
           }
           if (speechAvailable) {
             float selectedSpeed = getSharedPreferences("rastrox_tts", MODE_PRIVATE).getFloat("speed", 1.0f);
@@ -324,7 +331,13 @@ public class RastroxNavigationService extends Service {
     lastInstruction = text;
     preferences().edit().putString(KEY_INSTRUCTION, text).apply();
     String selectedVoiceId = getSelectedVoiceId();
-    if (!RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
+    if (selectedVoiceId != null && !selectedVoiceId.isEmpty() &&
+        !RastroXTtsPlugin.isAndroidVoiceId(selectedVoiceId)) {
+      if (!selectedVoiceId.equals(initializedVoiceId)) {
+        pendingSpeech = text;
+        initializeSpeech();
+        return;
+      }
       if (!RastroXTtsPlugin.isRastroxVoiceAvailable(this, selectedVoiceId)) {
         speechAvailable = false;
         publishCurrent("voice-unavailable", "La navegación GPS sigue activa, pero falta instalar la voz RastroX elegida.");
@@ -333,6 +346,11 @@ public class RastroxNavigationService extends Service {
       speechAvailable = true;
       RastroXTtsPlugin.speakOfflineForNavigation(getApplicationContext(), text);
       publishCurrent("instruction", text);
+      return;
+    }
+    if (!selectedVoiceId.equals(initializedVoiceId) || textToSpeech == null) {
+      pendingSpeech = text;
+      if (!speechInitializationPending) initializeSpeech();
       return;
     }
     if (!speechInitialized) {
@@ -353,7 +371,7 @@ public class RastroxNavigationService extends Service {
   }
 
   private String getSelectedVoiceId() {
-    return getSharedPreferences("rastrox_tts", MODE_PRIVATE).getString("selected_voice", "daniela-ar");
+    return getSharedPreferences("rastrox_tts", MODE_PRIVATE).getString("selected_voice", "");
   }
 
   private void requestGpsUpdates() {
