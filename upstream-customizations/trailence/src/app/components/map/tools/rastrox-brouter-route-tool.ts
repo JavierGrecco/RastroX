@@ -1,8 +1,13 @@
 import * as L from 'leaflet';
 import { AlertController, ToastController } from '@ionic/angular';
+import { firstValueFrom, of } from 'rxjs';
+import { TrailActivity } from '@trailence/model/dto/trail-activity';
+import { TrailSourceType } from '@trailence/model/dto/trail';
+import { TrailCollectionService } from '@trailence/services/database/trail-collection.service';
+import { importGpx } from '@trailence/services/functions/import';
+import { convertBRouterGeoJsonToGpx } from '@trailence/utils/formats/rastrox-brouter-gpx';
 import { RastroxBRouterProfile, RastroxBRouterRegion, RastroxBRouterService } from '@trailence/services/rastrox/rastrox-brouter.service';
 import { MapTool, MapToolContext } from './tool.interface';
-import { of } from 'rxjs';
 
 export class RastroxBRouterRouteTool extends MapTool {
 
@@ -69,8 +74,72 @@ export class RastroxBRouterRouteTool extends MapTool {
     const distanceKm = (result.distanceMeters / 1000).toFixed(1);
     const message = 'Ruta calculada: ' + distanceKm + ' km, +' +
       Math.round(result.ascentMeters) + ' m, perfil ' + result.profile +
-      ', datos ' + result.dataDate + '. Vista temporal; todavía no guardada en Mis recorridos.';
-    await this.notify(ctx, message, 'success', 9000);
+      ', región ' + result.regionName + ', datos ' + result.dataDate + '.';
+    await this.notify(ctx, message, 'success', 8000);
+
+    if (await this.confirmSave(ctx)) {
+      await this.saveRoute(ctx, result, profile);
+    }
+  }
+
+  private async confirmSave(ctx: MapToolContext): Promise<boolean> {
+    const alert = await ctx.injector.get(AlertController).create({
+      header: 'Guardar recorrido',
+      message: '¿Querés guardar esta ruta en Mis recorridos para editarla y exportarla después?',
+      buttons: [
+        {text: 'Solo previsualizar', role: 'cancel'},
+        {text: 'Guardar en Mis recorridos', role: 'confirm'},
+      ],
+    });
+    await alert.present();
+    const dismissed = await alert.onDidDismiss();
+    return dismissed.role === 'confirm';
+  }
+
+  private async saveRoute(
+    ctx: MapToolContext,
+    result: Awaited<ReturnType<RastroxBRouterService['calculateRoute']>>,
+    profile: RastroxBRouterProfile,
+  ): Promise<void> {
+    const collection = await firstValueFrom(ctx.injector.get(TrailCollectionService).getMyTrails$());
+    if (!collection) throw new Error('No se encontró la colección local Mis recorridos.');
+
+    const activities: Record<RastroxBRouterProfile, TrailActivity> = {
+      trekking: TrailActivity.HIKING,
+      fastbike: TrailActivity.ROAD_BIKING,
+      gravel: TrailActivity.GRAVEL_BIKING,
+      mtb: TrailActivity.MOUNTAIN_BIKING,
+    };
+    const name = 'Ruta BRouter · ' + result.regionName;
+    const description = [
+      'Calculada localmente con BRouter ' + result.engineVersion,
+      'Perfil: ' + profile,
+      'Región: ' + result.regionName,
+      'Datos OSM: ' + result.dataDate,
+      'Distancia: ' + (result.distanceMeters / 1000).toFixed(2) + ' km',
+      'Ascenso estimado: ' + Math.round(result.ascentMeters) + ' m',
+      result.attribution,
+    ].join(' · ');
+    const gpx = convertBRouterGeoJsonToGpx(result.geojson, {
+      name,
+      description,
+      activity: activities[profile],
+    });
+    const source = 'RastroX BRouter ' + result.engineVersion + ' · ' +
+      result.regionName + ' · OSM ' + result.dataDate + ' · ' + result.attribution;
+    const imported = importGpx(
+      ctx.injector,
+      gpx,
+      collection.getContentOwner(),
+      collection.uuid,
+      undefined,
+      TrailSourceType.FILE_IMPORT,
+      source,
+      Date.now(),
+    );
+    if (imported.length === 0) throw new Error('BRouter no devolvió un recorrido GPX importable.');
+    await Promise.all(imported.map(item => item.allDone));
+    await this.notify(ctx, 'Ruta guardada en Mis recorridos. Ya podés editarla y exportarla.', 'success', 9000);
   }
 
   private async chooseRegion(ctx: MapToolContext, regions: RastroxBRouterRegion[]): Promise<RastroxBRouterRegion | undefined> {
