@@ -59,6 +59,67 @@
         <ion-button expand="block" fill="outline" (click)="saveSelectedRoute()" [disabled]="loading">
           <ion-icon name="save" slot="start"></ion-icon> Guardar ruta seleccionada en Mis recorridos
         </ion-button>
+        <ion-button expand="block" fill="outline" (click)="inspectOfflineReadiness()" [disabled]="loading || offlineCheckLoading">
+          @if (offlineCheckLoading) { <ion-spinner name="crescent" slot="start"></ion-spinner> } @else { <ion-icon name="shield-checkmark" slot="start"></ion-icon> }
+          Comprobar preparación offline
+        </ion-button>
+        <p class="status-text">La comprobación lee la caché local, la ruta guardada y la voz instalada. No descarga mapas ni consulta servicios externos.</p>
+        @if (offlineReadiness; as offline) {
+          <ion-card class="offline-readiness-card">
+            <ion-card-header>
+              <ion-card-title>Resultado de la preparación</ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <ion-badge [color]="offline.readyToNavigateOffline ? 'success' : 'warning'">
+                {{offline.readyToNavigateOffline ? 'Listo para probar sin conexión' : 'Todavía falta preparar elementos'}}
+              </ion-badge>
+              <p>Ruta revisada: {{(offline.route.distanceMeters / 1000).toFixed(1)}} km · {{offline.route.pointCount}} puntos de geometría.</p>
+              <ion-list lines="full">
+                <ion-item>
+                  <ion-label class="ion-text-wrap">
+                    <h3>Recorrido guardado en el dispositivo</h3>
+                    <p>{{offline.route.saved ? 'El track ya está en Mis recorridos y se puede volver a abrir.' : 'Guardá primero la ruta en Mis recorridos para poder recuperarla después de cerrar la pantalla o reiniciar la app.'}}</p>
+                  </ion-label>
+                  <ion-badge [color]="offline.route.saved ? 'success' : 'warning'">{{offline.route.saved ? 'Guardado' : 'Falta guardar'}}</ion-badge>
+                </ion-item>
+                <ion-item>
+                  <ion-label class="ion-text-wrap">
+                    <h3>Cartografía visual · {{offline.map.layerDisplayName}}</h3>
+                    @for (zoom of offline.map.zooms; track zoom.zoom) {
+                      <p>Zoom {{zoom.zoom}}: {{zoom.missingTiles}} teselas faltantes de {{zoom.requiredTiles}} necesarias.</p>
+                    }
+                    @if (offline.map.error) { <p>{{offline.map.error}}</p> }
+                    @if (offline.analysisTruncated) { <p>El recorrido supera el límite de comprobación automática; no se certifica la cobertura completa.</p> }
+                  </ion-label>
+                  <ion-badge [color]="offline.map.ready ? 'success' : 'warning'">{{offline.map.ready ? 'Cobertura encontrada' : 'Mapa incompleto'}}</ion-badge>
+                </ion-item>
+                <ion-item>
+                  <ion-label class="ion-text-wrap">
+                    <h3>Voz de navegación</h3>
+                    <p>{{offline.voice.ready ? offline.voice.name + ' · ' + offline.voice.locale + ' · instalada para uso offline' : (offline.voice.error || 'No se encontró una voz offline utilizable.')}}</p>
+                  </ion-label>
+                  <ion-badge [color]="offline.voice.ready ? 'success' : 'warning'">{{offline.voice.ready ? 'Lista' : 'Falta voz offline'}}</ion-badge>
+                </ion-item>
+                <ion-item>
+                  <ion-label class="ion-text-wrap">
+                    <h3>Motor BRouter para actividades outdoor</h3>
+                    @if (offline.router.coversRoute) {
+                      <p>La región {{offline.router.regionName}} cubre el recorrido. Perfiles instalados: {{offline.router.profiles.join(', ')}}.</p>
+                    } @else if (offline.router.installed) {
+                      <p>Hay segmentos regionales instalados, pero no se encontró una sola región que cubra todo este recorrido.</p>
+                    } @else {
+                      <p>No se encontró una región BRouter utilizable para todo el recorrido.</p>
+                    }
+                    @if (offline.router.error) { <p>{{offline.router.error}}</p> }
+                    <p>Esta comprobación es informativa: BRouter se utiliza para perfiles outdoor (trekking, MTB y gravel), no para recalcular una ruta de automóvil. No es necesario para seguir un track ya guardado.</p>
+                  </ion-label>
+                  <ion-badge color="medium">{{offline.router.coversRoute ? 'Región compatible' : 'No requerido'}}</ion-badge>
+                </ion-item>
+              </ion-list>
+              <p class="offline-readiness-note">La comprobación no puede confirmar recepción GPS, permisos del teléfono, continuidad con pantalla apagada ni reproducción audible. Esos puntos deben probarse en el Android físico. Para navegación offline, guardá el track, prepará mapa y voz y después activá modo avión manteniendo Ubicación encendida.</p>
+            </ion-card-content>
+          </ion-card>
+        }
         <ion-button expand="block" (click)="navigateSelectedRoute()" [disabled]="loading">
           <ion-icon name="navigate" slot="start"></ion-icon> Navegar en vivo con GPS y voz · también offline
         </ion-button>
