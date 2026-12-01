@@ -162,7 +162,9 @@ export class RastroxDestinationsPage {
     this.mapElements$ = this.destinations$.pipe(
       map(items => [
         ...items.map(item => new SavedDestinationMapElement(item)),
-        ...MISIONES_PLACE_CATALOG.filter(isCatalogPlaceMappable).map(item => new CatalogPlaceMapElement(item)),
+        ...MISIONES_PLACE_CATALOG
+          .filter(item => isCatalogPlaceMappable(item) && !items.some(saved => saved.catalogPlaceId === item.id))
+          .map(item => new CatalogPlaceMapElement(item)),
       ]),
     );
   }
