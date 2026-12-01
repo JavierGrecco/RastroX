@@ -125,8 +125,27 @@ public class RastroXTtsPlugin extends Plugin {
                     Set<android.speech.tts.Voice> available = holder[0].getVoices();
                     if (available != null) {
                         ArrayList<android.speech.tts.Voice> voices = new ArrayList<>(available);
-                        Collections.sort(voices, Comparator.comparing(android.speech.tts.Voice::getName));
+                        Collections.sort(voices, (a, b) -> {
+                            Locale al = a.getLocale();
+                            Locale bl = b.getLocale();
+                            int aSpanish = al != null && "es".equalsIgnoreCase(al.getLanguage()) ? 0 : 1;
+                            int bSpanish = bl != null && "es".equalsIgnoreCase(bl.getLanguage()) ? 0 : 1;
+                            if (aSpanish != bSpanish) return Integer.compare(aSpanish, bSpanish);
+                            boolean aLatin = al != null && isLatinAmericanRegion(al.getCountry());
+                            boolean bLatin = bl != null && isLatinAmericanRegion(bl.getCountry());
+                            if (aLatin != bLatin) return aLatin ? -1 : 1;
+                            if (a.isNetworkConnectionRequired() != b.isNetworkConnectionRequired()) {
+                                return a.isNetworkConnectionRequired() ? 1 : -1;
+                            }
+                            return a.getName().compareToIgnoreCase(b.getName());
+                        });
                         String engineName = holder[0].getDefaultEngine();
+                        String selectedId = getSelectedVoice();
+                        if ((selectedId == null || selectedId.trim().isEmpty()) && !voices.isEmpty()) {
+                            selectedId = ANDROID_VOICE_PREFIX + voices.get(0).getName();
+                            getContext().getSharedPreferences(PREFS, 0).edit()
+                                .putString(SELECTED_VOICE, selectedId).apply();
+                        }
                         for (android.speech.tts.Voice systemVoice : voices) {
                             Locale locale = systemVoice.getLocale();
                             JSObject item = new JSObject();
@@ -392,6 +411,17 @@ public class RastroXTtsPlugin extends Plugin {
                 call.reject("Android rechazó la reproducción de voz.");
             }
         });
+    }
+
+    private static boolean isLatinAmericanRegion(String region) {
+        if (region == null) return false;
+        switch (region.toUpperCase(Locale.ROOT)) {
+            case "419": case "AR": case "MX": case "CO": case "CL": case "PE":
+            case "UY": case "PY": case "EC": case "BO": case "CR": case "PA":
+            case "GT": case "DO": case "SV": case "HN": case "NI": case "VE":
+            case "CU": return true;
+            default: return false;
+        }
     }
 
     public static boolean isAndroidVoiceId(String voiceId) {
