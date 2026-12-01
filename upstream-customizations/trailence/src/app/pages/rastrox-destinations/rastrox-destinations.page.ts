@@ -432,6 +432,14 @@ export class RastroxDestinationsPage {
   async useCurrentLocation(): Promise<void> {
     try {
       const position = await this.geolocation.getCurrentPosition();
+      if (this.editorOpen) {
+        // Keep the active destination/catalog ID; only update its coordinates.
+        this.latitude = String(position.l);
+        this.longitude = String(position.n);
+        this.source = 'gps';
+        this.formError = 'Ubicación GPS cargada. Al guardar se actualizará esta misma ficha y no se creará un duplicado.';
+        return;
+      }
       this.openEditor(undefined, position.l, position.n, 'gps');
     } catch {
       this.formError = this.i18n.texts.pages.rastrox_destinations.gps_error;
