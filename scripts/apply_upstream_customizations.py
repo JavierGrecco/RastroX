@@ -1652,8 +1652,8 @@ def main() -> None:
         "src/app/services/network/network.service.ts",
         "  private count = 0;",
         "\n\n}",
-        "  // Network status intentionally remains false; RastroX does not contact remote servers.\n",
-        "Network status intentionally remains false",
+        "  // Device connectivity only; this does not prove that Internet access is working.\n",
+        "Device connectivity only; no remote probes",
     )
 
     # Local file import only. Do not offer URL import or post-import source/elevation lookups.
