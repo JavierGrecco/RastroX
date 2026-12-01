@@ -148,6 +148,9 @@
                     <ion-icon name="add-circle"></ion-icon>
                   </ion-button>
                 }
+                <ion-button fill="clear" (click)="openGoogleMaps(destination.name, destination.geography?.localityName, destination.geography?.provinceName, destination.geography?.countryName)" aria-label="Consultar en Google Maps">
+                  <ion-icon name="star"></ion-icon>
+                </ion-button>
                 <ion-button fill="clear" (click)="goToDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.show">
                   <ion-icon name="navigate"></ion-icon>
                 </ion-button>
@@ -210,6 +213,9 @@
               }
             </ion-label>
             <ion-buttons slot="end">
+              <ion-button fill="clear" (click)="openGoogleMaps(place.name, place.geography.localityName, place.geography.provinceName, place.geography.countryName)" aria-label="Consultar en Google Maps">
+                <ion-icon name="star"></ion-icon>
+              </ion-button>
               <ion-button fill="clear" (click)="addCatalogPlace(place)" aria-label="Incorporar a mis destinos">
                 <ion-icon name="bookmark"></ion-icon>
               </ion-button>
