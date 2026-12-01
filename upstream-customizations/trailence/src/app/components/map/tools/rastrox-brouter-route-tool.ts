@@ -122,11 +122,11 @@ export class RastroxBRouterRouteTool extends MapTool {
     const addLine = (coordinates: unknown): void => {
       if (!Array.isArray(coordinates)) return;
       const points = coordinates
-        .filter((coordinate): coordinate is number[] =>
-          Array.isArray(coordinate) && coordinate.length >= 2 &&
-          Number.isFinite(coordinate[0]) && Number.isFinite(coordinate[1]) &&
-          Math.abs(coordinate[1]) <= 90 && Math.abs(coordinate[0]) <= 180)
-        )
+        .filter((coordinate): coordinate is number[] => {
+          return Array.isArray(coordinate) && coordinate.length >= 2 &&
+            Number.isFinite(coordinate[0]) && Number.isFinite(coordinate[1]) &&
+            Math.abs(coordinate[1]) <= 90 && Math.abs(coordinate[0]) <= 180;
+        })
         .map(coordinate => ({lat: coordinate[1], lng: coordinate[0]}));
       if (points.length >= 2) segments.push(points);
     };
