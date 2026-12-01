@@ -48,7 +48,7 @@ La revisión toma como base documentación oficial y estándares de referencia:
 | Superficie de ataque | Servicio de geolocalización no exportado; depuración WebView solo en builds DEBUG; se elimina `REQUEST_INSTALL_PACKAGES`, ajeno a la función principal y restringido en Google Play. | Implementado; validación automática |
 | Datos locales | `allowBackup=false` para no incluir recorridos/posiciones locales en Auto Backup de Android. | Implementado con una contrapartida descrita abajo |
 | Build | CI compila FIT Parser, BRouter, suite web y tests Android, y genera un APK debug. | CI verde en el commit visual anterior; esta rama de hardening debe repetir CI |
-| Firma | El artefacto de CI es debug, apto para prueba controlada por instalación directa. No es una release firmada con la clave definitiva. | Fuera del alcance del APK de piloto |
+| Firma | El artefacto de CI es debug, apto para prueba controlada por instalación directa. No es una release firmada con la clave definitiva. | Fuera del alcance del APK de piloto |\n| Privacidad en la app | La política heredada no tenía un aviso RastroX localizado para español. Se genera un aviso específico de piloto y la pantalla usa fallback inglés si falta una traducción. | Implementado; responsable/contacto legal aún por confirmar |
 | Seguridad móvil | Se cubren controles básicos de manifiesto, red y plataforma. No se ha realizado todavía un assessment completo MASVS/MASTG ni pentest. | Pendiente antes de distribución pública |
 
 ### Decisiones que conviene conocer
@@ -57,7 +57,7 @@ La revisión toma como base documentación oficial y estándares de referencia:
 
 **Backup local.** Se desactiva el backup automático de Android para proteger tracks y lugares locales. Consecuencia: al borrar datos, desinstalar o cambiar de teléfono, Android no debe considerarse un mecanismo de recuperación de RastroX. Antes de reinstalar, el usuario debe exportar sus recorridos importantes. El comportamiento de transferencia dispositivo a dispositivo puede variar según fabricante, por lo que no se presenta `allowBackup=false` como garantía criptográfica absoluta.
 
-**Instalación de paquetes.** RastroX no es un administrador de APKs. El permiso restringido `REQUEST_INSTALL_PACKAGES` no es necesario para el APK de piloto; el flavor Android utilizado emplea el stub de actualizador. Si se crea una distribución fuera de tienda en el futuro, las actualizaciones deberán diseñarse respetando consentimiento del sistema y la política de distribución elegida, no reintroduciendo este permiso sin evaluación.
+**Aviso de privacidad.** El piloto muestra un aviso local en español e inglés sobre almacenamiento local, GPS, operaciones online opt-in, descargas de voz y transferencias a proveedores externos. No se presenta como política legal final: la persona o entidad responsable, domicilio/canal de contacto, bases jurídicas y plazos deben confirmarse antes de distribución pública.\n\n**Instalación de paquetes.** RastroX no es un administrador de APKs. El permiso restringido `REQUEST_INSTALL_PACKAGES` no es necesario para el APK de piloto; el flavor Android utilizado emplea el stub de actualizador. Si se crea una distribución fuera de tienda en el futuro, las actualizaciones deberán diseñarse respetando consentimiento del sistema y la política de distribución elegida, no reintroduciendo este permiso sin evaluación.
 
 ## 3. Verificaciones automatizadas agregadas
 
@@ -71,7 +71,7 @@ La revisión toma como base documentación oficial y estándares de referencia:
 - backup local desactivado;
 - filas del menú y panel de GPS de al menos 48 px CSS.
 
-El build inspecciona además el APK final con `aapt`: presencia de `INTERNET` para las operaciones nativas opt-in, ausencia de los dos permisos retirados, `targetSdkVersion 36`, package id esperado `org.rastrox.app` y etiqueta `RastroX`.
+El build inspecciona además el APK final con `aapt`: presencia de `INTERNET` para las operaciones nativas opt-in, ausencia de los dos permisos retirados, `targetSdkVersion 36`, package id esperado `org.rastrox.app` y etiqueta `RastroX`. El manifiesto personalizado comprueba que el servicio GPS y el receiver no se exporten; WebView debugging se habilita solo si el paquete instalado está marcado como debuggable.
 
 Estas comprobaciones validan el manifiesto y los colores declarados, no cada estado real de cada pantalla ni cada biblioteca de terceros.
 
