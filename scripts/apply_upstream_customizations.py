@@ -1096,6 +1096,28 @@ def install_geographic_route_location() -> None:
         "(click)=" + '"location = place; $event.stopPropagation(); $event.preventDefault();"' + ">",
         "(click)=" + '"setLocation(place); $event.stopPropagation(); $event.preventDefault();"' + ">",
     )
+    replace_once(
+        "src/app/components/location-popup/location-popup.component.scss",
+        """app-box-title {
+  margin-top: 5px;
+}""",
+        """.rastrox-geography-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rastrox-geography-hint {
+  margin: 2px 0 10px;
+  color: var(--ion-color-medium);
+  font-size: 12px;
+}
+
+app-box-title {
+  margin-top: 5px;
+}""",
+    )
 def main() -> None:
     if not (UPSTREAM / "package.json").is_file():
         raise SystemExit("No se encontró upstream/trailence-front; ejecutar bootstrap primero.")
