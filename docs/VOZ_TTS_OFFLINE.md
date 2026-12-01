@@ -89,3 +89,16 @@ Las cuatro tarjetas deben aparecer cuando existan cuatro modelos aprobados. Mien
 ## 7. Alcance de este cambio
 
 Este documento deja registrada la investigación y la arquitectura propuesta en una rama separada. No agrega todavía binarios de modelos, no cambia el APK y no afirma que la síntesis offline esté implementada o probada. La integración nativa y la selección visual deben hacerse como la siguiente unidad de desarrollo, una vez que estén cerradas la validación de las cuatro voces y la auditoría de licencias.
+
+## 8. Puntos de integración ya localizados
+
+La revisión del upstream fijado identifica los puntos concretos para implementar el siguiente incremento:
+
+- **Interfaz:** `src/app/pages/preferences/preferences.page.html` y `preferences.page.ts`. La pantalla ya reúne las preferencias de usuario; el selector de voz debe agregarse como sección de navegación/locución, sin crear otra pantalla de ajustes.
+- **Código RastroX:** los archivos propios se agregan bajo `upstream-customizations/trailence/`; `scripts/apply_upstream_customizations.py` los copia al submódulo durante bootstrap/build.
+- **Puente Android:** `android/app/src/main/java/org/trailence/MainActivity.java` registra los plugins Capacitor nativos. El plugin de voz se registra allí y expone al frontend operaciones pequeñas: listar voces, descargar/eliminar modelo, seleccionar, sintetizar y detener.
+- **Persistencia:** guardar el ID de voz y la velocidad en configuración local del dispositivo; el runtime y los modelos no necesitan cuenta ni backend.
+- **Aislamiento:** mantener los modelos y el reproductor en un servicio RastroX separado. Las instrucciones de ruta deben consumir esa interfaz, no llamar directamente a una voz global de WebView.
+
+El PR actual registra esta arquitectura y la auditoría. La siguiente implementación debe fijar una versión de runtime, cerrar el catálogo de cuatro modelos y después añadir el puente y los controles; no se deben copiar librerías nativas ni modelos al repositorio hasta fijar versiones, ABI y licencias.
+
