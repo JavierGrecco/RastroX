@@ -63,6 +63,37 @@ public class RastroxNavigationEngineTest {
   }
 
   @Test
+  public void usesBRouterRoundaboutExitInstructions() {
+    RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(
+      Collections.singletonList(Arrays.asList(
+        new RastroxNavigationEngine.Point(-27.0, -55.0),
+        new RastroxNavigationEngine.Point(-27.0, -54.999)
+      )),
+      Collections.singletonList(new RastroxNavigationEngine.Instruction(
+        -27.0, -54.9995, "RNDB2", 2
+      ))
+    );
+
+    assertEquals(1, route.cues.size());
+    assertEquals("en la rotonda, tomá la segunda salida", route.cues.get(0).instruction);
+  }
+
+  @Test
+  public void ignoresBRouterHintsFarAwayFromRoute() {
+    RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(
+      Collections.singletonList(Arrays.asList(
+        new RastroxNavigationEngine.Point(-27.0, -55.0),
+        new RastroxNavigationEngine.Point(-27.0, -54.999)
+      )),
+      Collections.singletonList(new RastroxNavigationEngine.Instruction(
+        -26.99, -54.9995, "TR", 0
+      ))
+    );
+
+    assertTrue(route.cues.isEmpty());
+  }
+
+  @Test
   public void detectsAnOffRoutePosition() {
     RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(Collections.singletonList(
       Arrays.asList(
