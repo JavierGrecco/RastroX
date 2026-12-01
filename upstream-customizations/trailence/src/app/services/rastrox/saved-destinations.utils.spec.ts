@@ -52,6 +52,27 @@ describe('RastroX saved destinations utilities', () => {
     expect(parseSharedLocation('Cerro Catedral, Bariloche')).toBeUndefined();
   });
 
+
+  it('imports Google Takeout-style GeoJSON properties without losing coordinates', () => {
+    const takeout = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        geometry: {type: 'Point', coordinates: [-55.1, -27.1]},
+        properties: {
+          Title: 'Salto reservado',
+          'Google Maps URL': 'https://www.google.com/maps/place/example',
+        },
+      }],
+    };
+    const imported = parseDestinationsGeoJson(JSON.stringify(takeout));
+    expect(imported.length).toBe(1);
+    expect(imported[0].name).toBe('Salto reservado');
+    expect(imported[0].sourceUrl).toContain('google.com/maps');
+    expect(imported[0].latitude).toBe(-27.1);
+    expect(imported[0].longitude).toBe(-55.1);
+  });
+
   it('round-trips saved destinations through GeoJSON', () => {
     const destinations: SavedDestination[] = [{
       id: 'old-id',
