@@ -10,6 +10,10 @@ function safeText(value: unknown, max: number): string | undefined {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim().slice(0, max) : undefined;
 }
 
+function safePersonalRating(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5 ? value : undefined;
+}
+
 function safeDestinationActivities(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const result = [...new Set(value.filter((v): v is string =>
@@ -167,6 +171,8 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
         sourceUrl: safeText(destination.sourceUrl, 2000),
         access: destination.access,
         verification: destination.verification,
+        personalRating: safePersonalRating(destination.personalRating),
+        personalReview: safeText(destination.personalReview, 4000),
         fishingDetails: destination.category === 'fishing' ? safeFishingDetails(destination.fishingDetails) : undefined,
         fishingVisits: destination.category === 'fishing' ? safeFishingVisits(destination.fishingVisits) : undefined,
       },
@@ -232,6 +238,8 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       ? properties.access as SavedDestination['access'] : undefined;
     const verification = ['user', 'official', 'community', 'needs-review'].includes(properties.verification)
       ? properties.verification as SavedDestination['verification'] : undefined;
+    const personalRating = safePersonalRating(properties.personalRating);
+    const personalReview = safeText(properties.personalReview, 4000);
     const fishingDetails = category === 'fishing' ? safeFishingDetails(properties.fishingDetails) : undefined;
     const fishingVisits = category === 'fishing' ? safeFishingVisits(properties.fishingVisits) : undefined;
     if (description.length > 10000) {
@@ -253,6 +261,8 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       sourceUrl,
       access,
       verification,
+      personalRating,
+      personalReview,
       fishingDetails,
       fishingVisits,
     };
