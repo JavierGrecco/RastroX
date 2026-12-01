@@ -403,7 +403,7 @@ def install_android_plugin() -> None:
         """    implementation project(':capacitor-android')
     implementation "org.apache.commons:commons-compress:1.28.0"
     implementation "commons-io:commons-io:2.20.0"
-    implementation "commons-codec:commons-codec:1.19.0"""",
+    implementation "commons-codec:commons-codec:1.19.0""",
     )
 
 
