@@ -2316,9 +2316,13 @@ import org.trailence.routing.RastroxTripPlugin;
     )
     # Prevent Android from suspending the display during any active RastroX navigation.
     # FLAG_SHOW_WHEN_LOCKED only changes lock-screen presentation; it does not keep pixels on.
-    replace_once(
-        "android/app/src/main/java/org/trailence/TrailencePlugin.java",
-        """  @PluginMethod()
+    trailence_plugin_path = UPSTREAM / "android" / "app" / "src" / "main" / "java" / "org" / "trailence" / "TrailencePlugin.java"
+    if "WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON" in trailence_plugin_path.read_text(encoding="utf-8"):
+        print("Ya personalizado: Android mantiene la pantalla activa durante recorridos")
+    else:
+        replace_once(
+            "android/app/src/main/java/org/trailence/TrailencePlugin.java",
+            """  @PluginMethod()
   public void canKeepOnScreenLock(PluginCall call) {
     call.resolve(new JSObject().put("allowed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1));
   }
@@ -2347,7 +2351,7 @@ import org.trailence.routing.RastroxTripPlugin;
       }
     }
   }""",
-        """  @PluginMethod()
+            """  @PluginMethod()
   public void canKeepOnScreenLock(PluginCall call) {
     call.resolve(new JSObject().put("allowed", true));
   }
@@ -2372,42 +2376,36 @@ import org.trailence.routing.RastroxTripPlugin;
       call.resolve(new JSObject().put("success", false));
     }
   }""",
-    )
+        )
 
     # When native navigation is running, make whichever map is currently visible
     # occupy the app window. A user can still exit it with the existing fullscreen tool.
-    replace_once(
-        "src/app/components/map/map.component.ts",
-        """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);\n    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
-        """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
+    map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
+    map_component_content = map_component_path.read_text(encoding="utf-8")
+    if "status.active && this.visible && !this.isFullScreen" in map_component_content:
+        print("Ya personalizada: pantalla completa automática durante navegación")
+    else:
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
+    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
+            """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, status => {
       this.refreshTools();
       if (status.active && this.visible && !this.isFullScreen) this.enterFullScreen();
       else if (!status.active && this.isFullScreen) this.exitFullScreen();
     }, true);""",
-    )
+        )
 
     # Give the map toolbars enough width for readable labels on narrow phones.
-    replace_once(
-        "src/app/components/map/map.component.html",
-        "[itemMinWidth]=\"32\"",
-        "[itemMinWidth]=\"64\"",
-    )
-    replace_once(
-        "src/app/components/map/map.component.html",
-        "[itemMinWidth]=\"32\"",
-        "[itemMinWidth]=\"64\"",
-    )
-    replace_once(
-        "src/app/components/map/map.component.html",
-        "[itemMaxWidth]=\"32\"",
-        "[itemMaxWidth]=\"64\"",
-    )
-    replace_once(
-        "src/app/components/map/map.component.html",
-        "[itemMaxWidth]=\"32\"",
-        "[itemMaxWidth]=\"64\"",
-    )
+    map_template_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.html"
+    map_template = map_template_path.read_text(encoding="utf-8")
+    if '[itemMinWidth]="64"' not in map_template:
+        replace_once("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"')
+        replace_once("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"')
+    if '[itemMaxWidth]="64"' not in map_template:
+        replace_once("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"')
+        replace_once("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"')
 
     install_geographic_route_location()
 
