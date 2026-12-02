@@ -204,8 +204,8 @@ echo "WebView DevTools ready for PID $APP_PID via $WEBVIEW_SOCKET"
 echo "Running deterministic WebView map fallback test."
 node scripts/android-webview-map-smoke.mjs
 if ! app_is_alive; then echo "RastroX exited during WebView map test."; exit 1; fi
-python3 scripts/validate_emulator_screenshot.py rastrox-webview-home.png
-python3 scripts/validate_emulator_screenshot.py rastrox-webview-map.png
+python3 scripts/validate_emulator_screenshot.py rastrox-emulator-startup.png
+python3 scripts/validate_emulator_screenshot.py rastrox-emulator-map.png
 capture_screen "/data/local/tmp/rastrox-emulator-map.png" "rastrox-emulator-map.png"
 
 if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.app"; then

@@ -122,6 +122,28 @@ jobs:
           test -w /dev/kvm
           ls -l /dev/kvm
 
+      - name: Start virtual display for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v Xvfb >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb
+          fi
+          rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+          Xvfb :99 -screen 0 800x1280x24 -nolisten tcp -noreset > "$RUNNER_TEMP/rastrox-xvfb.log" 2>&1 &
+          for attempt in $(seq 1 20); do
+            if [[ -S /tmp/.X11-unix/X99 ]]; then
+              echo "DISPLAY=:99" >> "$GITHUB_ENV"
+              echo "Xvfb display :99 is ready for Android Emulator."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/rastrox-xvfb.log"
+          echo "::error::Xvfb display :99 did not become ready."
+          exit 1
+
       - name: Install and launch APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -133,7 +155,8 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 600
-          emulator-options: -no-window -no-snapshot -no-snapshot-save -gpu swiftshader_indirect -skin 480x800 -dpi-device 160 -noaudio -no-boot-anim -camera-back none -memory 4096
+          # Keep a real X11 surface under Xvfb so adb screencap can read rendered pixels.
+          emulator-options: -no-snapshot -no-snapshot-save -gpu swiftshader -skin 480x800 -noaudio -no-boot-anim -camera-back none -memory 4096
           script: bash scripts/android-emulator-ci-smoke.sh
       - name: Upload Android emulator smoke evidence
         if: always()
@@ -144,8 +167,6 @@ jobs:
             rastrox-emulator-startup.png
             rastrox-emulator-map.png
             rastrox-emulator-map-smoke.json
-            rastrox-webview-home.png
-            rastrox-webview-map.png
             rastrox-emulator-logcat.txt
             rastrox-emulator-renderer-events.txt
             rastrox-emulator-failure.txt

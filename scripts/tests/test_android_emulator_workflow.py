@@ -85,6 +85,18 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertNotIn('/sdcard/rastrox-emulator-', smoke_source)
         self.assertIn('trap on_error ERR', smoke_source)
         self.assertIn("node scripts/android-webview-map-smoke.mjs", smoke_source)
+        self.assertIn("validate_emulator_screenshot.py rastrox-emulator-startup.png", smoke_source)
+        self.assertIn("validate_emulator_screenshot.py rastrox-emulator-map.png", smoke_source)
+        self.assertIn("      - name: Start virtual display for Android emulator", source)
+        self.assertIn("Xvfb :99 -screen 0 800x1280x24", source)
+        self.assertIn('echo "DISPLAY=:99" >> "$GITHUB_ENV"', source)
+        emulator_step = source.split(
+            "      - name: Install and launch APK on Android emulator", 1
+        )[1].split("      - name:", 1)[0]
+        self.assertNotIn("-no-window", emulator_step)
+        self.assertIn("-gpu swiftshader", emulator_step)
+        self.assertNotIn("rastrox-webview-home.png", source)
+        self.assertNotIn("rastrox-webview-map.png", source)
         self.assertIn("scripts/validate_emulator_screenshot.py rastrox-webview-home.png", smoke_source)
         self.assertIn("scripts/validate_emulator_screenshot.py rastrox-webview-map.png", smoke_source)
         self.assertTrue((ROOT / "scripts/validate_emulator_screenshot.py").is_file())
@@ -111,6 +123,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("fetchInterceptionEnabled", smoke_test)
         self.assertIn("retryOnDisconnect", smoke_test)
         self.assertIn("Page.crash", smoke_test)
+        self.assertNotIn("Page.captureScreenshot", smoke_test)
         self.assertIn("verifyNativeRendererRecovery", smoke_test)
         self.assertIn("recoveredTargetId", smoke_test)
         self.assertIn("rendererRecovery", smoke_test)
