@@ -179,7 +179,7 @@ def validate() -> None:
             fail(f"active navigation must manage the Android screen-awake flag: {marker}")
 
     map_component = read("src/app/components/map/map.component.ts")
-    if "status.active && this.visible && !this.isFullScreen" not in map_component:
+    if "navigationBecameActive && this.visible && !this.isFullScreen" not in map_component:
         fail("visible map must enter fullscreen automatically during active GPS navigation")
     if "else if (!status.active && this.isFullScreen) this.exitFullScreen()" not in map_component:
         fail("map fullscreen must be released when navigation ends")
