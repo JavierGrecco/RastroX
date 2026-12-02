@@ -47,7 +47,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"', smoke_source)
         self.assertIn("-memory 4096", source)
         self.assertIn("emulator-boot-timeout: 1200", source)
-        self.assertIn('APP_PID="$(adb shell pidof org.rastrox.app', smoke_source)
+        self.assertIn('APP_PID="$(get_app_main_pid)"', smoke_source)
         self.assertIn('adb install --no-streaming "$APK"', smoke_source)
         self.assertIn('adb shell am start -n org.rastrox.app/org.trailence.MainActivity', smoke_source)
         self.assertNotIn('adb shell am start -W', smoke_source)
