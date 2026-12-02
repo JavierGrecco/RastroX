@@ -181,7 +181,7 @@ def validate() -> None:
     map_component = read("src/app/components/map/map.component.ts")
     if "navigationBecameActive && this.visible && !this.isFullScreen" not in map_component:
         fail("visible map must enter fullscreen automatically during active GPS navigation")
-    if "else if (!status.active && this.isFullScreen) this.exitFullScreen()" not in map_component:
+    if "else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen()" not in map_component:
         fail("map fullscreen must be released when navigation ends")
     map_template = read("src/app/components/map/map.component.html")
     if map_template.count('[itemMinWidth]="64"') != 2 or map_template.count('[itemMaxWidth]="64"') != 2:
