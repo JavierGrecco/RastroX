@@ -69,7 +69,8 @@ if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.a
   echo "RastroX crashed during Android emulator startup."
   exit 1
 fi
-capture_screen "/sdcard/rastrox-emulator-startup.png" "rastrox-emulator-startup.png"
+# Store captures in app-private device storage; /sdcard depends on the emulated FUSE/media service.
+capture_screen "/data/local/tmp/rastrox-emulator-startup.png" "rastrox-emulator-startup.png"
 
 WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
 echo "Waiting for WebView DevTools socket: $WEBVIEW_SOCKET"
@@ -90,7 +91,7 @@ adb forward tcp:9222 "localabstract:$WEBVIEW_SOCKET"
 
 echo "Running deterministic WebView map fallback test."
 node scripts/android-webview-map-smoke.mjs
-capture_screen "/sdcard/rastrox-emulator-map.png" "rastrox-emulator-map.png"
+capture_screen "/data/local/tmp/rastrox-emulator-map.png" "rastrox-emulator-map.png"
 
 if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.app"; then
   echo "RastroX crashed during Android WebView/map smoke test."
