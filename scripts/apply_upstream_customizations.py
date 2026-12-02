@@ -299,6 +299,27 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
 
 
 
+def replace_exact_count(relative_path: str, before: str, after: str, expected: int) -> None:
+    """Replace a repeated upstream fragment only when its expected count matches."""
+    path = UPSTREAM / relative_path
+    if not path.is_file():
+        raise SystemExit(f"Falta el archivo upstream esperado: {path}")
+    content = path.read_text(encoding="utf-8")
+    before_count = content.count(before)
+    after_count = content.count(after)
+    if before_count == expected:
+        path.write_text(content.replace(before, after), encoding="utf-8")
+        print(f"Personalizado ({expected} coincidencias): {relative_path}")
+        return
+    if before_count == 0 and after_count >= expected:
+        print(f"Ya personalizado ({expected} coincidencias): {relative_path}")
+        return
+    raise SystemExit(
+        f"Conflicto de personalización en {relative_path}: "
+        f"texto original={before_count}, texto RastroX={after_count}, esperado={expected}."
+    )
+
+
 def replace_once_in(path: Path, before: str, after: str, expected: int = 1) -> None:
     if not path.is_file():
         raise SystemExit(f"Falta el archivo esperado: {path}")
@@ -2382,7 +2403,7 @@ import org.trailence.routing.RastroxTripPlugin;
     # occupy the app window. A user can still exit it with the existing fullscreen tool.
     map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
     map_component_content = map_component_path.read_text(encoding="utf-8")
-    if "status.active && this.visible && !this.isFullScreen" in map_component_content:
+    if "navigationBecameActive && this.visible && !this.isFullScreen" in map_component_content:
         print("Ya personalizada: pantalla completa automática durante navegación")
     else:
         replace_once(
@@ -2390,22 +2411,20 @@ import org.trailence.routing.RastroxTripPlugin;
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
+    let rastroxNavigationWasActive = false;
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, status => {
+      const navigationBecameActive = status.active && !rastroxNavigationWasActive;
+      const navigationBecameInactive = !status.active && rastroxNavigationWasActive;
+      rastroxNavigationWasActive = status.active;
       this.refreshTools();
-      if (status.active && this.visible && !this.isFullScreen) this.enterFullScreen();
-      else if (!status.active && this.isFullScreen) this.exitFullScreen();
+      if (navigationBecameActive && this.visible && !this.isFullScreen) this.enterFullScreen();
+      else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen();
     }, true);""",
         )
 
     # Give the map toolbars enough width for readable labels on narrow phones.
-    map_template_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.html"
-    map_template = map_template_path.read_text(encoding="utf-8")
-    if '[itemMinWidth]="64"' not in map_template:
-        replace_once("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"')
-        replace_once("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"')
-    if '[itemMaxWidth]="64"' not in map_template:
-        replace_once("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"')
-        replace_once("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"')
+    replace_exact_count("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"', 2)
+    replace_exact_count("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"', 2)
 
     install_geographic_route_location()
 
