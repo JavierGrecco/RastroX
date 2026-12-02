@@ -34,6 +34,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("settings put global airplane_mode_on 1", smoke_source)
         self.assertIn("svc bluetooth disable", smoke_source)
         self.assertIn("svc wifi disable", smoke_source)
+        self.assertIn("AVD profile: airplane mode on, Wi-Fi off, Bluetooth off", smoke_source)
         self.assertNotIn(r"\nadb shell df -h /data", smoke_source)
         self.assertIn("app_is_alive", smoke_source)
         self.assertIn("trap on_exit EXIT", smoke_source)

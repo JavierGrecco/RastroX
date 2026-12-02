@@ -71,6 +71,7 @@ adb shell settings put global airplane_mode_on 1 || true
 adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1 || true
 adb shell svc bluetooth disable || true
 adb shell svc wifi disable || true
+echo "AVD profile: airplane mode on, Wi-Fi off, Bluetooth off"
 sleep 20
 
 echo "Installing APK without streaming."
