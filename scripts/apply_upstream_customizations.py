@@ -2424,7 +2424,7 @@ import org.trailence.routing.RastroxTripPlugin;
 
     # Do not expose the manual screen-lock toggle while navigation owns the awake flag.
     map_component_content = map_component_path.read_text(encoding="utf-8")
-    if "rastroxNavigationService.status$" in map_component_content and "phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;" in map_component_content:
+    if "this.mapGeolocation.recorder.current$" in map_component_content and "phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;" in map_component_content:
         print("Ya personalizado: bloqueo de pantalla protegido durante navegación")
     else:
         replace_once(
