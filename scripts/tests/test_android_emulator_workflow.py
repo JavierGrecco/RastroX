@@ -35,7 +35,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("target: aosp_atd", source)
         self.assertIn("cores: 4", source)
         self.assertIn('sdkmanager "platforms;android-36" "build-tools;36.0.0"', source)
-        self.assertIn("-gpu swiftshader_indirect", source)
+        self.assertIn("-gpu swiftshader", source)
         self.assertIn("-no-snapshot -no-snapshot-save", source)
         self.assertIn("-skin 480x800 -dpi-device 160", source)
         self.assertIn("reactivecircus/android-emulator-runner@v2", source)
