@@ -3,6 +3,7 @@ import {
   hasPublicRerouteAccess,
   isNearestPublicStreet,
   isStreetOnlyReroute,
+  mapOpenRouteServiceTurnType,
 } from './rastrox-road-reroute.utils';
 
 describe('RastroX street-only reroute policy', () => {
@@ -69,6 +70,23 @@ describe('RastroX street-only reroute policy', () => {
       tags: {highway: 'residential', access: 'private'},
       geometry: [{lat: 0.00001, lon: -0.001}, {lat: 0.00001, lon: 0.001}],
     }])).toBeFalse();
+  });
+
+  it('maps ORS turns to native Spanish guidance cues without duplicating roundabout exits', () => {
+    expect(mapOpenRouteServiceTurnType(0)).toBe('TL');
+    expect(mapOpenRouteServiceTurnType(1)).toBe('TR');
+    expect(mapOpenRouteServiceTurnType(2)).toBe('TSHL');
+    expect(mapOpenRouteServiceTurnType(3)).toBe('TSHR');
+    expect(mapOpenRouteServiceTurnType(4)).toBe('TSLL');
+    expect(mapOpenRouteServiceTurnType(5)).toBe('TSLR');
+    expect(mapOpenRouteServiceTurnType(7)).toBe('RNDB');
+    expect(mapOpenRouteServiceTurnType(8)).toBeUndefined();
+    expect(mapOpenRouteServiceTurnType(9)).toBe('TU');
+    expect(mapOpenRouteServiceTurnType(12)).toBe('KL');
+    expect(mapOpenRouteServiceTurnType(13)).toBe('KR');
+    expect(mapOpenRouteServiceTurnType(6)).toBeUndefined();
+    expect(mapOpenRouteServiceTurnType(99)).toBeUndefined();
+    expect(mapOpenRouteServiceTurnType('0')).toBeUndefined();
   });
 
 });
