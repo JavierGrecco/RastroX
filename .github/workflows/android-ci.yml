@@ -135,7 +135,7 @@ jobs:
             echo "::error::Android QEMU binary is missing: $QEMU_BIN"
             exit 1
           fi
-          missing_libraries="$(ldd "$QEMU_BIN" | grep 'not found' || true)"
+          missing_libraries="$(LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib" ldd "$QEMU_BIN" | grep 'not found' || true)"
           if [[ -n "$missing_libraries" ]]; then
             echo "::error::Android QEMU has unresolved shared libraries:"
             echo "$missing_libraries"
