@@ -6,19 +6,27 @@ WORKFLOW = ROOT / ".github/workflows/android-ci.yml"
 
 
 class AndroidEmulatorWorkflowTests(unittest.TestCase):
-    def test_linux_emulator_explicitly_allows_software_cpu_emulation(self) -> None:
+    def test_linux_emulator_enables_kvm_instead_of_software_cpu_emulation(self) -> None:
         source = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('ANDROID_I_WANT_MY_TCG: "yes"', source)
+        self.assertNotIn("ANDROID_I_WANT_MY_TCG", source)
+        self.assertIn("      - name: Enable KVM group permissions", source)
+        kvm_step = source.split(
+            "      - name: Enable KVM group permissions", 1
+        )[1].split("      - name:", 1)[0]
+        self.assertIn("sudo udevadm control --reload-rules", kvm_step)
+        self.assertIn("sudo udevadm trigger --name-match=kvm", kvm_step)
+        self.assertIn("test -e /dev/kvm", kvm_step)
+        self.assertIn("test -r /dev/kvm", kvm_step)
+        self.assertIn("test -w /dev/kvm", kvm_step)
         step = source.split(
             "      - name: Install and launch APK on Android emulator", 1
         )[1].split("      - name:", 1)[0]
-        self.assertLess(step.index("        env:"), step.index("        with:"))
         self.assertEqual(step.count("        with:"), 1)
-        self.assertIn('          ANDROID_I_WANT_MY_TCG: "yes"', step)
+        self.assertLess(source.index("      - name: Enable KVM group permissions"), source.index("      - name: Install and launch APK on Android emulator"))
         self.assertIn("emulator-boot-timeout: 600", source)
         self.assertIn("api-level: 35", source)
         self.assertIn("target: aosp_atd", source)
-        self.assertIn("cores: 2", source)
+        self.assertIn("cores: 4", source)
         self.assertIn('sdkmanager "platforms;android-36" "build-tools;36.0.0"', source)
         self.assertIn("-gpu swiftshader_indirect", source)
         self.assertIn("-no-snapshot -no-snapshot-save", source)
@@ -53,6 +61,10 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('MISSING_APP_PID_COUNT=$((MISSING_APP_PID_COUNT + 1))', smoke_source)
         self.assertIn('if [[ "$MISSING_APP_PID_COUNT" -ge 3 ]]; then', smoke_source)
         self.assertIn("main process exited while waiting for WebView DevTools", smoke_source)
+        self.assertIn('RastroX WebView renderer exited: didCrash=true', smoke_source)
+        self.assertIn('RENDERER_CRASH_COUNT" -ge 2', smoke_source)
+        self.assertIn('adb logcat -v brief -s Capacitor:E', smoke_source)
+        self.assertIn('RENDERER_MONITOR_LOG="rastrox-emulator-renderer-events.txt"', smoke_source)
         self.assertIn('current_pid" == "$APP_PID"', smoke_source)
         self.assertIn('WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"', smoke_source)
         self.assertIn("-memory 4096", source)

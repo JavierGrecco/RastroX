@@ -4,14 +4,30 @@ set -Eeuo pipefail
 APK="upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk"
 FAILURE_REPORT="rastrox-emulator-failure.txt"
 
+RENDERER_MONITOR_LOG="rastrox-emulator-renderer-events.txt"
+RENDERER_MONITOR_PID=""
+
+stop_renderer_monitor() {
+  if [[ -n "${RENDERER_MONITOR_PID:-}" ]]; then
+    kill "$RENDERER_MONITOR_PID" 2>/dev/null || true
+    wait "$RENDERER_MONITOR_PID" 2>/dev/null || true
+    RENDERER_MONITOR_PID=""
+  fi
+}
+
 on_error() {
   local status="$?"
   trap - ERR
+  stop_renderer_monitor
   {
     echo "RastroX Android emulator smoke failed (exit $status)."
     echo "UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "APK: $APK"
     if [[ -s "$APK" ]]; then sha256sum "$APK"; fi
+    if [[ -s "$RENDERER_MONITOR_LOG" ]]; then
+      echo "WebView renderer events:" 
+      tail -n 80 "$RENDERER_MONITOR_LOG"
+    fi
   } > "$FAILURE_REPORT"
   adb logcat -d -v threadtime > rastrox-emulator-logcat.txt 2>&1 || true
   adb shell dumpsys meminfo org.rastrox.app >> "$FAILURE_REPORT" 2>&1 || true
@@ -25,6 +41,7 @@ on_error() {
 }
 on_exit() {
   local status="$?"
+  stop_renderer_monitor
   if [[ "$status" -ne 0 && ! -s "$FAILURE_REPORT" ]]; then
     echo "RastroX Android emulator smoke exited explicitly (exit $status)." > "$FAILURE_REPORT"
     echo "UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$FAILURE_REPORT"
@@ -82,10 +99,14 @@ echo "RastroX package flags: ${PACKAGE_FLAGS:-not reported}"
 echo "Verifying debug access through run-as."
 adb shell run-as org.rastrox.app id
 
-# Do not use am start -W: under TCG Android can report a 37-second timeout
-# despite the activity having been successfully launched and resumed.
+# Do not use am start -W: slow emulated guests can report a false launch timeout
+# even when the activity has actually been launched and resumed.
 echo "Launching RastroX without blocking on ActivityManager's wait result."
 adb shell am start -n org.rastrox.app/org.trailence.MainActivity
+
+# Observe native WebView renderer exits independently of the long-lived app PID.
+adb logcat -v brief -s Capacitor:E > "$RENDERER_MONITOR_LOG" 2>&1 &
+RENDERER_MONITOR_PID=$!
 
 get_app_main_pid() {
   local pids
@@ -127,14 +148,20 @@ app_is_alive() {
   [[ -n "$current_pid" && "$current_pid" == "$APP_PID" ]]
 }
 
-# TCG can restart Chromium while its first native initialization is running. Track package PID and re-forward.
-# Fail after 3 consecutive missing main-process samples instead of spending 6+ minutes polling a dead app.
+# Chromium may restart its renderer while initializing. Track package PID and re-forward.
+# Fail quickly on a dead app or a repeated native renderer crash instead of polling indefinitely.
 WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
 FORWARDED_PID=""
 DEVTOOLS_READY=false
 DEVTOOLS_MAX_ATTEMPTS=90
 MISSING_APP_PID_COUNT=0
 for attempt in $(seq 1 "$DEVTOOLS_MAX_ATTEMPTS"); do
+  RENDERER_CRASH_COUNT="$(grep -cF 'RastroX WebView renderer exited: didCrash=true' "$RENDERER_MONITOR_LOG" 2>/dev/null || true)"
+  if [[ "$RENDERER_CRASH_COUNT" -ge 2 ]]; then
+    echo "WebView renderer crashed repeatedly before DevTools became ready ($RENDERER_CRASH_COUNT crashes)."
+    tail -n 80 "$RENDERER_MONITOR_LOG" || true
+    exit 1
+  fi
   CURRENT_PID="$(get_app_main_pid)"
   if [[ -z "$CURRENT_PID" ]]; then
     MISSING_APP_PID_COUNT=$((MISSING_APP_PID_COUNT + 1))
@@ -184,6 +211,7 @@ if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.a
   exit 1
 fi
 
+stop_renderer_monitor
 adb logcat -d -v threadtime > rastrox-emulator-logcat.txt
 test -s rastrox-emulator-startup.png
 test -s rastrox-emulator-map.png

@@ -82,17 +82,24 @@ jobs:
       - name: Build RastroX Android debug APK
         run: ./scripts/rastrox.sh build-debug
 
+      - name: Enable KVM group permissions
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          ls -l /dev/kvm
+
       - name: Install and launch APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          # Build still targets SDK 36; use Android 15 AOSP ATD for a lean runtime image.
+          # Build still targets SDK 36; run Android 15 AOSP ATD with hardware acceleration.
           api-level: 35
           arch: x86_64
-          # AOSP ATD omits Google Play services and nonessential apps that repeatedly ANR under TCG.
           target: aosp_atd
-          cores: 2
+          cores: 4
           profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 600
@@ -108,6 +115,7 @@ jobs:
             rastrox-emulator-map.png
             rastrox-emulator-map-smoke.json
             rastrox-emulator-logcat.txt
+            rastrox-emulator-renderer-events.txt
             rastrox-emulator-failure.txt
           if-no-files-found: warn
           retention-days: 14
