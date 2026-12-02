@@ -3,6 +3,8 @@ import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core
 import { BehaviorSubject } from 'rxjs';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 import { ScreenLockService } from '@trailence/services/screen-lock/screen-lock.service';
+import { RastroxTripPlanningService } from '@trailence/services/rastrox/rastrox-trip-planning.service';
+import { RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
 
 export interface RastroxNavigationTurnHint {
   latitude: number;
@@ -29,6 +31,10 @@ export interface RastroxNavigationStatus {
   progress: number;
   offRoute: boolean;
   arrived: boolean;
+  currentLatitude?: number;
+  currentLongitude?: number;
+  gpsAccuracyMeters?: number;
+  currentFixTimestampMs?: number;
 }
 
 interface NativeNavigationPlugin {
@@ -43,6 +49,7 @@ interface NativeNavigationPlugin {
   resumeNavigation(): Promise<{accepted: boolean}>;
   repeatInstruction(): Promise<{accepted: boolean}>;
   stopNavigation(): Promise<{accepted: boolean}>;
+  replaceNavigationRoute(options: {segments: number[][][]; turnHints?: RastroxNavigationTurnHint[]}): Promise<{accepted: boolean}>;
   getStatus(): Promise<Partial<RastroxNavigationStatus>>;
   openVoiceSettings(): Promise<{opened: boolean}>;
   addListener(
@@ -74,16 +81,29 @@ export class RastroxNavigationService {
   private readonly _status$ = new BehaviorSubject<RastroxNavigationStatus>(INACTIVE_STATUS);
   private listener?: PluginListenerHandle;
   private listenerSetup?: Promise<void>;
+  private routeContext?: {
+    name: string;
+    destination: {latitude: number; longitude: number};
+    enabled: boolean;
+    profile?: RastroxStreetRerouteProfile;
+    attempts: number;
+    lastAttemptAt: number;
+  };
+  private rerouteInProgress = false;
+  private readonly maxStreetRerouteAttempts = 2;
+  private readonly streetRerouteCooldownMs = 60000;
 
   public readonly status$ = this._status$.asObservable();
   public get status(): RastroxNavigationStatus { return this._status$.value; }
   public get active(): boolean { return this._status$.value.active; }
   public get paused(): boolean { return this._status$.value.paused; }
   public get supported(): boolean { return Capacitor.getPlatform() === 'android'; }
+  public get streetRerouteEnabled(): boolean { return this.routeContext?.enabled === true; }
 
   constructor(
     private readonly geolocation: GeolocationService,
     private readonly screenLock: ScreenLockService,
+    private readonly tripPlanning: RastroxTripPlanningService,
   ) {
     if (this.supported) {
       this.listenerSetup = nativeNavigation.addListener('guidanceUpdate', event => {
@@ -99,6 +119,7 @@ export class RastroxNavigationService {
     name: string,
     sourceSegments: Array<Array<{lat: number; lng: number}>>,
     sourceHints: RastroxNavigationTurnHint[] = [],
+    rerouteOptions: {enabled?: boolean; profile?: RastroxStreetRerouteProfile} = {},
   ): Promise<RastroxNavigationStatus> {
     this.assertSupported();
     const segments = this.toNativeSegments(sourceSegments);
@@ -107,6 +128,17 @@ export class RastroxNavigationService {
     }
     await this.geolocation.needsPermission();
     await this.ensureListener();
+    const finalPoint = [...sourceSegments].reverse().find(segment => segment.length >= 2)?.at(-1);
+    this.routeContext = finalPoint && Number.isFinite(finalPoint.lat) && Number.isFinite(finalPoint.lng)
+      ? {
+          name: name || 'Recorrido',
+          destination: {latitude: finalPoint.lat, longitude: finalPoint.lng},
+          enabled: rerouteOptions.enabled === true && !!rerouteOptions.profile,
+          profile: rerouteOptions.profile,
+          attempts: 0,
+          lastAttemptAt: 0,
+        }
+      : undefined;
     await nativeNavigation.startNavigation({
       name: name || 'Recorrido',
       mode: 'route',
@@ -136,6 +168,7 @@ export class RastroxNavigationService {
    */
   public async startActivity(name: string): Promise<RastroxNavigationStatus> {
     this.assertSupported();
+    this.routeContext = undefined;
     await this.geolocation.needsPermission();
     await this.ensureListener();
     await nativeNavigation.startNavigation({
@@ -155,6 +188,22 @@ export class RastroxNavigationService {
     });
     void this.refreshStatus();
     return this._status$.value;
+  }
+
+  /** Enable online auto-recalculation after the user explicitly consents. */
+  public async enableStreetReroute(profile: RastroxStreetRerouteProfile): Promise<void> {
+    if (!this.active || this.status.mode !== 'route' || !this.routeContext) {
+      throw new Error('El recálculo por calles requiere una ruta cargada y navegación activa.');
+    }
+    this.routeContext.enabled = true;
+    this.routeContext.profile = profile;
+    this.routeContext.attempts = 0;
+    this.routeContext.lastAttemptAt = 0;
+    if (this.status.offRoute) void this.tryStreetReroute(this.status);
+  }
+
+  public disableStreetReroute(): void {
+    if (this.routeContext) this.routeContext.enabled = false;
   }
 
   public async pause(): Promise<void> {
@@ -211,6 +260,53 @@ export class RastroxNavigationService {
     this._status$.next(next);
     if (previous.active !== next.active || previous.paused !== next.paused) {
       void this.setScreenAwake(next.active && !next.paused);
+    }
+    if (previous.offRoute && !next.offRoute && this.routeContext) {
+      this.routeContext.attempts = 0;
+    }
+    if (!previous.offRoute && next.offRoute) void this.tryStreetReroute(next);
+    if (!next.active) this.routeContext = undefined;
+  }
+
+  private async tryStreetReroute(status: RastroxNavigationStatus): Promise<void> {
+    const context = this.routeContext;
+    if (!context?.enabled || !context.profile || this.rerouteInProgress ||
+        !status.active || status.paused || !status.offRoute ||
+        context.attempts >= this.maxStreetRerouteAttempts) return;
+    const latitude = status.currentLatitude;
+    const longitude = status.currentLongitude;
+    const accuracy = status.gpsAccuracyMeters;
+    const fixTime = status.currentFixTimestampMs;
+    const fixAge = fixTime === undefined ? Number.POSITIVE_INFINITY : Date.now() - fixTime;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        !Number.isFinite(accuracy) || accuracy! > 35 ||
+        !Number.isFinite(fixAge) || fixAge < 0 || fixAge > 45000) {
+      this.applyStatus({message: 'Desvío detectado. Espero una posición GPS reciente y precisa antes de recalcular.'});
+      return;
+    }
+    if (Date.now() - context.lastAttemptAt < this.streetRerouteCooldownMs) return;
+
+    this.rerouteInProgress = true;
+    context.attempts++;
+    context.lastAttemptAt = Date.now();
+    try {
+      const origin = {latitude: latitude!, longitude: longitude!};
+      const onStreet = await this.tripPlanning.isEligibleForStreetReroute(origin, context.profile);
+      if (!onStreet) {
+        this.applyStatus({message: 'No recalculo automáticamente: la posición no está sobre una calle pública confirmada. Se conserva el recorrido original.'});
+        return;
+      }
+      const route = await this.tripPlanning.calculateStreetReroute(origin, context.destination, context.profile);
+      const segments = this.toNativeSegments([route.coordinates.map(([lon, lat]) => ({lat, lng: lon}))]);
+      if (segments.length === 0) throw new Error('La nueva ruta no tiene suficientes puntos GPS.');
+      const accepted = await nativeNavigation.replaceNavigationRoute({segments, turnHints: route.turnHints});
+      if (!accepted.accepted) throw new Error('Android no aceptó la ruta alternativa.');
+      this.applyStatus({status: 'reroute-requested', message: 'Ruta alternativa de calles calculada. Aplicándola al navegador GPS.'});
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.applyStatus({message: 'No se pudo recalcular por calles. Mantengo el recorrido original. ' + detail});
+    } finally {
+      this.rerouteInProgress = false;
     }
   }
 
