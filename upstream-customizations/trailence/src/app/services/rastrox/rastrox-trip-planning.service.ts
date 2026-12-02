@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { isNearestPublicStreet, isStreetOnlyReroute, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
+import { isNearestPublicStreet, isStreetOnlyReroute, mapOpenRouteServiceTurnType, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
 
@@ -642,18 +642,12 @@ export class RastroxTripPlanningService {
       throw new Error('La alternativa incluye caminos, senderos o tipos de vía no confirmados. Se conserva el recorrido original.');
     }
 
-    const commands: Record<number, string> = {
-      0: 'TL', 1: 'TR', 2: 'TSHL', 3: 'TSHR', 4: 'TSLL', 5: 'TSLR',
-      6: 'C', 7: 'RNDB', 8: 'RNLB', 9: 'TU', 10: 'C', 11: 'C',
-      12: 'KL', 13: 'KR',
-    };
     const turnHints = (feature.properties?.segments ?? []).flatMap(segment =>
       (segment.steps ?? []).flatMap(step => {
         const trackIndex = Number(step.way_points?.[0] ?? -1);
         const coordinate = coordinates[trackIndex];
-        const command = commands[Number(step.type)];
-        if (!command || trackIndex < 0 || !coordinate || coordinate.length < 2 ||
-            Number(step.type) === 6 || Number(step.type) === 10 || Number(step.type) === 11) return [];
+        const command = mapOpenRouteServiceTurnType(step.type);
+        if (!command || trackIndex < 0 || !coordinate || coordinate.length < 2) return [];
         return [{
           latitude: Number(coordinate[1]),
           longitude: Number(coordinate[0]),
