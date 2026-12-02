@@ -302,6 +302,25 @@ async function verifyNativeRendererRecovery() {
   return recoveredHome;
 }
 
+
+async function captureWebViewScreenshot(outputPath) {
+  await send('Page.enable');
+  const result = await send('Page.captureScreenshot', {
+    format: 'png',
+    fromSurface: true,
+    captureBeyondViewport: true,
+  });
+  if (!result.data) throw new Error('Page.captureScreenshot no devolvió datos PNG.');
+  const bytes = Buffer.from(result.data, 'base64');
+  if (bytes.length < 1000) {
+    throw new Error('Captura WebView inesperadamente pequeña (' + bytes.length + ' bytes).');
+  }
+  await writeFile(outputPath, bytes);
+  diagnostics.screenshots ??= {};
+  diagnostics.screenshots[outputPath] = {bytes: bytes.length};
+  console.log('WebView screenshot captured:', outputPath, bytes.length, 'bytes');
+}
+
 async function main() {
   fetchInterceptionEnabled = true;
   await connectCdp();
@@ -311,6 +330,7 @@ async function main() {
   if (!home || home.actionCount < 3) {
     throw new Error('No apareció el hub principal de RastroX en el WebView: ' + JSON.stringify(home));
   }
+  await captureWebViewScreenshot('rastrox-webview-home.png');
 
   const opened = await evaluate(`(() => {
     const actions = document.querySelectorAll('button.hub-action');
@@ -348,6 +368,9 @@ async function main() {
     finalState.loadedTileCount > 0 &&
     diagnostics.fetchFailures > 0 &&
     diagnostics.directImageResponses > 0;
+  if (diagnostics.passed) {
+    await captureWebViewScreenshot('rastrox-webview-map.png');
+  }
   await send('Fetch.disable');
   await writeFile('rastrox-emulator-map-smoke.json', JSON.stringify(diagnostics, null, 2));
   if (!diagnostics.passed) {

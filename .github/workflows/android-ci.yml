@@ -144,6 +144,8 @@ jobs:
             rastrox-emulator-startup.png
             rastrox-emulator-map.png
             rastrox-emulator-map-smoke.json
+            rastrox-webview-home.png
+            rastrox-webview-map.png
             rastrox-emulator-logcat.txt
             rastrox-emulator-renderer-events.txt
             rastrox-emulator-failure.txt
