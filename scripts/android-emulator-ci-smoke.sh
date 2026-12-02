@@ -65,14 +65,14 @@ adb shell am force-stop com.android.settings || true
 adb shell df -h /data
 adb shell free -h
 
-# The WebView fallback smoke test runs fully offline. Quiet simulated radios and
-# telephony before launch; under TCG they otherwise compete with WebView startup.
-adb shell settings put global airplane_mode_on 1 || true
-adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1 || true
+# The native shell loads https://trailence.org, so keep network access enabled.
+# Only disable Bluetooth to avoid unnecessary radio work in the TCG guest.
+adb shell settings put global airplane_mode_on 0 || true
+adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
+adb shell svc wifi enable || true
 adb shell svc bluetooth disable || true
-adb shell svc wifi disable || true
-echo "AVD profile: airplane mode on, Wi-Fi off, Bluetooth off"
-sleep 20
+echo "AVD profile: network enabled, Wi-Fi on, Bluetooth off"
+sleep 5
 
 echo "Installing APK without streaming."
 adb install --no-streaming "$APK"
