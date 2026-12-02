@@ -92,8 +92,8 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
           script: bash scripts/android-emulator-ci-smoke.sh
       - name: Upload Android emulator smoke evidence
         uses: actions/upload-artifact@v4

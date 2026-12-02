@@ -7,7 +7,13 @@ echo "APK preparada:"
 ls -lh "$APK"
 sha256sum "$APK"
 
-adb install "$APK"
+# Keep the APK push separate from Package Manager; direct streaming is
+# unreliable for this 115 MB debug package on a software-emulated API 36 AVD.
+adb wait-for-device
+adb shell getprop sys.boot_completed | grep -qx "1"
+adb shell df -h /data
+adb shell free -h
+adb install --no-streaming "$APK"
 adb shell am start -W -n org.rastrox.app/org.trailence.MainActivity
 for attempt in $(seq 1 30); do
   if adb shell pidof org.rastrox.app >/dev/null 2>&1; then
