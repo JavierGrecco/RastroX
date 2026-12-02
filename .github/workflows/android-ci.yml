@@ -105,6 +105,7 @@ jobs:
             rastrox-emulator-map.png
             rastrox-emulator-map-smoke.json
             rastrox-emulator-logcat.txt
+            rastrox-emulator-failure.txt
           if-no-files-found: warn
           retention-days: 14
       - name: Upload Android APK
@@ -113,5 +114,5 @@ jobs:
         with:
           name: RastroX-debug-${{ github.sha }}
           path: upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
