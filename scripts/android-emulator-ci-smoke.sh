@@ -15,6 +15,9 @@ on_error() {
   } > "$FAILURE_REPORT"
   adb logcat -d -v threadtime > rastrox-emulator-logcat.txt 2>&1 || true
   adb shell dumpsys meminfo org.rastrox.app >> "$FAILURE_REPORT" 2>&1 || true
+  adb shell dumpsys package org.rastrox.app 2>/dev/null | grep -E 'pkgFlags=|flags=' >> "$FAILURE_REPORT" || true
+  adb shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' >> "$FAILURE_REPORT" || true
+  adb shell pidof org.rastrox.app >> "$FAILURE_REPORT" 2>&1 || true
   adb shell df -h /data >> "$FAILURE_REPORT" 2>&1 || true
   adb shell free -h >> "$FAILURE_REPORT" 2>&1 || true
   cat "$FAILURE_REPORT"
@@ -45,6 +48,10 @@ adb shell free -h
 echo "Installing APK without streaming."
 adb install --no-streaming "$APK"
 echo "APK installation: PASS"
+PACKAGE_FLAGS="$(adb shell dumpsys package org.rastrox.app | grep -E "pkgFlags=|flags=" | head -n 2 || true)"
+echo "RastroX package flags: ${PACKAGE_FLAGS:-not reported}"
+echo "Verifying debug access through run-as."
+adb shell run-as org.rastrox.app id
 
 # Do not use am start -W: under TCG Android can report a 37-second timeout
 # despite the activity having been successfully launched and resumed.
@@ -63,7 +70,7 @@ if [[ -z "$APP_PID" ]]; then
 fi
 echo "RastroX process: $APP_PID"
 adb shell dumpsys activity activities | grep -F "org.trailence.MainActivity"
-sleep 5
+sleep 15
 
 if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.app"; then
   echo "RastroX crashed during Android emulator startup."
@@ -71,6 +78,19 @@ if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.a
 fi
 # Store captures in app-private device storage; /sdcard depends on the emulated FUSE/media service.
 capture_screen "/data/local/tmp/rastrox-emulator-startup.png" "rastrox-emulator-startup.png"
+
+WINDOW_FOCUS="$(adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4 || true)"
+echo "Android focused window: ${WINDOW_FOCUS:-not reported}"
+if grep -Eqi 'Application Not Responding|ANR in system' <<< "$WINDOW_FOCUS"; then
+  echo "Android system is not responding after RastroX launch."
+  exit 1
+fi
+
+app_is_alive() {
+  local current_pid
+  current_pid="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  [[ -n "$current_pid" && "$current_pid" == *"$APP_PID"* ]]
+}
 
 WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
 echo "Waiting for WebView DevTools socket: $WEBVIEW_SOCKET"
@@ -86,11 +106,16 @@ if [[ "$SOCKET_FOUND" != true ]]; then
   echo "WebView DevTools socket did not appear."
   exit 1
 fi
+if ! app_is_alive; then
+  echo "RastroX process exited before WebView DevTools became available."
+  exit 1
+fi
 adb shell cat /proc/net/unix | grep -F "$WEBVIEW_SOCKET"
 adb forward tcp:9222 "localabstract:$WEBVIEW_SOCKET"
 
 echo "Running deterministic WebView map fallback test."
 node scripts/android-webview-map-smoke.mjs
+if ! app_is_alive; then echo "RastroX exited during WebView map test."; exit 1; fi
 capture_screen "/data/local/tmp/rastrox-emulator-map.png" "rastrox-emulator-map.png"
 
 if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.app"; then

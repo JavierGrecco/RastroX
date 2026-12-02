@@ -89,11 +89,12 @@ jobs:
         with:
           api-level: 36
           arch: x86_64
-          target: google_apis
+          target: default
+          cores: 4
           profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
+          emulator-options: -no-window -gpu software -noaudio -no-boot-anim -camera-back none -memory 4096
           script: bash scripts/android-emulator-ci-smoke.sh
       - name: Upload Android emulator smoke evidence
         if: always()
