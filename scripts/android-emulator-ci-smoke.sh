@@ -61,8 +61,18 @@ adb wait-for-device
 adb shell getprop sys.boot_completed | grep -qx "1"
 # The runner sends MENU to unlock; under TCG this can leave AOSP FallbackHome in ANR.
 # FallbackHome is only a boot placeholder and is not part of the RastroX test.
-adb shell am force-stop com.android.settings || true\nadb shell df -h /data
+adb shell am force-stop com.android.settings || true
+adb shell df -h /data
 adb shell free -h
+
+# The WebView fallback smoke test runs fully offline. Quiet simulated radios and
+# telephony before launch; under TCG they otherwise compete with WebView startup.
+adb shell settings put global airplane_mode_on 1 || true
+adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null 2>&1 || true
+adb shell svc bluetooth disable || true
+adb shell svc wifi disable || true
+sleep 20
+
 echo "Installing APK without streaming."
 adb install --no-streaming "$APK"
 echo "APK installation: PASS"

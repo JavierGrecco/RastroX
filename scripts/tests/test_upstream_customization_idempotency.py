@@ -79,5 +79,12 @@ class ReplaceBetweenOnceIdempotencyTests(unittest.TestCase):
         ):
             self.assertIn(marker, source)
 
+
+    def test_webview_page_load_is_logged_after_renderer_recreation(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("onPageLoaded(WebView view)", source)
+        self.assertIn("RastroX WebView page loaded:", source)
+        self.assertIn("RastroX WebView commit visible:", source)
+
 if __name__ == "__main__":
     unittest.main()

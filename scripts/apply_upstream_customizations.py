@@ -2036,8 +2036,16 @@ import android.webkit.WebView;
     });""",
         """    this.getBridge().addWebViewListener(new WebViewListener() {
       @Override
+      public void onPageLoaded(WebView view) {
+        super.onPageLoaded(view);
+        Logger.info("RastroX WebView page loaded: url=" + view.getUrl()
+          + ", title=" + view.getTitle() + ", progress=" + view.getProgress());
+      }
+
+      @Override
       public void onPageCommitVisible(WebView view, String url) {
         super.onPageCommitVisible(view, url);
+        Logger.info("RastroX WebView commit visible: " + url);
         getBridge().getWebView().requestApplyInsets();
       }
 

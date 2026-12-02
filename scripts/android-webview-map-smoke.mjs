@@ -15,7 +15,7 @@ let socket;
 let nextId = 0;
 let currentTarget = null;
 let fetchInterceptionEnabled = false;
-const COMMAND_TIMEOUT_MS = 25_000;
+const COMMAND_TIMEOUT_MS = 90_000;
 const pending = new Map();
 const diagnostics = {
   test: 'Android WebView map image fallback',
@@ -36,7 +36,7 @@ async function getTarget(excluded = new Set()) {
   let lastResponse = 'sin respuesta';
   let previousSignature = '';
   let stableSamples = 0;
-  for (let attempt = 0; attempt < 90; attempt++) {
+  for (let attempt = 0; attempt < 120; attempt++) {
     try {
       const response = await fetch(DEVTOOLS_URL, {signal: AbortSignal.timeout(5000)});
       const body = await response.text();
@@ -178,7 +178,7 @@ function attachSocketHandlers(webSocket) {
 
 async function connectCdp(excludedTargets = new Set()) {
   let lastError = 'sin intentos';
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
     let target = null;
     let webSocket = null;
     const attemptStarted = Date.now();
@@ -232,7 +232,7 @@ async function connectCdp(excludedTargets = new Set()) {
       await sleep(1500);
     }
   }
-  throw new Error('No se pudo establecer Runtime CDP tras 5 intentos: ' + lastError);
+  throw new Error('No se pudo establecer Runtime CDP tras 4 intentos: ' + lastError);
 }
 
 
