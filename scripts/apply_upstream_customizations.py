@@ -1974,26 +1974,8 @@ if (globalThis.navigator.serviceWorker) {
         replace_once(
             "android/app/src/main/java/org/trailence/MainActivity.java",
             "    super.onCreate(savedInstanceState);\n    WebView.setWebContentsDebuggingEnabled(true);",
-            "    WebView.setWebContentsDebuggingEnabled(true);\n    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }",
+            "    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }",
         )
-
-    replace_once(
-        "android/app/src/main/java/org/trailence/MainActivity.java",
-        """    super.onCreate(savedInstanceState);
-    WebView webView = this.getBridge().getWebView();
-    String userAgent = webView.getSettings().getUserAgentString();
-    if (userAgent != null && !userAgent.contains("RastroX/")) {
-      webView.getSettings().setUserAgentString(userAgent + " RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)");
-    }
-    WebView.setWebContentsDebuggingEnabled(true);""",
-        """    WebView.setWebContentsDebuggingEnabled(true);
-    super.onCreate(savedInstanceState);
-    WebView webView = this.getBridge().getWebView();
-    String userAgent = webView.getSettings().getUserAgentString();
-    if (userAgent != null && !userAgent.contains("RastroX/")) {
-      webView.getSettings().setUserAgentString(userAgent + " RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)");
-    }""",
-    )
 
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(
@@ -2460,6 +2442,20 @@ import org.trailence.routing.RastroxTripPlugin;
     replace_exact_count("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"', 2)
 
     install_geographic_route_location()
+
+    # Move WebView debugging to immediately before BridgeActivity creates its WebView.
+    # Do this last, after all other MainActivity plugin registrations have been applied.
+    main_activity_path = "android/app/src/main/java/org/trailence/MainActivity.java"
+    replace_once(
+        main_activity_path,
+        "    WebView.setWebContentsDebuggingEnabled(true);\n",
+        "",
+    )
+    replace_once(
+        main_activity_path,
+        "    super.onCreate(savedInstanceState);",
+        "    WebView.setWebContentsDebuggingEnabled(true);\n    super.onCreate(savedInstanceState);",
+    )
 
 
 if __name__ == "__main__":

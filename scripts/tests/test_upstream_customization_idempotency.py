@@ -21,6 +21,7 @@ class ReplaceBetweenOnceIdempotencyTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         expected = '"    WebView.setWebContentsDebuggingEnabled(true);\\n    super.onCreate(savedInstanceState);'
         self.assertIn(expected, source)
+        self.assertIn('main_activity_path = "android/app/src/main/java/org/trailence/MainActivity.java"', source)
 
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
