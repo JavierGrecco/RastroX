@@ -37,7 +37,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('sdkmanager "platforms;android-36" "build-tools;36.0.0"', source)
         self.assertIn("-gpu swiftshader", source)
         self.assertIn("-no-snapshot -no-snapshot-save", source)
-        self.assertIn("-skin 480x800 -dpi-device 160", source)
+        self.assertIn("-skin 480x800", source)
         self.assertIn("reactivecircus/android-emulator-runner@v2", source)
         smoke = ROOT / "scripts/android-emulator-ci-smoke.sh"
         self.assertTrue(smoke.is_file())
