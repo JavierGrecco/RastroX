@@ -43,12 +43,12 @@ export function eligibleStreetHighways(profile: RastroxStreetRerouteProfile): re
 }
 
 export function hasPublicRerouteAccess(tags: Record<string, string>, profile: RastroxStreetRerouteProfile): boolean {
-  if (!eligibleStreetHighways(profile).includes(tags.highway ?? '')) return false;
-  if (['no', 'private'].includes((tags.access ?? '').toLowerCase())) return false;
-  if (['no', 'private'].includes((tags.vehicle ?? '').toLowerCase())) return false;
-  if (profile === 'driving-car' && ['no', 'private'].includes((tags.motor_vehicle ?? '').toLowerCase())) return false;
-  if (profile === 'cycling-regular' && ['no', 'private'].includes((tags.bicycle ?? '').toLowerCase())) return false;
-  if (profile === 'foot-walking' && ['no', 'private'].includes((tags.foot ?? '').toLowerCase())) return false;
+  if (!eligibleStreetHighways(profile).includes(tags['highway'] ?? '')) return false;
+  if (['no', 'private'].includes((tags['access'] ?? '').toLowerCase())) return false;
+  if (['no', 'private'].includes((tags['vehicle'] ?? '').toLowerCase())) return false;
+  if (profile === 'driving-car' && ['no', 'private'].includes((tags['motor_vehicle'] ?? '').toLowerCase())) return false;
+  if (profile === 'cycling-regular' && ['no', 'private'].includes((tags['bicycle'] ?? '').toLowerCase())) return false;
+  if (profile === 'foot-walking' && ['no', 'private'].includes((tags['foot'] ?? '').toLowerCase())) return false;
   return true;
 }
 
