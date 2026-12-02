@@ -89,6 +89,11 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("validate_emulator_screenshot.py rastrox-emulator-map.png", smoke_source)
         self.assertIn("      - name: Start virtual display for Android emulator", source)
         self.assertIn("Xvfb :99 -screen 0 800x1280x24", source)
+        self.assertIn('"emulator"', source)
+        self.assertIn("sudo apt-get install -y xvfb libpulse0", source)
+        self.assertIn('QEMU_BIN="$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"', source)
+        self.assertIn('ldd "$QEMU_BIN"', source)
+        self.assertIn("unresolved shared libraries", source)
         self.assertIn('echo "DISPLAY=:99" >> "$GITHUB_ENV"', source)
         emulator_step = source.split(
             "      - name: Install and launch APK on Android emulator", 1

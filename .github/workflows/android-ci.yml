@@ -48,7 +48,7 @@ jobs:
           packages: "platform-tools"
 
       - name: Install Android API 36 and build tools
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "emulator"
 
       - name: Initialize complete upstream and apply RastroX customizations
         run: ./scripts/rastrox.sh bootstrap
@@ -126,10 +126,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v Xvfb >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y xvfb
+          sudo apt-get update
+          sudo apt-get install -y xvfb libpulse0
+
+          # QEMU is dynamically linked even when the emulator is launched with -noaudio.
+          QEMU_BIN="$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          if [[ ! -x "$QEMU_BIN" ]]; then
+            echo "::error::Android QEMU binary is missing: $QEMU_BIN"
+            exit 1
           fi
+          missing_libraries="$(ldd "$QEMU_BIN" | grep 'not found' || true)"
+          if [[ -n "$missing_libraries" ]]; then
+            echo "::error::Android QEMU has unresolved shared libraries:"
+            echo "$missing_libraries"
+            exit 1
+          fi
+          echo "Android QEMU shared-library dependencies are satisfied."
+
           rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
           Xvfb :99 -screen 0 800x1280x24 -nolisten tcp -noreset > "$RUNNER_TEMP/rastrox-xvfb.log" 2>&1 &
           for attempt in $(seq 1 20); do
