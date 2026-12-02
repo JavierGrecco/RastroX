@@ -17,7 +17,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('          ANDROID_I_WANT_MY_TCG: "yes"', step)
         self.assertIn("emulator-boot-timeout: 1200", source)
         self.assertIn("api-level: 36", source)
-        self.assertIn("target: default", source)
+        self.assertIn("target: google_atd", source)
         self.assertIn("cores: 4", source)
         self.assertIn("-gpu swiftshader_indirect", source)
         self.assertIn("-no-snapshot -no-snapshot-save", source)
