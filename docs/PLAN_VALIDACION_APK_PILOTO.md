@@ -69,7 +69,34 @@ El APK queda **apto para prueba controlada** cuando CI está verde, el preflight
 - Actualmente RastroX no incluye un paquete raster base de Misiones listo para instalar; el usuario debe preparar/importar la cartografía con licencia y atribución compatibles.
 - El preflight comprueba las teselas almacenadas en caché para la línea de ruta y tres niveles de zoom; no certifica todos los zooms intermedios ni una franja amplia fuera del recorrido.
 - La exportación FIT sin pérdida y el backup completo (fotos y mapas grandes incluidos) siguen siendo trabajo pendiente.
-- El recálculo de una ruta de automóvil no está implementado. El BRouter integrado ofrece perfiles de trekking, fastbike, gravel y MTB.
+- El recálculo automático por calles está implementado con consentimiento explícito, verificación de la vía más cercana en OpenStreetMap y validación de todos los waytypes de OpenRouteService. Requiere Internet y una clave ORS. No recalcula sobre path, track, footway, steps, ferries, vías privadas ni tipos desconocidos. Sigue pendiente la validación física con GPS real en calles y caminos.
+
+
+## Navegación inmersiva y recálculo seguro por calles
+
+- Al iniciar navegación GPS de ruta o actividad, el mapa entra una sola vez en pantalla completa. Salir manualmente del modo inmersivo no debe hacer que vuelva a activarse en cada actualización GPS.
+- Mientras la navegación está activa y no pausada, Android usa `FLAG_KEEP_SCREEN_ON`. Al pausar o finalizar, libera la bandera para permitir el comportamiento normal de pantalla.
+- El control manual de bloqueo de pantalla se oculta mientras la navegación está activa para evitar que desactive accidentalmente la pantalla siempre encendida.
+- El recálculo por calles es opt-in en los controles de navegación. La persona elige perfil a pie, bicicleta o conducción y recibe aviso claro de que se comparte la posición puntual y el destino con Overpass y OpenRouteService. No hay consultas de ubicación en segundo plano cuando no se activa esta función.
+- Solo se inicia una solicitud después de una desviación confirmada por GPS, con precisión de hasta 15 m y muestra de menos de 45 segundos. También existe la acción manual “Recalcular ahora por calles” cuando la opción está activada.
+- La verificación de vía consulta la geometría de los tramos más cercanos; si el tipo más cercano es sendero, huella, track, footway o vía privada, no se recalcula. La alternativa ORS debe estar compuesta únicamente por los waytypes permitidos para el perfil; si faltan datos o algo no coincide, se mantiene el recorrido original.
+- La actividad GPS libre sin ruta de destino no puede recalcular turn-by-turn; sí mantiene el registro y la voz de actividad. Para auto-recalcular necesita existir una ruta activa y un destino.
+
+Prueba en emulador / CI:
+- [ ] Instalar, arrancar y navegar sin cierre fatal.
+- [ ] Verificar apertura del mapa en pantalla completa al iniciar navegación.
+- [ ] Salir manualmente de pantalla completa y confirmar que la siguiente actualización GPS no la vuelva a abrir.
+- [ ] Finalizar navegación y comprobar que el modo normal se restaure.
+- [ ] Confirmar el estado de `FLAG_KEEP_SCREEN_ON` durante inicio/reanudación y su liberación al pausar/finalizar.
+- [ ] Ejecutar pruebas unitarias de clasificación waytype y de la vía pública más cercana frente a una senda paralela.
+
+Prueba física pendiente:
+- [ ] Caminar/trotar por calles urbanas y verificar recálculo con desvío real.
+- [ ] Repetir en bicicleta por calle y ciclovía.
+- [ ] Repetir en calles de una ruta de conducción; nunca probar mientras se conduce manipulando el teléfono.
+- [ ] Seguir un sendero, huella o track rural cercano a calles y confirmar que no se proponga automáticamente una ruta vial.
+- [ ] Comprobar manualmente “Recalcular ahora por calles” y que el track original se conserve si la verificación falla.
+- [ ] Medir batería, temperatura, precisión GPS y comportamiento de pantalla en varios fabricantes Android.
 
 
 ## Estado de conectividad y carga del mapa online
