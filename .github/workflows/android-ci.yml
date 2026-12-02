@@ -2,7 +2,7 @@ name: RastroX Android
 
 on:
   push:
-    branches: [main]
+    branches: [main, ux/offline-readiness-user-research]
   pull_request:
     branches: [main]
   workflow_dispatch:

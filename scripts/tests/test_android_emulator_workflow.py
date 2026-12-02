@@ -12,6 +12,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("emulator-boot-timeout: 900", source)
         self.assertIn("api-level: 36", source)
         self.assertIn("reactivecircus/android-emulator-runner@v2", source)
+        self.assertIn("branches: [main, ux/offline-readiness-user-research]", source)
 
 
 if __name__ == "__main__":
