@@ -2422,6 +2422,33 @@ import org.trailence.routing.RastroxTripPlugin;
     }, true);""",
         )
 
+    # Do not expose the manual screen-lock toggle while navigation owns the awake flag.
+    map_component_content = map_component_path.read_text(encoding="utf-8")
+    if "rastroxNavigationService.status$" in map_component_content and "phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;" in map_component_content:
+        print("Ya personalizado: bloqueo de pantalla protegido durante navegación")
+    else:
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "    const phoneLockTool = new PhoneLockTool(screenLockService);",
+            """    const phoneLockTool = new PhoneLockTool(screenLockService);
+    this.whenVisible.subscribe(combineLatest([
+      this.injector.get(RastroxNavigationService).status$,
+      this.mapGeolocation.recorder.current$,
+      screenLockService.available$,
+    ]), ([navigationStatus, recording, available]) => {
+      const visible = !!recording && available && !navigationStatus.active;
+      if (phoneLockTool.visible !== visible) {
+        phoneLockTool.visible = visible;
+        this.refreshTools();
+      }
+    }, true);""",
+        )
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            "            phoneLockTool.visible = phoneLockTool.available;",
+            "            phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;",
+        )
+
     # Give the map toolbars enough width for readable labels on narrow phones.
     replace_exact_count("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"', 2)
     replace_exact_count("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"', 2)
