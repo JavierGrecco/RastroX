@@ -1997,6 +1997,72 @@ import org.trailence.routing.RastroxTripPlugin;
 """,
     )
 
+
+    # Recover from Chromium renderer termination instead of letting Capacitor abort the app.
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """import android.os.Bundle;
+""",
+        """import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.ViewGroup;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """import android.webkit.WebView;
+""",
+        """import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """public class MainActivity extends BridgeActivity {
+""",
+        """public class MainActivity extends BridgeActivity {
+  private boolean rendererRecoveryScheduled = false;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """    this.getBridge().addWebViewListener(new WebViewListener() {
+      @Override
+      public void onPageCommitVisible(WebView view, String url) {
+        super.onPageCommitVisible(view, url);
+        getBridge().getWebView().requestApplyInsets();
+      }
+    });""",
+        """    this.getBridge().addWebViewListener(new WebViewListener() {
+      @Override
+      public void onPageCommitVisible(WebView view, String url) {
+        super.onPageCommitVisible(view, url);
+        getBridge().getWebView().requestApplyInsets();
+      }
+
+      @Override
+      public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        Logger.error("RastroX WebView renderer exited: didCrash=" + detail.didCrash()
+          + ", rendererPriorityAtExit=" + detail.rendererPriorityAtExit());
+        if (view.getParent() instanceof ViewGroup) {
+          ((ViewGroup) view.getParent()).removeView(view);
+        }
+        view.destroy();
+        if (!rendererRecoveryScheduled) {
+          rendererRecoveryScheduled = true;
+          new Handler(Looper.getMainLooper()).post(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+              Logger.info("Recreating MainActivity after WebView renderer exit.");
+              recreate();
+            }
+          });
+        }
+        return true;
+      }
+    });""",
+    )
+
     # Import offline map packs from user-provided local ZIP files into the existing tile cache.
     insert_before_once(
         "src/app/services/map/offline-map.service.ts",

@@ -36,17 +36,14 @@ async function getTarget(excluded = new Set()) {
   let lastResponse = 'sin respuesta';
   let previousSignature = '';
   let stableSamples = 0;
-  for (let attempt = 0; attempt < 120; attempt++) {
+  for (let attempt = 0; attempt < 90; attempt++) {
     try {
       const response = await fetch(DEVTOOLS_URL, {signal: AbortSignal.timeout(5000)});
       const body = await response.text();
       lastResponse = 'HTTP ' + response.status + ': ' + body.slice(0, 1200);
       if (response.ok) {
         const targets = JSON.parse(body).filter(item => item.type === 'page' && item.webSocketDebuggerUrl);
-        let target = targets.find(item => !excluded.has(targetSignature(item)));
-        // If Android keeps the same slow target, retry it after a grace period.
-        // A newly-created target is always preferred over this fallback.
-        if (!target && attempt >= 30) target = targets[0];
+        const target = targets.find(item => !excluded.has(targetSignature(item)));
         if (target) {
           const signature = targetSignature(target);
           if (signature === previousSignature) stableSamples++;
@@ -71,7 +68,7 @@ async function getTarget(excluded = new Set()) {
   throw new Error('No se encontró un target WebView estable de DevTools: ' + lastResponse);
 }
 
-function send(method, params = {}) {
+function send(method, params = {}, timeoutMs = COMMAND_TIMEOUT_MS) {
   if (!socket || socket.readyState !== WebSocket.OPEN) {
     return Promise.reject(new Error('CDP WebSocket is not open'));
   }
@@ -80,7 +77,7 @@ function send(method, params = {}) {
     const timeout = setTimeout(() => {
       pending.delete(id);
       reject(new Error('Timeout CDP: ' + method));
-    }, COMMAND_TIMEOUT_MS);
+    }, timeoutMs);
     pending.set(id, {
       resolve: value => { clearTimeout(timeout); resolve(value); },
       reject: error => { clearTimeout(timeout); reject(error); },
@@ -181,7 +178,7 @@ function attachSocketHandlers(webSocket) {
 
 async function connectCdp(excludedTargets = new Set()) {
   let lastError = 'sin intentos';
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     let target = null;
     let webSocket = null;
     const attemptStarted = Date.now();
@@ -238,22 +235,79 @@ async function connectCdp(excludedTargets = new Set()) {
   throw new Error('No se pudo establecer Runtime CDP tras 5 intentos: ' + lastError);
 }
 
+
+async function waitForHome() {
+  let home = null;
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const raw = await evaluate(
+      "(() => JSON.stringify({" +
+      "url: location.href," +
+      "title: document.title," +
+      "readyState: document.readyState," +
+      "actionCount: document.querySelectorAll('button.hub-action').length," +
+      "text: (document.body?.innerText ?? '').slice(0, 800)" +
+      "}))()"
+    );
+    home = JSON.parse(raw);
+    diagnostics.states.push(home);
+    if (home.readyState === 'complete' && home.actionCount >= 3) return home;
+    await sleep(500);
+  }
+  throw new Error('RastroX no presentó el hub principal en el WebView: ' + JSON.stringify(home));
+}
+
+async function verifyNativeRendererRecovery() {
+  const initialHome = await waitForHome();
+  const previousTarget = currentTarget;
+  const previousSignature = targetSignature(previousTarget);
+  diagnostics.rendererRecovery = {
+    attempted: true,
+    passed: false,
+    previousTargetId: previousTarget.id ?? null,
+    previousUrl: previousTarget.url,
+    initialActionCount: initialHome.actionCount,
+  };
+
+  await send('Page.enable');
+  const crashCommand = send('Page.crash', {}, 8_000)
+    .then(() => ({result: 'acknowledged'}))
+    .catch(error => ({result: 'renderer-disconnected', error: String(error?.message ?? error)}));
+
+  // This deliberately crashes only Chromium's renderer. MainActivity must
+  // destroy that WebView, return handled=true, then create a new Bridge/WebView.
+  await sleep(1_000);
+  const previousSocket = socket;
+  try {
+    if (previousSocket && previousSocket.readyState === WebSocket.OPEN) previousSocket.close();
+  } catch {}
+  for (const waiter of pending.values()) waiter.reject(new Error('Renderer crash test: reconnect expected'));
+  pending.clear();
+  socket = null;
+
+  diagnostics.rendererRecovery.crashCommand = await crashCommand;
+  await connectCdp(new Set([previousSignature]));
+  if (targetSignature(currentTarget) === previousSignature) {
+    throw new Error('El WebView volvió al target anterior; no se recreó la instancia después del crash.');
+  }
+
+  const recoveredHome = await waitForHome();
+  diagnostics.rendererRecovery = {
+    ...diagnostics.rendererRecovery,
+    recoveredTargetId: currentTarget.id ?? null,
+    recoveredUrl: currentTarget.url,
+    recoveredActionCount: recoveredHome.actionCount,
+    passed: true,
+  };
+  console.log('RastroX WebView renderer recovery: PASS', JSON.stringify(diagnostics.rendererRecovery));
+  return recoveredHome;
+}
+
 async function main() {
   fetchInterceptionEnabled = true;
   await connectCdp();
+  await verifyNativeRendererRecovery();
 
-  let home = null;
-  for (let attempt = 0; attempt < 90; attempt++) {
-    home = JSON.parse(await evaluate(`(() => JSON.stringify({
-      url: location.href,
-      title: document.title,
-      actionCount: document.querySelectorAll('button.hub-action').length,
-      text: (document.body?.innerText ?? '').slice(0, 800)
-    }))()`));
-    diagnostics.states.push(home);
-    if (home.actionCount >= 3) break;
-    await sleep(500);
-  }
+  const home = await waitForHome();
   if (!home || home.actionCount < 3) {
     throw new Error('No apareció el hub principal de RastroX en el WebView: ' + JSON.stringify(home));
   }

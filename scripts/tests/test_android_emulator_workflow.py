@@ -67,6 +67,11 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("diagnostics.reconnects", smoke_test)
         self.assertIn("fetchInterceptionEnabled", smoke_test)
         self.assertIn("retryOnDisconnect", smoke_test)
+        self.assertIn("Page.crash", smoke_test)
+        self.assertIn("verifyNativeRendererRecovery", smoke_test)
+        self.assertIn("recoveredTargetId", smoke_test)
+        self.assertIn("rendererRecovery", smoke_test)
+        self.assertIn("attempt <= 3", smoke_test)
 
 if __name__ == "__main__":
     unittest.main()

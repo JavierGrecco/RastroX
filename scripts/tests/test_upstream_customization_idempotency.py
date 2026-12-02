@@ -66,5 +66,18 @@ class ReplaceBetweenOnceIdempotencyTests(unittest.TestCase):
         self.assertEqual(target.read_text(encoding="utf-8"), first_result)
 
 
+
+    def test_webview_renderer_process_exit_is_handled_and_activity_recreated(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        for marker in (
+            "onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)",
+            "view.destroy();",
+            "rendererRecoveryScheduled",
+            "new Handler(Looper.getMainLooper()).post",
+            "recreate();",
+            "return true;",
+        ):
+            self.assertIn(marker, source)
+
 if __name__ == "__main__":
     unittest.main()
