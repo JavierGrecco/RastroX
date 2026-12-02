@@ -2412,6 +2412,9 @@ import org.trailence.routing.RastroxTripPlugin;
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
     let rastroxNavigationWasActive = false;
+    this.visible$.subscribe(visible => {
+      if (!visible) rastroxNavigationWasActive = false;
+    });
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, status => {
       const navigationBecameActive = status.active && !rastroxNavigationWasActive;
       const navigationBecameInactive = !status.active && rastroxNavigationWasActive;
