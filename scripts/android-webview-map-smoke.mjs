@@ -72,6 +72,9 @@ async function getTarget(excluded = new Set()) {
 }
 
 function send(method, params = {}) {
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    return Promise.reject(new Error('CDP WebSocket is not open'));
+  }
   const id = ++nextId;
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
