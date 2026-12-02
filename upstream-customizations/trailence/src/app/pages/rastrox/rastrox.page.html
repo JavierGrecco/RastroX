@@ -1,0 +1,76 @@
+<app-header [title]="'RastroX'"></app-header>
+
+<ion-content [fullscreen]="true">
+  <main class="rastrox-hub rastrox-hub-compact">
+    <section class="hub-intro">
+      <div class="eyebrow">RUTAS · LUGARES · ACTIVIDADES</div>
+      <h1>¿Qué querés hacer?</h1>
+      <p>Elegí una tarea y empezá. Lo demás queda a mano, sin llenar la pantalla.</p>
+    </section>
+
+    <nav class="hub-main-actions" aria-label="Acciones principales">
+      <button type="button" class="hub-action" (click)="go('/trails/collection/my_trails')">
+        <span class="hub-action-icon"><ion-icon name="footsteps"></ion-icon></span>
+        <span class="hub-action-copy">
+          <strong>Mis actividades</strong>
+          <small>Registrar una salida o revisar recorridos</small>
+        </span>
+        <ion-icon class="hub-action-arrow" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="hub-action" (click)="go('/rastrox-destinations')">
+        <span class="hub-action-icon"><ion-icon name="compass"></ion-icon></span>
+        <span class="hub-action-copy">
+          <strong>Explorar lugares</strong>
+          <small>Buscar saltos, reservas, campings y miradores</small>
+        </span>
+        <ion-icon class="hub-action-arrow" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="hub-action" (click)="go('/rastrox-trips')">
+        <span class="hub-action-icon"><ion-icon name="map"></ion-icon></span>
+        <span class="hub-action-copy">
+          <strong>Planificar un viaje</strong>
+          <small>Comparar rutas y preparar paradas</small>
+        </span>
+        <ion-icon class="hub-action-arrow" name="chevron-forward"></ion-icon>
+      </button>
+    </nav>
+
+    <section class="hub-quick-access">
+      <h2>Accesos rápidos</h2>
+      <div class="hub-shortcuts">
+        <button type="button" (click)="go('/trails/collection/my_trails')">
+          <ion-icon name="trail-sign"></ion-icon><span>Mis recorridos</span>
+        </button>
+        <button type="button" (click)="go('/rastrox-destinations?view=saved')">
+          <ion-icon name="bookmark"></ion-icon><span>Mis lugares</span>
+        </button>
+        <button type="button" (click)="go('/rastrox-destinations')">
+          <ion-icon name="layers"></ion-icon><span>Mapas offline</span>
+        </button>
+      </div>
+    </section>
+
+    <details class="offline-guide">
+      <summary>
+        <ion-icon name="shield-checkmark"></ion-icon>
+        <span>Preparar una salida sin conexión</span>
+        <ion-icon class="offline-guide-chevron" name="chevron-down"></ion-icon>
+      </summary>
+      <div class="offline-guide-content">
+        <p>Antes de salir, verificá por separado:</p>
+        <ol>
+          <li><strong>Mapa visual:</strong> importá cartografía de una fuente que permita uso offline.</li>
+          <li><strong>Rutas outdoor:</strong> instalá la región BRouter correspondiente si vas a calcular recorridos de trekking, MTB o gravel.</li>
+          <li><strong>Tu salida:</strong> guardá el track y descargá una voz offline. Probá todo con modo avión antes de viajar.</li>
+        </ol>
+        <p class="offline-guide-note">BRouter no contiene mapas visuales. El mapa base público de OpenStreetMap necesita conexión y no habilita descargas masivas para uso offline.</p>
+        <ion-button size="small" fill="outline" (click)="go('/rastrox-destinations')">Abrir herramientas de mapas</ion-button>
+      </div>
+    </details>
+
+    <p class="hub-footnote">
+      <ion-icon name="lock-closed"></ion-icon>
+      Tus recorridos y lugares se guardan en este dispositivo. Exportá una copia antes de cambiar o desinstalar la aplicación.
+    </p>
+  </main>
+</ion-content>

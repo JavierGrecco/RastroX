@@ -1,0 +1,180 @@
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+THEME_FILE = ROOT / "upstream-customizations/trailence/src/style/rastrox-theme.scss"
+APP_SHELL_SCSS = ROOT / "upstream-customizations/trailence/src/app/app.component.scss"
+APP_SHELL_HTML = ROOT / "upstream-customizations/trailence/src/app/app.component.html"
+CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
+BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
+LAUNCH_BASELINE = ROOT / "scripts/validate_android_launch_baseline.py"
+BUILD_SCRIPT = ROOT / "scripts/rastrox.sh"
+
+
+def _hex_rgb(value: str) -> tuple[float, float, float]:
+    value = value.strip()
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        raise AssertionError(f"Expected #RRGGBB color, got {value!r}")
+    return tuple(int(value[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def _luminance(value: str) -> float:
+    channels = _hex_rgb(value)
+    linear = tuple(
+        component / 12.92 if component <= 0.04045
+        else ((component + 0.055) / 1.055) ** 2.4
+        for component in channels
+    )
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(first: str, second: str) -> float:
+    a, b = _luminance(first), _luminance(second)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def _theme_tokens(source: str, theme: str) -> dict[str, str]:
+    match = re.search(rf"\.{re.escape(theme)}\s*\{{([^}}]*)\}}", source, re.DOTALL)
+    if not match:
+        raise AssertionError(f"Missing .{theme} theme definition")
+    return dict(re.findall(r"--([a-zA-Z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;", match.group(1)))
+
+
+class RastroxThemeContrastTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.theme_source = THEME_FILE.read_text(encoding="utf-8")
+        cls.shell_scss = APP_SHELL_SCSS.read_text(encoding="utf-8")
+        cls.shell_html = APP_SHELL_HTML.read_text(encoding="utf-8")
+        cls.customizer = CUSTOMIZER.read_text(encoding="utf-8")
+        cls.branding_customizer = BRANDING_CUSTOMIZER.read_text(encoding="utf-8")
+        cls.launch_baseline = LAUNCH_BASELINE.read_text(encoding="utf-8")
+        cls.build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
+
+    def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
+        required = {
+            "rastrox-theme-background",
+            "rastrox-theme-foreground",
+            "rastrox-theme-muted-text",
+            "rastrox-theme-surface",
+            "rastrox-theme-surface-text",
+            "rastrox-theme-primary",
+            "rastrox-theme-primary-contrast",
+            "rastrox-state-success-text",
+            "rastrox-state-warning-text",
+            "rastrox-state-danger-text",
+            "rastrox-focus-ring",
+            "ion-background-color",
+            "ion-card-background",
+            "ion-text-color",
+            "ion-color-primary",
+            "ion-color-primary-contrast",
+            "ion-color-tertiary",
+            "ion-color-tertiary-contrast",
+            "ion-color-success",
+            "ion-color-success-contrast",
+            "ion-color-warning",
+            "ion-color-warning-contrast",
+            "ion-color-danger",
+            "ion-color-danger-contrast",
+            "ion-color-medium",
+        }
+        for theme in ("light-theme", "intermediate-theme", "dark-theme"):
+            with self.subTest(theme=theme):
+                tokens = _theme_tokens(self.theme_source, theme)
+                missing = required - tokens.keys()
+                self.assertFalse(missing, f"{theme} lacks {sorted(missing)}")
+                self.assertEqual(tokens["ion-background-color"], tokens["rastrox-theme-background"])
+                self.assertEqual(tokens["ion-card-background"], tokens["rastrox-theme-surface"])
+                self.assertEqual(tokens["ion-text-color"], tokens["rastrox-theme-foreground"])
+                self.assertEqual(tokens["ion-color-primary"], tokens["rastrox-theme-primary"])
+                self.assertEqual(tokens["ion-color-primary-contrast"], tokens["rastrox-theme-primary-contrast"])
+                pairs = {
+                    "body text": (tokens["rastrox-theme-foreground"], tokens["rastrox-theme-background"]),
+                    "muted text": (tokens["rastrox-theme-muted-text"], tokens["rastrox-theme-background"]),
+                    "surface text": (tokens["rastrox-theme-surface-text"], tokens["rastrox-theme-surface"]),
+                    "primary action": (tokens["rastrox-theme-primary-contrast"], tokens["rastrox-theme-primary"]),
+                    "ionic primary text": (tokens["ion-color-primary"], tokens["rastrox-theme-background"]),
+                    "ionic primary action": (tokens["ion-color-primary-contrast"], tokens["ion-color-primary"]),
+                    "ionic tertiary text": (tokens["ion-color-tertiary"], tokens["rastrox-theme-background"]),
+                    "ionic success text": (tokens["ion-color-success"], tokens["rastrox-theme-background"]),
+                    "ionic warning text": (tokens["ion-color-warning"], tokens["rastrox-theme-background"]),
+                    "ionic danger text": (tokens["ion-color-danger"], tokens["rastrox-theme-background"]),
+                    "ionic muted text": (tokens["ion-color-medium"], tokens["rastrox-theme-background"]),
+                    "ionic tertiary action": (tokens["ion-color-tertiary-contrast"], tokens["ion-color-tertiary"]),
+                    "ionic success action": (tokens["ion-color-success-contrast"], tokens["ion-color-success"]),
+                    "ionic warning action": (tokens["ion-color-warning-contrast"], tokens["ion-color-warning"]),
+                    "ionic danger action": (tokens["ion-color-danger-contrast"], tokens["ion-color-danger"]),
+                    "success status": (tokens["rastrox-state-success-text"], tokens["rastrox-theme-surface"]),
+                    "warning status": (tokens["rastrox-state-warning-text"], tokens["rastrox-theme-surface"]),
+                    "danger status": (tokens["rastrox-state-danger-text"], tokens["rastrox-theme-surface"]),
+                    "keyboard focus": (tokens["rastrox-focus-ring"], tokens["rastrox-theme-surface"]),
+                }
+                for label, (foreground, background) in pairs.items():
+                    self.assertGreaterEqual(
+                        _contrast(foreground, background),
+                        4.5,
+                        f"{theme} {label} contrast is below WCAG AA",
+                    )
+
+    def test_intermediate_theme_has_ionic_surface_tokens(self) -> None:
+        tokens = _theme_tokens(self.theme_source, "intermediate-theme")
+        self.assertEqual(tokens["ion-background-color"], tokens["rastrox-theme-background"])
+        self.assertEqual(tokens["ion-card-background"], tokens["rastrox-theme-surface"])
+        self.assertIn("color-scheme: light", self.theme_source)
+
+    def test_navigation_overlay_uses_theme_tokens_not_fixed_palette_colors(self) -> None:
+        self.assertIn("--rastrox-theme-surface", self.shell_scss)
+        self.assertIn("--rastrox-theme-surface-text", self.shell_scss)
+        self.assertIn("--rastrox-state-warning-text", self.shell_scss)
+        self.assertNotIn("background: rgba(24, 35, 43, 0.96)", self.shell_scss)
+        self.assertIn('role="progressbar"', self.shell_html)
+        self.assertIn('aria-live="polite"', self.shell_html)
+        self.assertIn('"  min-height: 44px;"', self.customizer)
+        self.assertIn('"  min-height: 48px;"', self.customizer)
+        self.assertIn("prefers-reduced-motion", self.theme_source)
+
+    def test_theme_selector_keeps_system_and_adds_intermediate_choice(self) -> None:
+        self.assertIn("'INTERMEDIATE'", self.customizer)
+        self.assertIn("INTERMEDIATE", self.customizer)
+        self.assertIn("SYSTEM", self.customizer)
+        self.assertIn("rastrox_theme_intermediate", self.customizer)
+        self.assertIn("addEventListener('change'", self.customizer)
+        self.assertIn("removeEventListener('change'", self.customizer)
+
+    def test_visible_brand_is_consistent_across_app_entry_points(self) -> None:
+        self.assertIn("<title>RastroX</title>", self.branding_customizer)
+        self.assertIn('<span>RastroX</span>', self.branding_customizer)
+        self.assertIn('"short_name": "RastroX"', self.branding_customizer)
+        self.assertIn('>RastroX {{versionName}}</div>', self.branding_customizer)
+
+    def test_primary_menu_has_translated_keyboard_accessible_rastrox_shortcuts(self) -> None:
+        self.assertIn("def install_rastrox_menu_shortcuts()", self.customizer)
+        for key in ("rastrox_places", "rastrox_trips", "rastrox_collections", "rastrox_settings"):
+            self.assertIn(key, self.customizer)
+        self.assertIn('role="button"', self.customizer)
+        self.assertIn('tabindex="0"', self.customizer)
+        self.assertIn("(keydown.enter)", self.customizer)
+        self.assertIn("(keydown.space)", self.customizer)
+        for locale in ('"en": {', '"es": {', '"de": {', '"fr": {', '"it": {', '"pt": {'):
+            self.assertIn(locale, self.customizer)
+
+    def test_android_launch_baseline_enforces_minimum_permissions_and_platform_security(self) -> None:
+        for value in (
+            'android:allowBackup="false"',
+            'android.permission.ACCESS_BACKGROUND_LOCATION',
+            'android.permission.REQUEST_INSTALL_PACKAGES',
+            'android:exported="false"',
+            "ApplicationInfo.FLAG_DEBUGGABLE",
+            '<base-config cleartextTrafficPermitted="false" />',
+            "min-height: 48px;",
+        ):
+            self.assertIn(value, self.launch_baseline + self.customizer)
+        self.assertIn("validate_android_launch_baseline.py", self.build_script)
+        self.assertIn("targetSdkVersion", self.launch_baseline)
+        self.assertIn("targetSdkVersion:'36'", self.build_script)
+
+
+if __name__ == "__main__":
+    unittest.main()

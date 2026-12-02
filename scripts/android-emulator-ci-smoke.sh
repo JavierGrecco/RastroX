@@ -25,7 +25,7 @@ on_error() {
     echo "APK: $APK"
     if [[ -s "$APK" ]]; then sha256sum "$APK"; fi
     if [[ -s "$RENDERER_MONITOR_LOG" ]]; then
-      echo "WebView renderer events:" 
+      echo "WebView renderer events:"
       tail -n 80 "$RENDERER_MONITOR_LOG"
     fi
   } > "$FAILURE_REPORT"
