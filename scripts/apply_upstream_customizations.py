@@ -2403,7 +2403,7 @@ import org.trailence.routing.RastroxTripPlugin;
     # occupy the app window. A user can still exit it with the existing fullscreen tool.
     map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
     map_component_content = map_component_path.read_text(encoding="utf-8")
-    if "navigationBecameActive && this.visible && !this.isFullScreen" in map_component_content:
+    if "mapFollowActive = navigationStatus.active || (!!recording && !recording.paused)" in map_component_content:
         print("Ya personalizada: pantalla completa automática durante navegación")
     else:
         replace_once(
@@ -2411,46 +2411,31 @@ import org.trailence.routing.RastroxTripPlugin;
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
-    let rastroxNavigationWasActive = false;
+    let rastroxMapFollowWasActive = false;
     this.visible$.subscribe(visible => {
-      if (!visible) rastroxNavigationWasActive = false;
+      if (!visible) rastroxMapFollowWasActive = false;
     });
-    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, status => {
-      const navigationBecameActive = status.active && !rastroxNavigationWasActive;
-      const navigationBecameInactive = !status.active && rastroxNavigationWasActive;
-      rastroxNavigationWasActive = status.active;
+    this.whenVisible.subscribe(combineLatest([
+      this.injector.get(RastroxNavigationService).status$,
+      this.mapGeolocation.recorder.current$,
+    ]), ([navigationStatus, recording]) => {
+      const mapFollowActive = navigationStatus.active || (!!recording && !recording.paused);
+      const navigationBecameActive = mapFollowActive && !rastroxMapFollowWasActive;
+      const navigationBecameInactive = !mapFollowActive && rastroxMapFollowWasActive;
+      rastroxMapFollowWasActive = mapFollowActive;
       this.refreshTools();
       if (navigationBecameActive && this.visible && !this.isFullScreen) this.enterFullScreen();
       else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen();
     }, true);""",
         )
 
-    # Do not expose the manual screen-lock toggle while navigation owns the awake flag.
-    map_component_content = map_component_path.read_text(encoding="utf-8")
-    if "this.mapGeolocation.recorder.current$" in map_component_content and "phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;" in map_component_content:
-        print("Ya personalizado: bloqueo de pantalla protegido durante navegación")
-    else:
-        replace_once(
-            "src/app/components/map/map.component.ts",
-            "    const phoneLockTool = new PhoneLockTool(screenLockService);",
-            """    const phoneLockTool = new PhoneLockTool(screenLockService);
-    this.whenVisible.subscribe(combineLatest([
-      this.injector.get(RastroxNavigationService).status$,
-      this.mapGeolocation.recorder.current$,
-      screenLockService.available$,
-    ]), ([navigationStatus, recording, available]) => {
-      const visible = !!recording && available && !navigationStatus.active;
-      if (phoneLockTool.visible !== visible) {
-        phoneLockTool.visible = visible;
-        this.refreshTools();
-      }
-    }, true);""",
-        )
-        replace_once(
-            "src/app/components/map/map.component.ts",
-            "            phoneLockTool.visible = phoneLockTool.available;",
-            "            phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;",
-        )
+    # The recorder and RastroX navigation now own the awake flag while active.
+    # Hide the manual toggle during an active recording to prevent accidental sleep.
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "            phoneLockTool.visible = phoneLockTool.available;",
+        "            phoneLockTool.visible = false;",
+    )
 
     # Give the map toolbars enough width for readable labels on narrow phones.
     replace_exact_count("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"', 2)
