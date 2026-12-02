@@ -92,6 +92,26 @@ export class RastroxNavigationTool extends MapTool {
           text: 'Ajustes de voz',
           handler: () => navigation.openVoiceSettings(),
         },
+        ...(navigation.canStreetReroute && navigation.streetRerouteEnabled ? [{
+          text: 'Recalcular ahora por calles',
+          handler: async () => {
+            try {
+              await navigation.recalculateStreetRouteNow();
+              const toast = await ctx.injector.get(ToastController).create({
+                message: 'Solicitud de recálculo enviada. Se conservará la ruta actual si la calle o la alternativa no se pueden confirmar.',
+                duration: 4500,
+              });
+              await toast.present();
+            } catch (error) {
+              const toast = await ctx.injector.get(ToastController).create({
+                message: error instanceof Error ? error.message : String(error),
+                duration: 5000,
+                color: 'danger',
+              });
+              await toast.present();
+            }
+          },
+        }] : []),
         ...(navigation.canStreetReroute ? [{
           text: navigation.streetRerouteEnabled ? 'Desactivar recálculo por calles' : 'Configurar recálculo por calles',
           handler: () => this.configureStreetReroute(ctx, navigation),
