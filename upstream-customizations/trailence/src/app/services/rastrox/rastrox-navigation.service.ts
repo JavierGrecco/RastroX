@@ -269,11 +269,22 @@ export class RastroxNavigationService {
     if (!next.active) this.routeContext = undefined;
   }
 
-  private async tryStreetReroute(status: RastroxNavigationStatus): Promise<void> {
+  public async recalculateStreetRouteNow(): Promise<void> {
+    const context = this.routeContext;
+    if (!context?.enabled || !context.profile || !this.active || this.paused) {
+      throw new Error('Activá primero el recálculo por calles en una navegación de ruta.');
+    }
+    // Manual requests are explicit user actions; reset the small automatic retry budget.
+    context.attempts = 0;
+    context.lastAttemptAt = 0;
+    await this.tryStreetReroute(this.status, true);
+  }
+
+  private async tryStreetReroute(status: RastroxNavigationStatus, manual = false): Promise<void> {
     const context = this.routeContext;
     if (!context?.enabled || !context.profile || this.rerouteInProgress ||
-        !status.active || status.paused || !status.offRoute ||
-        context.attempts >= this.maxStreetRerouteAttempts) return;
+        !status.active || status.paused || (!manual && !status.offRoute) ||
+        (!manual && context.attempts >= this.maxStreetRerouteAttempts)) return;
     const latitude = status.currentLatitude;
     const longitude = status.currentLongitude;
     const accuracy = status.gpsAccuracyMeters;
@@ -282,7 +293,7 @@ export class RastroxNavigationService {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
         !Number.isFinite(accuracy) || accuracy! > 35 ||
         !Number.isFinite(fixAge) || fixAge < 0 || fixAge > 45000) {
-      this.applyStatus({message: 'Desvío detectado. Espero una posición GPS reciente y precisa antes de recalcular.'});
+      this.applyStatus({message: 'Necesito una posición GPS reciente y precisa (hasta 15 m) antes de recalcular.'});
       return;
     }
     if (Date.now() - context.lastAttemptAt < this.streetRerouteCooldownMs) return;
@@ -292,12 +303,15 @@ export class RastroxNavigationService {
     context.lastAttemptAt = Date.now();
     try {
       const origin = {latitude: latitude!, longitude: longitude!};
+      if (this.routeContext !== context || !context.enabled || !this.active || this.paused) return;
       const onStreet = await this.tripPlanning.isEligibleForStreetReroute(origin, context.profile);
+      if (this.routeContext !== context || !context.enabled || !this.active || this.paused) return;
       if (!onStreet) {
         this.applyStatus({message: 'No recalculo automáticamente: la posición no está sobre una calle pública confirmada. Se conserva el recorrido original.'});
         return;
       }
       const route = await this.tripPlanning.calculateStreetReroute(origin, context.destination, context.profile);
+      if (this.routeContext !== context || !context.enabled || !this.active || this.paused) return;
       const segments = this.toNativeSegments([route.coordinates.map(([lon, lat]) => ({lat, lng: lon}))]);
       if (segments.length === 0) throw new Error('La nueva ruta no tiene suficientes puntos GPS.');
       const accepted = await nativeNavigation.replaceNavigationRoute({segments, turnHints: route.turnHints});
