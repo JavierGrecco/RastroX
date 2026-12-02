@@ -1974,8 +1974,26 @@ if (globalThis.navigator.serviceWorker) {
         replace_once(
             "android/app/src/main/java/org/trailence/MainActivity.java",
             "    super.onCreate(savedInstanceState);\n    WebView.setWebContentsDebuggingEnabled(true);",
-            "    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }\n    WebView.setWebContentsDebuggingEnabled(true);",
+            "    WebView.setWebContentsDebuggingEnabled(true);\n    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }",
         )
+
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """    super.onCreate(savedInstanceState);
+    WebView webView = this.getBridge().getWebView();
+    String userAgent = webView.getSettings().getUserAgentString();
+    if (userAgent != null && !userAgent.contains("RastroX/")) {
+      webView.getSettings().setUserAgentString(userAgent + " RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)");
+    }
+    WebView.setWebContentsDebuggingEnabled(true);""",
+        """    WebView.setWebContentsDebuggingEnabled(true);
+    super.onCreate(savedInstanceState);
+    WebView webView = this.getBridge().getWebView();
+    String userAgent = webView.getSettings().getUserAgentString();
+    if (userAgent != null && !userAgent.contains("RastroX/")) {
+      webView.getSettings().setUserAgentString(userAgent + " RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)");
+    }""",
+    )
 
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(

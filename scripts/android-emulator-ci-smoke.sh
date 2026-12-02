@@ -23,7 +23,23 @@ on_error() {
   cat "$FAILURE_REPORT"
   exit "$status"
 }
+on_exit() {
+  local status="$?"
+  if [[ "$status" -ne 0 && ! -s "$FAILURE_REPORT" ]]; then
+    echo "RastroX Android emulator smoke exited explicitly (exit $status)." > "$FAILURE_REPORT"
+    echo "UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$FAILURE_REPORT"
+    echo "APP_PID: ${APP_PID:-not-started}" >> "$FAILURE_REPORT"
+    adb logcat -d -v threadtime > rastrox-emulator-logcat.txt 2>&1 || true
+    adb shell pidof org.rastrox.app >> "$FAILURE_REPORT" 2>&1 || true
+    adb shell dumpsys package org.rastrox.app 2>/dev/null | grep -E 'pkgFlags=|flags=' >> "$FAILURE_REPORT" || true
+    adb shell dumpsys meminfo org.rastrox.app >> "$FAILURE_REPORT" 2>&1 || true
+    adb shell df -h /data >> "$FAILURE_REPORT" 2>&1 || true
+    adb shell free -h >> "$FAILURE_REPORT" 2>&1 || true
+    cat "$FAILURE_REPORT"
+  fi
+}
 trap on_error ERR
+trap on_exit EXIT
 
 capture_screen() {
   local remote_path="$1"
@@ -92,26 +108,39 @@ app_is_alive() {
   [[ -n "$current_pid" && "$current_pid" == *"$APP_PID"* ]]
 }
 
-WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
-echo "Waiting for WebView DevTools socket: $WEBVIEW_SOCKET"
-SOCKET_FOUND=false
-for attempt in $(seq 1 90); do
+# TCG can restart Chromium while its first native initialization is running. Track package PID and re-forward.
+WEBVIEW_SOCKET=""
+FORWARDED_PID=""
+DEVTOOLS_READY=false
+for attempt in $(seq 1 180); do
+  CURRENT_PID="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  if [[ -z "$CURRENT_PID" ]]; then sleep 2; continue; fi
+  if [[ "$CURRENT_PID" != "$APP_PID" ]]; then
+    echo "RastroX process changed during WebView startup: $APP_PID -> $CURRENT_PID"
+    APP_PID="$CURRENT_PID"
+    WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
+    FORWARDED_PID=""
+  fi
   if adb shell cat /proc/net/unix 2>/dev/null | grep -F "$WEBVIEW_SOCKET" >/dev/null 2>&1; then
-    SOCKET_FOUND=true
-    break
+    if [[ "$FORWARDED_PID" != "$APP_PID" ]]; then
+      adb forward --remove tcp:9222 >/dev/null 2>&1 || true
+      if adb forward tcp:9222 "localabstract:$WEBVIEW_SOCKET"; then FORWARDED_PID="$APP_PID"; fi
+    fi
+    if [[ "$FORWARDED_PID" == "$APP_PID" ]] && node --input-type=module -e '
+      fetch("http://127.0.0.1:9222/json/list")
+        .then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))
+        .then(items => process.exit(Array.isArray(items) && items.some(x => x.type === "page" && x.webSocketDebuggerUrl) ? 0 : 1))
+        .catch(() => process.exit(1));
+    ' >/dev/null 2>&1; then DEVTOOLS_READY=true; break; fi
   fi
   sleep 2
 done
-if [[ "$SOCKET_FOUND" != true ]]; then
-  echo "WebView DevTools socket did not appear."
+
+if [[ "$DEVTOOLS_READY" != true ]]; then
+  echo "Chrome DevTools page target did not become available for the current RastroX PID ($APP_PID)."
   exit 1
 fi
-if ! app_is_alive; then
-  echo "RastroX process exited before WebView DevTools became available."
-  exit 1
-fi
-adb shell cat /proc/net/unix | grep -F "$WEBVIEW_SOCKET"
-adb forward tcp:9222 "localabstract:$WEBVIEW_SOCKET"
+echo "WebView DevTools ready for PID $APP_PID via $WEBVIEW_SOCKET"
 
 echo "Running deterministic WebView map fallback test."
 node scripts/android-webview-map-smoke.mjs

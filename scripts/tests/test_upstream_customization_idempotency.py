@@ -17,6 +17,11 @@ def load_customizer():
 
 
 class ReplaceBetweenOnceIdempotencyTests(unittest.TestCase):
+    def test_webview_debugging_is_enabled_before_bridge_creation(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        expected = '"    WebView.setWebContentsDebuggingEnabled(true);\\n    super.onCreate(savedInstanceState);'
+        self.assertIn(expected, source)
+
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

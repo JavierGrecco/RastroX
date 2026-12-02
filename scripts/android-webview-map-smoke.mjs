@@ -26,18 +26,22 @@ const diagnostics = {
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function getTarget() {
-  for (let attempt = 0; attempt < 30; attempt++) {
+  let lastResponse = 'sin respuesta';
+  for (let attempt = 0; attempt < 60; attempt++) {
     try {
       const response = await fetch(DEVTOOLS_URL);
+      const body = await response.text();
+      lastResponse = 'HTTP ' + response.status + ': ' + body.slice(0, 1200);
       if (response.ok) {
-        const targets = await response.json();
+        const targets = JSON.parse(body);
         const target = targets.find(item => item.type === 'page' && item.webSocketDebuggerUrl);
         if (target) return target;
       }
-    } catch {}
+    } catch (error) { lastResponse = String(error); }
     await sleep(500);
   }
-  throw new Error('No se encontró el target de Chrome DevTools del WebView de RastroX.');
+  diagnostics.devtoolsLastResponse = lastResponse;
+  throw new Error('No se encontró el target de Chrome DevTools del WebView de RastroX: ' + lastResponse);
 }
 
 function send(method, params = {}) {
