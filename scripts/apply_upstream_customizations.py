@@ -1674,7 +1674,7 @@ def main() -> None:
         "  private count = 0;",
         "\n\n}",
         "  // Device connectivity only; this does not prove that Internet access is working.\n",
-        "Device connectivity only; no remote probes",
+        "Device connectivity only; this does not prove that Internet access is working.",
     )
 
     # Local file import only. Do not offer URL import or post-import source/elevation lookups.
