@@ -1,3 +1,4 @@
+import json
 import struct
 import tempfile
 import unittest
@@ -60,7 +61,9 @@ class EmulatorScreenshotValidationTests(unittest.TestCase):
         )
         code, output = self.run_validator(png)
         self.assertEqual(code, 0, output)
-        self.assertIn('"nonblack_ratio": 1.0', output)
+        stats = json.loads(output)
+        self.assertGreater(stats["nonblack_ratio"], 0.99)
+        self.assertGreater(stats["color_buckets"], 8)
 
 
 if __name__ == "__main__":
