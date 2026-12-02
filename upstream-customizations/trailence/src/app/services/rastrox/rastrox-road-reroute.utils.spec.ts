@@ -58,8 +58,8 @@ describe('RastroX street-only reroute policy', () => {
   });
 
   it('measures distance to the actual road geometry and rejects distant roads', () => {
-    const geometry = [{lat: 0.0001, lon: -0.001}, {lat: 0.0001, lon: 0.001}];
-    expect(distanceToOsmWayMeters(0, 0, geometry)).toBeGreaterThan(10);
+    const geometry = [{lat: 0.0002, lon: -0.001}, {lat: 0.0002, lon: 0.001}];
+    expect(distanceToOsmWayMeters(0, 0, geometry)).toBeGreaterThan(15);
     expect(isNearestPublicStreet(0, 0, 'driving-car', [{
       tags: {highway: 'residential'}, geometry,
     }])).toBeFalse();
