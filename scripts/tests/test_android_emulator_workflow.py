@@ -15,7 +15,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertLess(step.index("        env:"), step.index("        with:"))
         self.assertEqual(step.count("        with:"), 1)
         self.assertIn('          ANDROID_I_WANT_MY_TCG: "yes"', step)
-        self.assertIn("emulator-boot-timeout: 900", source)
+        self.assertIn("emulator-boot-timeout: 1200", source)
         self.assertIn("api-level: 36", source)
         self.assertIn("reactivecircus/android-emulator-runner@v2", source)
         smoke = ROOT / "scripts/android-emulator-ci-smoke.sh"
