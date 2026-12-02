@@ -122,3 +122,21 @@ export function isNearestPublicStreet(
   const nearest = ranked[0];
   return !!nearest && nearest.eligible && nearest.distance <= maximumDistanceMeters;
 }
+
+/** Translate OpenRouteService instruction-type numbers to the native RastroX cue codes. */
+export function mapOpenRouteServiceTurnType(value: unknown): string | undefined {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return undefined;
+  const commands: Record<number, string> = {
+    0: 'TL',
+    1: 'TR',
+    2: 'TSHL',
+    3: 'TSHR',
+    4: 'TSLL',
+    5: 'TSLR',
+    7: 'RNDB',
+    9: 'TU',
+    12: 'KL',
+    13: 'KR',
+  };
+  return commands[value];
+}
