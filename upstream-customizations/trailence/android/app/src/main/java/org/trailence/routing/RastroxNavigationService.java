@@ -56,6 +56,7 @@ public class RastroxNavigationService extends Service {
   static final String ACTION_RESUME = "org.trailence.rastrox.navigation.RESUME";
   static final String ACTION_STOP = "org.trailence.rastrox.navigation.STOP";
   static final String ACTION_REPEAT = "org.trailence.rastrox.navigation.REPEAT";
+  static final String ACTION_REPLACE_ROUTE = "org.trailence.rastrox.navigation.REPLACE_ROUTE";
 
   static final String PREFS = "rastrox_live_navigation";
   static final String KEY_ACTIVE = "active";
@@ -73,6 +74,10 @@ public class RastroxNavigationService extends Service {
   static final String KEY_TURN_HINTS = "turn_hints";
   static final String KEY_DISTANCE_ALONG = "distance_along";
   static final String KEY_LAST_GPS_TIME = "last_gps_time";
+  static final String KEY_CURRENT_LAT = "current_lat";
+  static final String KEY_CURRENT_LON = "current_lon";
+  static final String KEY_CURRENT_ACCURACY = "current_accuracy";
+  static final String KEY_CURRENT_FIX_TIME = "current_fix_time";
 
   private static final String CHANNEL_ID = "rastrox-live-navigation";
   private static final int NOTIFICATION_ID = 48321;
@@ -136,6 +141,8 @@ public class RastroxNavigationService extends Service {
       resumeSession();
     } else if (ACTION_REPEAT.equals(action)) {
       speak(lastInstruction);
+    } else if (ACTION_REPLACE_ROUTE.equals(action)) {
+      replaceActiveRoute(intent);
     } else if (ACTION_STOP.equals(action)) {
       stopSession();
       return START_NOT_STICKY;
@@ -444,6 +451,12 @@ public class RastroxNavigationService extends Service {
       publishCurrent("gps-low-accuracy", "La precisión GPS es baja. Esperando una posición mejor…");
       return;
     }
+    preferences().edit()
+      .putFloat(KEY_CURRENT_LAT, (float) location.getLatitude())
+      .putFloat(KEY_CURRENT_LON, (float) location.getLongitude())
+      .putFloat(KEY_CURRENT_ACCURACY, location.hasAccuracy() ? location.getAccuracy() : 999f)
+      .putLong(KEY_CURRENT_FIX_TIME, System.currentTimeMillis())
+      .apply();
     if ("activity".equals(mode)) {
       processActivityLocation(location);
       return;
@@ -611,6 +624,51 @@ public class RastroxNavigationService extends Service {
     return RastroxNavigationEngine.create(segments, instructions);
   }
 
+  private void replaceActiveRoute(Intent intent) {
+    if (!preferences().getBoolean(KEY_ACTIVE, false) || paused || !"route".equals(mode)) return;
+    try {
+      String segmentsJson = intent == null ? null : intent.getStringExtra(KEY_SEGMENTS);
+      String hintsJson = intent == null ? null : intent.getStringExtra(KEY_TURN_HINTS);
+      if (segmentsJson == null || segmentsJson.length() > 8 * 1024 * 1024 ||
+          hintsJson != null && hintsJson.length() > 2 * 1024 * 1024) {
+        throw new IllegalArgumentException("La ruta recalculada supera el tamaño permitido.");
+      }
+      if (hintsJson == null) hintsJson = "[]";
+      RastroxNavigationEngine.Route replacement = parseRoute(segmentsJson, hintsJson);
+      if (replacement == null || replacement.totalDistanceMeters <= 0.5) {
+        throw new IllegalArgumentException("La ruta recalculada no tiene geometría GPS suficiente.");
+      }
+      route = replacement;
+      offRoute = false;
+      arrived = false;
+      lastDistanceAlongMeters = 0.0;
+      lastAcceptedLocationTimeMs = 0L;
+      offRouteFixes = 0;
+      onRouteFixes = 0;
+      preannouncedCues.clear();
+      completedCues.clear();
+      lastInstruction = "Seguí la ruta recalculada.";
+      preferences().edit()
+        .putString(KEY_SEGMENTS, segmentsJson)
+        .putString(KEY_TURN_HINTS, hintsJson)
+        .putBoolean(KEY_OFF_ROUTE, false)
+        .putBoolean(KEY_ARRIVED, false)
+        .putFloat(KEY_DISTANCE_REMAINING, (float) replacement.totalDistanceMeters)
+        .putFloat(KEY_PROGRESS, 0f)
+        .putFloat(KEY_DISTANCE_ALONG, 0f)
+        .putLong(KEY_LAST_GPS_TIME, 0L)
+        .putString(KEY_INSTRUCTION, lastInstruction)
+        .apply();
+      speak("Ruta recalculada. Seguimos hacia el destino.");
+      updateNotification("Ruta recalculada · navegación activa");
+      publishCurrent("route-recalculated", "Ruta recalculada por calles. Seguí las nuevas indicaciones.");
+    } catch (Exception error) {
+      Logger.error("RastroX street-only reroute was rejected", error);
+      publishCurrent("reroute-rejected", error.getMessage() == null
+        ? "No se pudo aplicar el desvío; seguí el recorrido original." : error.getMessage());
+    }
+  }
+
   private void pauseSession() {
     if (!preferences().getBoolean(KEY_ACTIVE, false) || paused) return;
     paused = true;
@@ -725,6 +783,12 @@ public class RastroxNavigationService extends Service {
     result.put("progress", preferences().getFloat(KEY_PROGRESS, 0f));
     result.put("offRoute", offRoute);
     result.put("arrived", arrived);
+    if (preferences().contains(KEY_CURRENT_FIX_TIME)) {
+      result.put("currentLatitude", preferences().getFloat(KEY_CURRENT_LAT, 0f));
+      result.put("currentLongitude", preferences().getFloat(KEY_CURRENT_LON, 0f));
+      result.put("gpsAccuracyMeters", preferences().getFloat(KEY_CURRENT_ACCURACY, 999f));
+      result.put("currentFixTimestampMs", preferences().getLong(KEY_CURRENT_FIX_TIME, 0L));
+    }
     RastroxNavigationPlugin.emitGuidanceEvent(result);
   }
 
