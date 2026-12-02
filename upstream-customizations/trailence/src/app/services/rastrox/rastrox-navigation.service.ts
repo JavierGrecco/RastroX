@@ -99,6 +99,7 @@ export class RastroxNavigationService {
   public get paused(): boolean { return this._status$.value.paused; }
   public get supported(): boolean { return Capacitor.getPlatform() === 'android'; }
   public get streetRerouteEnabled(): boolean { return this.routeContext?.enabled === true; }
+  public get canStreetReroute(): boolean { return this.active && this.status.mode === 'route' && !!this.routeContext; }
 
   constructor(
     private readonly geolocation: GeolocationService,
