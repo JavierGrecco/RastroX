@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { eligibleStreetHighways, hasPublicRerouteAccess, isStreetOnlyReroute, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
+import { eligibleStreetHighways, isNearestPublicStreet, isStreetOnlyReroute, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
 
@@ -564,15 +564,11 @@ export class RastroxTripPlanningService {
         'overpass',
         '/api/interpreter',
         'POST',
-        'data=' + encodeURIComponent(query),
+        'data=' + encodeURIComponent('[out:json][timeout:12];way(around:30,' + lat + ',' + lon + ')["highway"];out tags geom;'),
       );
       this.assertSuccess('OpenStreetMap street verification', response);
-      const data = JSON.parse(response.body) as {
-        elements?: {tags?: Record<string, string>}[];
-      };
-      return (data.elements ?? []).some(element =>
-        hasPublicRerouteAccess(element.tags ?? {}, profile)
-      );
+      const data = JSON.parse(response.body) as {elements?: unknown[]};
+      return isNearestPublicStreet(point.latitude, point.longitude, profile, data.elements ?? [], 15);
     } catch {
       // A failed/empty map lookup must never trigger an assumed road reroute.
       return false;
