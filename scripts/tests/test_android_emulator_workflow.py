@@ -11,7 +11,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('ANDROID_I_WANT_MY_TCG: "yes"', source)
         self.assertRegex(
             source,
-            r"(?m)^        env:\\n          ANDROID_I_WANT_MY_TCG: \\"yes\\"\\n        with:$",
+            r"(?ms)- name: Install and launch APK on Android emulator\\n        uses: reactivecircus/android-emulator-runner@v2\\n        env:\\n          ANDROID_I_WANT_MY_TCG: \\"yes\\"\\n        with:",
         )
         self.assertIn("emulator-boot-timeout: 900", source)
         self.assertIn("api-level: 36", source)
