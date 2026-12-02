@@ -96,6 +96,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
           script: bash scripts/android-emulator-ci-smoke.sh
       - name: Upload Android emulator smoke evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rastrox-emulator-smoke-${{ github.sha }}
@@ -104,9 +105,10 @@ jobs:
             rastrox-emulator-map.png
             rastrox-emulator-map-smoke.json
             rastrox-emulator-logcat.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
       - name: Upload Android APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: RastroX-debug-${{ github.sha }}
