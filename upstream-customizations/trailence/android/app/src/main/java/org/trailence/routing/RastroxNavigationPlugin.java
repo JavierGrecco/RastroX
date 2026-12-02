@@ -112,6 +112,43 @@ public class RastroxNavigationPlugin extends Plugin {
   }
 
   @PluginMethod
+  public void replaceNavigationRoute(PluginCall call) {
+    instance = this;
+    try {
+      SharedPreferences prefs = getContext().getSharedPreferences(
+        RastroxNavigationService.PREFS, android.content.Context.MODE_PRIVATE
+      );
+      if (!prefs.getBoolean(RastroxNavigationService.KEY_ACTIVE, false) ||
+          prefs.getBoolean(RastroxNavigationService.KEY_PAUSED, false) ||
+          !"route".equals(prefs.getString(RastroxNavigationService.KEY_MODE, "route"))) {
+        call.reject("Solo se puede recalcular una ruta mientras la navegación por ruta está activa.");
+        return;
+      }
+      JSONArray segments = call.getData().optJSONArray("segments");
+      JSONArray turnHints = call.getData().optJSONArray("turnHints");
+      String segmentsJson = segments == null ? "[]" : segments.toString();
+      String turnHintsJson = turnHints == null ? "[]" : turnHints.toString();
+      if (segmentsJson.length() + turnHintsJson.length() > MAX_ROUTE_JSON_CHARS) {
+        call.reject("La ruta recalculada supera el tamaño máximo permitido.");
+        return;
+      }
+      RastroxNavigationEngine.Route candidate = parseAndValidate(segments);
+      if (candidate == null || candidate.totalDistanceMeters <= 0.5) {
+        call.reject("La ruta recalculada no contiene dos puntos GPS distintos.");
+        return;
+      }
+      Intent service = new Intent(getContext(), RastroxNavigationService.class);
+      service.setAction(RastroxNavigationService.ACTION_REPLACE_ROUTE);
+      service.putExtra(RastroxNavigationService.KEY_SEGMENTS, segmentsJson);
+      service.putExtra(RastroxNavigationService.KEY_TURN_HINTS, turnHintsJson);
+      getContext().startService(service);
+      call.resolve(new JSObject().put("accepted", true));
+    } catch (Exception error) {
+      call.reject("No se pudo validar la ruta recalculada.", error);
+    }
+  }
+
+  @PluginMethod
   public void pauseNavigation(PluginCall call) {
     instance = this;
     sendAction(RastroxNavigationService.ACTION_PAUSE);
@@ -163,6 +200,12 @@ public class RastroxNavigationPlugin extends Plugin {
     result.put("progress", prefs.getFloat(RastroxNavigationService.KEY_PROGRESS, 0f));
     result.put("offRoute", prefs.getBoolean(RastroxNavigationService.KEY_OFF_ROUTE, false));
     result.put("arrived", prefs.getBoolean(RastroxNavigationService.KEY_ARRIVED, false));
+    if (prefs.contains(RastroxNavigationService.KEY_CURRENT_FIX_TIME)) {
+      result.put("currentLatitude", prefs.getFloat(RastroxNavigationService.KEY_CURRENT_LAT, 0f));
+      result.put("currentLongitude", prefs.getFloat(RastroxNavigationService.KEY_CURRENT_LON, 0f));
+      result.put("gpsAccuracyMeters", prefs.getFloat(RastroxNavigationService.KEY_CURRENT_ACCURACY, 999f));
+      result.put("currentFixTimestampMs", prefs.getLong(RastroxNavigationService.KEY_CURRENT_FIX_TIME, 0L));
+    }
     call.resolve(result);
   }
 
