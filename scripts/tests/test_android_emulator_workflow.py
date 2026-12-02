@@ -18,6 +18,14 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("emulator-boot-timeout: 900", source)
         self.assertIn("api-level: 36", source)
         self.assertIn("reactivecircus/android-emulator-runner@v2", source)
+        smoke = ROOT / "scripts/android-emulator-ci-smoke.sh"
+        self.assertTrue(smoke.is_file())
+        smoke_source = smoke.read_text(encoding="utf-8")
+        self.assertIn('APK="upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk"', smoke_source)
+        self.assertIn('adb install "$APK"', smoke_source)
+        self.assertIn('APP_PID=$(adb shell pidof org.rastrox.app', smoke_source)
+        self.assertIn("node scripts/android-webview-map-smoke.mjs", smoke_source)
+        self.assertEqual(step.count("script: bash scripts/android-emulator-ci-smoke.sh"), 1)
         self.assertIn("branches: [main, ux/offline-readiness-user-research]", source)
 
 
