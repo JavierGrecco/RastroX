@@ -124,16 +124,29 @@ fi
 app_is_alive() {
   local current_pid
   current_pid="$(get_app_main_pid)"
-  [[ -n "$current_pid" && "$current_pid" == *"$APP_PID"* ]]
+  [[ -n "$current_pid" && "$current_pid" == "$APP_PID" ]]
 }
 
 # TCG can restart Chromium while its first native initialization is running. Track package PID and re-forward.
+# Fail after 3 consecutive missing main-process samples instead of spending 6+ minutes polling a dead app.
 WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
 FORWARDED_PID=""
 DEVTOOLS_READY=false
-for attempt in $(seq 1 180); do
+DEVTOOLS_MAX_ATTEMPTS=90
+MISSING_APP_PID_COUNT=0
+for attempt in $(seq 1 "$DEVTOOLS_MAX_ATTEMPTS"); do
   CURRENT_PID="$(get_app_main_pid)"
-  if [[ -z "$CURRENT_PID" ]]; then sleep 2; continue; fi
+  if [[ -z "$CURRENT_PID" ]]; then
+    MISSING_APP_PID_COUNT=$((MISSING_APP_PID_COUNT + 1))
+    if [[ "$MISSING_APP_PID_COUNT" -ge 3 ]]; then
+      echo "RastroX main process exited while waiting for WebView DevTools (last PID: $APP_PID)."
+      adb logcat -d -v brief | grep -E 'Fatal signal|SIGTRAP|FATAL EXCEPTION|org\.rastrox\.app' | tail -n 60 || true
+      exit 1
+    fi
+    sleep 2
+    continue
+  fi
+  MISSING_APP_PID_COUNT=0
   if [[ "$CURRENT_PID" != "$APP_PID" ]]; then
     echo "RastroX process changed during WebView startup: $APP_PID -> $CURRENT_PID"
     APP_PID="$CURRENT_PID"
