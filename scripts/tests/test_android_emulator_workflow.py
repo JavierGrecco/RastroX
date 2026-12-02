@@ -60,7 +60,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("TARGET_STABLE_SAMPLES", smoke_test) if "TARGET_STABLE_SAMPLES" in smoke_test else self.assertIn("stableSamples >= 3", smoke_test)
         self.assertIn("targetSignature", smoke_test)
         self.assertIn("connectCdp", smoke_test)
-        self.assertIn("attempt <= 5", smoke_test)
+        self.assertIn("attempt <= 3", smoke_test)
         self.assertIn("COMMAND_TIMEOUT_MS = 25_000", smoke_test)
         self.assertIn("Inspector.detached", smoke_test)
         self.assertIn("diagnostics.connectionAttempts", smoke_test)
