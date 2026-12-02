@@ -39,6 +39,10 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertNotIn(r"\nadb shell df -h /data", smoke_source)
         self.assertIn("app_is_alive", smoke_source)
         self.assertIn("get_app_main_pid", smoke_source)
+        self.assertLess(
+            smoke_source.index("get_app_main_pid()"),
+            smoke_source.index('APP_PID="$(get_app_main_pid)"'),
+        )
         self.assertIn("awk '{print $1}'", smoke_source)
         self.assertNotIn('APP_PID="$(adb shell pidof org.rastrox.app', smoke_source)
         self.assertIn("trap on_exit EXIT", smoke_source)

@@ -87,6 +87,12 @@ adb shell run-as org.rastrox.app id
 echo "Launching RastroX without blocking on ActivityManager's wait result."
 adb shell am start -n org.rastrox.app/org.trailence.MainActivity
 
+get_app_main_pid() {
+  local pids
+  pids="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  awk '{print $1}' <<< "$pids"
+}
+
 APP_PID=""
 for attempt in $(seq 1 90); do
   APP_PID="$(get_app_main_pid)"
@@ -114,12 +120,6 @@ if grep -Eqi 'Application Not Responding|ANR in system' <<< "$WINDOW_FOCUS"; the
   echo "Android system is not responding after RastroX launch."
   exit 1
 fi
-
-get_app_main_pid() {
-  local pids
-  pids="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
-  awk '{print $1}' <<< "$pids"
-}
 
 app_is_alive() {
   local current_pid
