@@ -2322,7 +2322,7 @@ import org.trailence.routing.RastroxTripPlugin;
     else:
         replace_once(
             "android/app/src/main/java/org/trailence/TrailencePlugin.java",
-            """  @PluginMethod()
+            """  @PluginMethod
   public void canKeepOnScreenLock(PluginCall call) {
     call.resolve(new JSObject().put("allowed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1));
   }
