@@ -291,7 +291,7 @@ export class RastroxNavigationService {
     const fixTime = status.currentFixTimestampMs;
     const fixAge = fixTime === undefined ? Number.POSITIVE_INFINITY : Date.now() - fixTime;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-        !Number.isFinite(accuracy) || accuracy! > 35 ||
+        !Number.isFinite(accuracy) || accuracy! > 15 ||
         !Number.isFinite(fixAge) || fixAge < 0 || fixAge > 45000) {
       this.applyStatus({message: 'Necesito una posición GPS reciente y precisa (hasta 15 m) antes de recalcular.'});
       return;
