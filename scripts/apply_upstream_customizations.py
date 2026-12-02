@@ -2403,7 +2403,7 @@ import org.trailence.routing.RastroxTripPlugin;
     # occupy the app window. A user can still exit it with the existing fullscreen tool.
     map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
     map_component_content = map_component_path.read_text(encoding="utf-8")
-    if "navigationBecameActive && this.visible && !this.isFullScreen()" in map_component_content:
+    if "navigationBecameActive && this.visible && !this.isFullScreen" in map_component_content:
         print("Ya personalizada: pantalla completa automática durante navegación")
     else:
         replace_once(
@@ -2417,8 +2417,8 @@ import org.trailence.routing.RastroxTripPlugin;
       const navigationBecameInactive = !status.active && rastroxNavigationWasActive;
       rastroxNavigationWasActive = status.active;
       this.refreshTools();
-      if (navigationBecameActive && this.visible && !this.isFullScreen()) this.enterFullScreen();
-      else if (navigationBecameInactive && this.isFullScreen()) this.exitFullScreen();
+      if (navigationBecameActive && this.visible && !this.isFullScreen) this.enterFullScreen();
+      else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen();
     }, true);""",
         )
 
