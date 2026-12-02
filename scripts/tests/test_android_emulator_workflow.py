@@ -9,13 +9,20 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
     def test_linux_emulator_enables_kvm_instead_of_software_cpu_emulation(self) -> None:
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("ANDROID_I_WANT_MY_TCG", source)
+        self.assertIn("runs-on: ubuntu-24.04", source)
         self.assertIn("      - name: Enable KVM group permissions", source)
         kvm_step = source.split(
             "      - name: Enable KVM group permissions", 1
         )[1].split("      - name:", 1)[0]
+        self.assertIn("grep -qw vmx /proc/cpuinfo", kvm_step)
+        self.assertIn("sudo modprobe kvm_intel", kvm_step)
+        self.assertIn("grep -qw svm /proc/cpuinfo", kvm_step)
+        self.assertIn("sudo modprobe kvm_amd", kvm_step)
         self.assertIn("sudo udevadm control --reload-rules", kvm_step)
         self.assertIn("sudo udevadm trigger --name-match=kvm", kvm_step)
-        self.assertIn("test -e /dev/kvm", kvm_step)
+        self.assertIn("/sys/class/misc/kvm/dev", kvm_step)
+        self.assertIn("sudo mknod /dev/kvm", kvm_step)
+        self.assertIn("test -r /dev/kvm", kvm_step)
         self.assertIn("test -r /dev/kvm", kvm_step)
         self.assertIn("test -w /dev/kvm", kvm_step)
         step = source.split(

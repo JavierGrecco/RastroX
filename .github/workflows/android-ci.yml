@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout RastroX and complete upstream source
         uses: actions/checkout@v4
@@ -83,11 +83,41 @@ jobs:
         run: ./scripts/rastrox.sh build-debug
 
       - name: Enable KVM group permissions
+        shell: bash
         run: |
+          set -euo pipefail
+          echo "Runner kernel: $(uname -a)"
+          lscpu
+          if grep -qw vmx /proc/cpuinfo; then
+            echo "Detected Intel VT-x; loading kvm_intel"
+            sudo modprobe kvm_intel
+          elif grep -qw svm /proc/cpuinfo; then
+            echo "Detected AMD-V; loading kvm_amd"
+            sudo modprobe kvm_amd
+          else
+            echo "::error::The runner does not expose Intel VT-x or AMD-V CPU flags."
+            lsmod | grep -E '^kvm' || true
+            exit 1
+          fi
+
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          test -e /dev/kvm
+
+          # If the kernel registered KVM but udev did not create its device node,
+          # recreate /dev/kvm from the major/minor number exported by sysfs.
+          if [[ ! -e /dev/kvm && -r /sys/class/misc/kvm/dev ]]; then
+            IFS=: read -r kvm_major kvm_minor < /sys/class/misc/kvm/dev
+            sudo mknod /dev/kvm c "$kvm_major" "$kvm_minor"
+          fi
+
+          if [[ ! -c /dev/kvm ]]; then
+            echo "::error::The KVM module loaded but /dev/kvm is still unavailable."
+            ls -la /dev/kvm /sys/class/misc/kvm /sys/class/misc/kvm/dev 2>&1 || true
+            lsmod | grep -E '^kvm' || true
+            exit 1
+          fi
+          sudo chmod 0666 /dev/kvm
           test -r /dev/kvm
           test -w /dev/kvm
           ls -l /dev/kvm
