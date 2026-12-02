@@ -269,7 +269,9 @@ export class RastroxNavigationService {
     if (previous.offRoute && !next.offRoute && this.routeContext) {
       this.routeContext.attempts = 0;
     }
-    if (!previous.offRoute && next.offRoute) void this.tryStreetReroute(next);
+    // Keep checking fresh GPS fixes while off-route; tryStreetReroute itself applies
+    // accuracy, cooldown, attempt-count, privacy-consent and street-only guards.
+    if (next.active && !next.paused && next.offRoute) void this.tryStreetReroute(next);
     if (!next.active) this.routeContext = undefined;
   }
 

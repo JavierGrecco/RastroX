@@ -2411,18 +2411,18 @@ import org.trailence.routing.RastroxTripPlugin;
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
     this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
             """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
-    let rastroxMapFollowWasActive = false;
+    let rastroxNavigationWasActive = false;
     this.visible$.subscribe(visible => {
-      if (!visible) rastroxMapFollowWasActive = false;
+      if (!visible) rastroxNavigationWasActive = false;
     });
     this.whenVisible.subscribe(combineLatest([
       this.injector.get(RastroxNavigationService).status$,
       this.mapGeolocation.recorder.current$,
     ]), ([navigationStatus, recording]) => {
       const mapFollowActive = navigationStatus.active || (!!recording && !recording.paused);
-      const navigationBecameActive = mapFollowActive && !rastroxMapFollowWasActive;
-      const navigationBecameInactive = !mapFollowActive && rastroxMapFollowWasActive;
-      rastroxMapFollowWasActive = mapFollowActive;
+      const navigationBecameActive = mapFollowActive && !rastroxNavigationWasActive;
+      const navigationBecameInactive = !mapFollowActive && rastroxNavigationWasActive;
+      rastroxNavigationWasActive = mapFollowActive;
       this.refreshTools();
       if (navigationBecameActive && this.visible && !this.isFullScreen) this.enterFullScreen();
       else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen();
@@ -2434,7 +2434,7 @@ import org.trailence.routing.RastroxTripPlugin;
     replace_once(
         "src/app/components/map/map.component.ts",
         "            phoneLockTool.visible = phoneLockTool.available;",
-        "            phoneLockTool.visible = false;",
+        "            phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;",
     )
 
     # Give the map toolbars enough width for readable labels on narrow phones.
