@@ -183,6 +183,8 @@ def validate() -> None:
         fail("visible map must enter fullscreen automatically during active GPS navigation")
     if "else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen()" not in map_component:
         fail("map fullscreen must be released when navigation ends")
+    if "if (!visible) rastroxNavigationWasActive = false;" not in map_component:
+        fail("re-entering the map during active navigation must restore the fullscreen latch")
     map_template = read("src/app/components/map/map.component.html")
     if map_template.count('[itemMinWidth]="64"') != 2 or map_template.count('[itemMaxWidth]="64"') != 2:
         fail("map toolbars must have readable minimum widths on phones")
