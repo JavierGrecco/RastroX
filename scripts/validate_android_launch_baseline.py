@@ -187,6 +187,45 @@ def validate() -> None:
     if map_template.count('[itemMinWidth]="64"') != 2 or map_template.count('[itemMaxWidth]="64"') != 2:
         fail("map toolbars must have readable minimum widths on phones")
 
+    navigation_plugin = read("android/app/src/main/java/org/trailence/routing/RastroxNavigationPlugin.java")
+    if "public void replaceNavigationRoute(PluginCall call)" not in navigation_plugin:
+        fail("native navigation must support validated replacement route geometry")
+    if "RastroxNavigationService.ACTION_REPLACE_ROUTE" not in navigation_plugin:
+        fail("native route replacement must be dispatched to the foreground GPS service")
+    navigation_runtime = read("android/app/src/main/java/org/trailence/routing/RastroxNavigationService.java")
+    for marker in (
+        "ACTION_REPLACE_ROUTE",
+        "private void replaceActiveRoute(Intent intent)",
+        "KEY_CURRENT_FIX_TIME",
+        "currentLatitude",
+        "currentLongitude",
+    ):
+        if marker not in navigation_runtime:
+            fail(f"native navigation must publish fresh GPS fixes and apply replacement routes: {marker}")
+
+    reroute_service = read("src/app/services/rastrox/rastrox-navigation.service.ts")
+    for marker in (
+        "public async enableStreetReroute",
+        "this.tripPlanning.isEligibleForStreetReroute",
+        "this.tripPlanning.calculateStreetReroute",
+        "fixAge > 45000",
+        "accuracy! > 35",
+        "maxStreetRerouteAttempts = 2",
+    ):
+        if marker not in reroute_service:
+            fail(f"street-only rerouting safety check missing: {marker}")
+    reroute_policy = read("src/app/services/rastrox/rastrox-road-reroute.utils.ts")
+    for marker in ("isStreetOnlyReroute", "hasPublicRerouteAccess", "new Set([1, 2, 3])"):
+        if marker not in reroute_policy:
+            fail(f"street-only waytype policy missing: {marker}")
+    reroute_tests = read("src/app/services/rastrox/rastrox-road-reroute.utils.spec.ts")
+    for marker in ("rejects path, track, footway", "fails closed", "private, closed"):
+        if marker not in reroute_tests:
+            fail(f"street-only rerouting regression test missing: {marker}")
+    reroute_tool = read("src/app/components/map/tools/rastrox-navigation-tool.ts")
+    if "Se enviarán tu posición y el destino" not in reroute_tool:
+        fail("live street rerouting must require explicit location-sharing disclosure")
+
     privacy_page = read("src/app/pages/privacy-policy/privacy-policy.page.ts")
     for lang in ("es", "en", "de", "fr", "it", "pt"):
         privacy = read(f"src/assets/privacy-policy.3.{lang}.html")
