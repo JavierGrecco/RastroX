@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { eligibleStreetHighways, isNearestPublicStreet, isStreetOnlyReroute, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
+import { isNearestPublicStreet, isStreetOnlyReroute, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
 
@@ -554,17 +554,16 @@ export class RastroxTripPlanningService {
   ): Promise<boolean> {
     if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude) ||
         Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return false;
-    const highwayPattern = eligibleStreetHighways(profile).join('|');
     const lat = point.latitude.toFixed(6);
     const lon = point.longitude.toFixed(6);
-    const query = '[out:json][timeout:12];way(around:35,' + lat + ',' + lon +
-      ')["highway"~"^(' + highwayPattern + ')$"];out tags;';
+    const query = '[out:json][timeout:12];way(around:30,' + lat + ',' + lon +
+      ')["highway"];out tags geom;';
     try {
       const response = await this.request(
         'overpass',
         '/api/interpreter',
         'POST',
-        'data=' + encodeURIComponent('[out:json][timeout:12];way(around:30,' + lat + ',' + lon + ')["highway"];out tags geom;'),
+        'data=' + encodeURIComponent(query),
       );
       this.assertSuccess('OpenStreetMap street verification', response);
       const data = JSON.parse(response.body) as {elements?: unknown[]};
