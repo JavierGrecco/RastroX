@@ -187,6 +187,9 @@ def validate() -> None:
     if map_template.count('[itemMinWidth]="64"') != 2 or map_template.count('[itemMaxWidth]="64"') != 2:
         fail("map toolbars must have readable minimum widths on phones")
 
+    if "phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;" not in map_component:
+        fail("manual screen-lock toggle must be hidden while native navigation owns the awake flag")
+
     navigation_plugin = read("android/app/src/main/java/org/trailence/routing/RastroxNavigationPlugin.java")
     if "public void replaceNavigationRoute(PluginCall call)" not in navigation_plugin:
         fail("native navigation must support validated replacement route geometry")
@@ -208,8 +211,9 @@ def validate() -> None:
         "public async enableStreetReroute",
         "this.tripPlanning.isEligibleForStreetReroute",
         "this.tripPlanning.calculateStreetReroute",
+        "public async recalculateStreetRouteNow()",
         "fixAge > 45000",
-        "accuracy! > 35",
+        "accuracy! > 15",
         "maxStreetRerouteAttempts = 2",
     ):
         if marker not in reroute_service:
@@ -218,6 +222,14 @@ def validate() -> None:
     for marker in ("isStreetOnlyReroute", "hasPublicRerouteAccess", "new Set([1, 2, 3])"):
         if marker not in reroute_policy:
             fail(f"street-only waytype policy missing: {marker}")
+
+    for marker in ("isNearestPublicStreet", "distanceToOsmWayMeters", "nearest.eligible && nearest.distance <= maximumDistanceMeters"):
+        if marker not in reroute_policy:
+            fail(f"nearest public street geometry guard missing: {marker}")
+    reroute_tests = read("src/app/services/rastrox/rastrox-road-reroute.utils.spec.ts")
+    for marker in ("nearest mapped highway", "parallelPath", "private road"):
+        if marker not in reroute_tests:
+            fail(f"nearest road versus off-road regression test missing: {marker}")
     reroute_tests = read("src/app/services/rastrox/rastrox-road-reroute.utils.spec.ts")
     for marker in ("rejects path, track, footway", "fails closed", "private, closed"):
         if marker not in reroute_tests:
