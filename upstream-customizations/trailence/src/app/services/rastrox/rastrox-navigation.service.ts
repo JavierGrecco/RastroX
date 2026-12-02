@@ -196,6 +196,10 @@ export class RastroxNavigationService {
     if (!this.active || this.status.mode !== 'route' || !this.routeContext) {
       throw new Error('El recálculo por calles requiere una ruta cargada y navegación activa.');
     }
+    const credentials = await this.tripPlanning.credentialStatus();
+    if (!credentials.openRouteServiceConfigured) {
+      throw new Error('Configurá primero una clave de OpenRouteService en Ajustes → Configurar APIs. No activé el recálculo.');
+    }
     this.routeContext.enabled = true;
     this.routeContext.profile = profile;
     this.routeContext.attempts = 0;
