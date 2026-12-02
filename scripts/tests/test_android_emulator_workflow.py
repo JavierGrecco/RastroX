@@ -29,6 +29,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('adb install --no-streaming "$APK"', smoke_source)
         self.assertIn("adb shell run-as org.rastrox.app id", smoke_source)
         self.assertIn("Android focused window:", smoke_source)
+        self.assertIn("am force-stop com.android.settings", smoke_source)
         self.assertIn("app_is_alive", smoke_source)
         self.assertIn("trap on_exit EXIT", smoke_source)
         self.assertIn("WebView DevTools ready for PID", smoke_source)
@@ -52,6 +53,20 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertEqual(step.count("script: bash scripts/android-emulator-ci-smoke.sh"), 1)
         self.assertIn("branches: [main, ux/offline-readiness-user-research]", source)
 
+
+
+    def test_webview_smoke_recovers_when_bridge_activity_recreates_without_pid_change(self) -> None:
+        smoke_test = (ROOT / "scripts/android-webview-map-smoke.mjs").read_text(encoding="utf-8")
+        self.assertIn("TARGET_STABLE_SAMPLES", smoke_test) if "TARGET_STABLE_SAMPLES" in smoke_test else self.assertIn("stableSamples >= 3", smoke_test)
+        self.assertIn("targetSignature", smoke_test)
+        self.assertIn("connectCdp", smoke_test)
+        self.assertIn("attempt <= 5", smoke_test)
+        self.assertIn("COMMAND_TIMEOUT_MS = 25_000", smoke_test)
+        self.assertIn("Inspector.detached", smoke_test)
+        self.assertIn("diagnostics.connectionAttempts", smoke_test)
+        self.assertIn("diagnostics.reconnects", smoke_test)
+        self.assertIn("fetchInterceptionEnabled", smoke_test)
+        self.assertIn("retryOnDisconnect", smoke_test)
 
 if __name__ == "__main__":
     unittest.main()

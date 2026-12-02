@@ -13,6 +13,9 @@ const TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x
 
 let socket;
 let nextId = 0;
+let currentTarget = null;
+let fetchInterceptionEnabled = false;
+const COMMAND_TIMEOUT_MS = 25_000;
 const pending = new Map();
 const diagnostics = {
   test: 'Android WebView map image fallback',
@@ -25,23 +28,47 @@ const diagnostics = {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function getTarget() {
+function targetSignature(target) {
+  return [target.id ?? '', target.webSocketDebuggerUrl ?? ''].join('|');
+}
+
+async function getTarget(excluded = new Set()) {
   let lastResponse = 'sin respuesta';
-  for (let attempt = 0; attempt < 60; attempt++) {
+  let previousSignature = '';
+  let stableSamples = 0;
+  for (let attempt = 0; attempt < 120; attempt++) {
     try {
-      const response = await fetch(DEVTOOLS_URL);
+      const response = await fetch(DEVTOOLS_URL, {signal: AbortSignal.timeout(5000)});
       const body = await response.text();
       lastResponse = 'HTTP ' + response.status + ': ' + body.slice(0, 1200);
       if (response.ok) {
-        const targets = JSON.parse(body);
-        const target = targets.find(item => item.type === 'page' && item.webSocketDebuggerUrl);
-        if (target) return target;
+        const targets = JSON.parse(body).filter(item => item.type === 'page' && item.webSocketDebuggerUrl);
+        let target = targets.find(item => !excluded.has(targetSignature(item)));
+        // If Android keeps the same slow target, retry it after a grace period.
+        // A newly-created target is always preferred over this fallback.
+        if (!target && attempt >= 30) target = targets[0];
+        if (target) {
+          const signature = targetSignature(target);
+          if (signature === previousSignature) stableSamples++;
+          else {
+            previousSignature = signature;
+            stableSamples = 1;
+          }
+          if (stableSamples >= 3) return target;
+        } else {
+          previousSignature = '';
+          stableSamples = 0;
+        }
       }
-    } catch (error) { lastResponse = String(error); }
+    } catch (error) {
+      lastResponse = String(error);
+      previousSignature = '';
+      stableSamples = 0;
+    }
     await sleep(500);
   }
   diagnostics.devtoolsLastResponse = lastResponse;
-  throw new Error('No se encontró el target de Chrome DevTools del WebView de RastroX: ' + lastResponse);
+  throw new Error('No se encontró un target WebView estable de DevTools: ' + lastResponse);
 }
 
 function send(method, params = {}) {
@@ -50,7 +77,7 @@ function send(method, params = {}) {
     const timeout = setTimeout(() => {
       pending.delete(id);
       reject(new Error('Timeout CDP: ' + method));
-    }, 15000);
+    }, COMMAND_TIMEOUT_MS);
     pending.set(id, {
       resolve: value => { clearTimeout(timeout); resolve(value); },
       reject: error => { clearTimeout(timeout); reject(error); },
@@ -59,12 +86,35 @@ function send(method, params = {}) {
   });
 }
 
-async function evaluate(expression) {
-  const response = await send('Runtime.evaluate', {
-    expression,
-    returnByValue: true,
-    awaitPromise: true,
-  });
+async function evaluate(expression, retryOnDisconnect = true) {
+  let response;
+  try {
+    response = await send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+  } catch (error) {
+    const message = String(error?.message ?? error);
+    if (!retryOnDisconnect || !message.includes('CDP')) throw error;
+    diagnostics.recoveryErrors ??= [];
+    diagnostics.recoveryErrors.push(message);
+    diagnostics.reconnects = (diagnostics.reconnects ?? 0) + 1;
+    const failedSignature = currentTarget ? targetSignature(currentTarget) : null;
+    try { socket?.close(); } catch {}
+    if (socket) {
+      for (const waiter of pending.values()) waiter.reject(new Error('CDP reconnect'));
+      pending.clear();
+    }
+    socket = null;
+    const excluded = new Set(failedSignature ? [failedSignature] : []);
+    await connectCdp(excluded);
+    response = await send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+  }
   if (response.exceptionDetails) {
     throw new Error('Error JavaScript en WebView: ' + JSON.stringify(response.exceptionDetails));
   }
@@ -96,15 +146,9 @@ async function handlePausedRequest(params) {
   }
 }
 
-async function main() {
-  const target = await getTarget();
-  diagnostics.webViewUrl = target.url;
-  socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, {once: true});
-    socket.addEventListener('error', reject, {once: true});
-  });
-  socket.addEventListener('message', event => {
+function attachSocketHandlers(webSocket) {
+  webSocket.addEventListener('message', event => {
+    if (socket !== webSocket) return;
     let message;
     try { message = JSON.parse(event.data); } catch { return; }
     if (message.id !== undefined) {
@@ -115,17 +159,85 @@ async function main() {
       else waiter.resolve(message.result ?? {});
       return;
     }
+    if (message.method === 'Inspector.detached') {
+      diagnostics.lastInspectorDetach = message.params ?? {};
+    }
     if (message.method === 'Fetch.requestPaused') {
       void handlePausedRequest(message.params).catch(error => {
         diagnostics.handlerError = String(error?.stack ?? error);
       });
     }
   });
-
-  await send('Runtime.enable');
-  await send('Fetch.enable', {
-    patterns: [{urlPattern: TILE_PREFIX + '*', requestStage: 'Request'}],
+  webSocket.addEventListener('close', event => {
+    if (socket !== webSocket) return;
+    diagnostics.lastWebSocketClose = {code: event.code, reason: event.reason};
+    for (const waiter of pending.values()) waiter.reject(new Error('CDP WebSocket closed'));
+    pending.clear();
   });
+}
+
+async function connectCdp(excludedTargets = new Set()) {
+  let lastError = 'sin intentos';
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    let target = null;
+    let webSocket = null;
+    const attemptStarted = Date.now();
+    try {
+      target = await getTarget(excludedTargets);
+      webSocket = new WebSocket(target.webSocketDebuggerUrl);
+      socket = webSocket;
+      attachSocketHandlers(webSocket);
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Timeout opening CDP WebSocket')), 10_000);
+        webSocket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, {once: true});
+        webSocket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Unable to open CDP WebSocket')); }, {once: true});
+        webSocket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('CDP WebSocket closed before open')); }, {once: true});
+      });
+      // /json/list only proves that a target exists. Runtime.enable proves that
+      // its renderer still answers after BridgeActivity's possible recreation.
+      await send('Runtime.enable');
+      if (fetchInterceptionEnabled) {
+        await send('Fetch.enable', {
+          patterns: [{urlPattern: TILE_PREFIX + '*', requestStage: 'Request'}],
+        });
+      }
+      currentTarget = target;
+      diagnostics.webViewUrl = target.url;
+      diagnostics.webViewTargetId = target.id ?? null;
+      diagnostics.connectionAttempts ??= [];
+      diagnostics.connectionAttempts.push({
+        attempt,
+        targetId: target.id ?? null,
+        url: target.url,
+        elapsedMs: Date.now() - attemptStarted,
+        result: 'ready',
+      });
+      return;
+    } catch (error) {
+      lastError = String(error?.stack ?? error);
+      diagnostics.connectionAttempts ??= [];
+      diagnostics.connectionAttempts.push({
+        attempt,
+        targetId: target?.id ?? null,
+        url: target?.url ?? null,
+        elapsedMs: Date.now() - attemptStarted,
+        result: 'retry',
+        error: String(error?.message ?? error),
+      });
+      if (target) excludedTargets.add(targetSignature(target));
+      try { webSocket?.close(); } catch {}
+      if (socket === webSocket) socket = null;
+      for (const waiter of pending.values()) waiter.reject(new Error('CDP target replaced'));
+      pending.clear();
+      await sleep(1500);
+    }
+  }
+  throw new Error('No se pudo establecer Runtime CDP tras 5 intentos: ' + lastError);
+}
+
+async function main() {
+  fetchInterceptionEnabled = true;
+  await connectCdp();
 
   let home = null;
   for (let attempt = 0; attempt < 90; attempt++) {

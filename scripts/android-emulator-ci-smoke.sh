@@ -59,7 +59,7 @@ sha256sum "$APK"
 # 115 MB debug package on a software-emulated AVD.
 adb wait-for-device
 adb shell getprop sys.boot_completed | grep -qx "1"
-adb shell df -h /data
+# The runner sends MENU to unlock; under TCG this can leave AOSP FallbackHome in ANR.\n# FallbackHome is only a boot placeholder and is not part of the RastroX test.\nadb shell am force-stop com.android.settings || true\nadb shell df -h /data
 adb shell free -h
 echo "Installing APK without streaming."
 adb install --no-streaming "$APK"
