@@ -234,6 +234,9 @@ def validate() -> None:
     for marker in ("rejects path, track, footway", "fails closed", "private, closed"):
         if marker not in reroute_tests:
             fail(f"street-only rerouting regression test missing: {marker}")
+    for marker in ("mapOpenRouteServiceTurnType", "mapOpenRouteServiceTurnType(8)).toBeUndefined()", "mapOpenRouteServiceTurnType(7)).toBe('RNDB')"):
+        if marker not in reroute_tests:
+            fail(f"OpenRouteService turn cue regression test missing: {marker}")
     reroute_tool = read("src/app/components/map/tools/rastrox-navigation-tool.ts")
     if "Se enviarán tu posición y el destino" not in reroute_tool:
         fail("live street rerouting must require explicit location-sharing disclosure")
