@@ -33,6 +33,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("trap on_exit EXIT", smoke_source)
         self.assertIn("WebView DevTools ready for PID", smoke_source)
         self.assertIn("process changed during WebView startup", smoke_source)
+        self.assertIn('WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"', smoke_source)
         self.assertIn("-memory 4096", source)
         self.assertIn("emulator-boot-timeout: 1200", source)
         self.assertIn('APP_PID="$(adb shell pidof org.rastrox.app', smoke_source)

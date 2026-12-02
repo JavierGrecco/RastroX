@@ -56,7 +56,7 @@ ls -lh "$APK"
 sha256sum "$APK"
 
 # Separate APK push from Package Manager; streaming was unreliable for this
-# 115 MB debug package on a software-emulated API 36 AVD.
+# 115 MB debug package on a software-emulated AVD.
 adb wait-for-device
 adb shell getprop sys.boot_completed | grep -qx "1"
 adb shell df -h /data
@@ -109,7 +109,7 @@ app_is_alive() {
 }
 
 # TCG can restart Chromium while its first native initialization is running. Track package PID and re-forward.
-WEBVIEW_SOCKET=""
+WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
 FORWARDED_PID=""
 DEVTOOLS_READY=false
 for attempt in $(seq 1 180); do
