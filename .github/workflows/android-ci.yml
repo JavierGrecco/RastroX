@@ -2,7 +2,7 @@ name: RastroX Android
 
 on:
   push:
-    branches: [main, ux/offline-readiness-user-research]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -89,8 +89,8 @@ jobs:
         with:
           api-level: 36
           arch: x86_64
-          target: google_apis
-          cores: 2
+          target: default
+          cores: 4
           profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 1200

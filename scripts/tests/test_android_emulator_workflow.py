@@ -17,8 +17,8 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('          ANDROID_I_WANT_MY_TCG: "yes"', step)
         self.assertIn("emulator-boot-timeout: 1200", source)
         self.assertIn("api-level: 36", source)
-        self.assertIn("target: google_apis", source)
-        self.assertIn("cores: 2", source)
+        self.assertIn("target: default", source)
+        self.assertIn("cores: 4", source)
         self.assertIn("-gpu swiftshader_indirect", source)
         self.assertIn("-no-snapshot -no-snapshot-save", source)
         self.assertIn("-skin 480x800 -dpi-device 160", source)
@@ -38,6 +38,9 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertNotIn("svc wifi disable", smoke_source)
         self.assertNotIn(r"\nadb shell df -h /data", smoke_source)
         self.assertIn("app_is_alive", smoke_source)
+        self.assertIn("get_app_main_pid", smoke_source)
+        self.assertIn("awk '{print $1}'", smoke_source)
+        self.assertNotIn('APP_PID="$(adb shell pidof org.rastrox.app', smoke_source)
         self.assertIn("trap on_exit EXIT", smoke_source)
         self.assertIn("WebView DevTools ready for PID", smoke_source)
         self.assertIn("process changed during WebView startup", smoke_source)
@@ -58,7 +61,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("rastrox-emulator-failure.txt", source)
         self.assertIn("if-no-files-found: warn", source)
         self.assertEqual(step.count("script: bash scripts/android-emulator-ci-smoke.sh"), 1)
-        self.assertIn("branches: [main, ux/offline-readiness-user-research]", source)
+        self.assertIn("branches: [main]", source)
 
 
 

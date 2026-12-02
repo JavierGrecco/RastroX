@@ -89,7 +89,7 @@ adb shell am start -n org.rastrox.app/org.trailence.MainActivity
 
 APP_PID=""
 for attempt in $(seq 1 90); do
-  APP_PID="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  APP_PID="$(get_app_main_pid)"
   if [[ -n "$APP_PID" ]]; then break; fi
   sleep 1
 done
@@ -115,9 +115,15 @@ if grep -Eqi 'Application Not Responding|ANR in system' <<< "$WINDOW_FOCUS"; the
   exit 1
 fi
 
+get_app_main_pid() {
+  local pids
+  pids="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  awk '{print $1}' <<< "$pids"
+}
+
 app_is_alive() {
   local current_pid
-  current_pid="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  current_pid="$(get_app_main_pid)"
   [[ -n "$current_pid" && "$current_pid" == *"$APP_PID"* ]]
 }
 
@@ -126,7 +132,7 @@ WEBVIEW_SOCKET="webview_devtools_remote_${APP_PID}"
 FORWARDED_PID=""
 DEVTOOLS_READY=false
 for attempt in $(seq 1 180); do
-  CURRENT_PID="$(adb shell pidof org.rastrox.app 2>/dev/null | tr -d '\r' || true)"
+  CURRENT_PID="$(get_app_main_pid)"
   if [[ -z "$CURRENT_PID" ]]; then sleep 2; continue; fi
   if [[ "$CURRENT_PID" != "$APP_PID" ]]; then
     echo "RastroX process changed during WebView startup: $APP_PID -> $CURRENT_PID"
