@@ -34,7 +34,8 @@ export class RastroxImportMapPackTool extends MapTool {
             const total = results.reduce((sum, result) => sum + result.total, 0);
             const imported = results.reduce((sum, result) => sum + result.imported, 0);
             const skipped = results.reduce((sum, result) => sum + result.skipped, 0);
-            message = 'Mapa local: ' + imported + ' teselas importadas, ' + skipped + ' ya existentes.';
+            const layers = [...new Set(results.map(result => result.layerName))];
+            message = 'Capa ' + layers.join(', ') + ': ' + imported + ' teselas importadas, ' + skipped + ' ya existentes.';
             if (total === 0) message = 'El paquete no contiene teselas.';
             color = 'success';
           }

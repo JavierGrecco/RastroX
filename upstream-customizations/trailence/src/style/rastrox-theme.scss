@@ -454,3 +454,24 @@ ion-modal.rastrox-fishing-visit-modal ion-footer ion-button {
   min-height: 48px;
   font-weight: 680;
 }
+
+
+/* Estado de preparación offline: alerta amplia, legible y adaptada al tema. */
+ion-alert.rastrox-offline-maps-alert {
+  --background: var(--rastrox-theme-surface, var(--ion-card-background));
+  --max-width: min(94vw, 560px);
+}
+ion-alert.rastrox-offline-maps-alert::part(message) {
+  color: var(--rastrox-theme-foreground, var(--ion-text-color));
+  text-align: left;
+  line-height: 1.48;
+  max-height: min(62vh, 560px);
+  overflow-y: auto;
+}
+ion-alert.rastrox-offline-maps-alert::part(header) {
+  color: var(--rastrox-theme-foreground, var(--ion-text-color));
+}
+ion-alert.rastrox-offline-maps-alert::part(button) {
+  min-height: 48px;
+  font-weight: 650;
+}

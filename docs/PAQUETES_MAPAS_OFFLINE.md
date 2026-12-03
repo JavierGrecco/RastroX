@@ -97,3 +97,10 @@ El planificador de viajes ofrece **Comprobar preparación offline** después de 
 La comprobación no descarga teselas ni llama a servicios externos. Si encuentra teselas faltantes, el usuario puede preparar/importar un paquete para la capa indicada y repetir el análisis. Se trata de una verificación del corredor de la ruta, no de un inventario regional completo de todos los paquetes instalados. Tampoco prueba recepción GPS, audio o batería; esos puntos requieren dispositivo físico. Ver `docs/PLAN_VALIDACION_APK_PILOTO.md`.
 
 BRouter sigue siendo independiente. Su presencia se muestra como dato informativo para las actividades outdoor; no se presenta como motor de rutas para automóviles ni como requisito para seguir un track ya guardado.
+
+
+## Estado disponible desde el menú de mapas
+
+El menú **Mapas sin conexión** consulta el estado local del motor BRouter en Android: versión del motor, perfiles disponibles, segmentos instalados, regiones y fecha de los datos regionales. Esta lectura no calcula rutas ni usa la red. No se debe interpretar la presencia de una región como cobertura para cualquier trayecto; el cálculo debe quedar dentro de sus límites.
+
+La caché visual utiliza el almacenamiento compartido del mapa y no mantiene actualmente un inventario fiable de paquetes o regiones por nombre. Por eso, el menú no declara que una provincia o área esté cubierta basándose en un conteo global. Para un viaje concreto, **Comprobar preparación offline** en el Planificador revisa las teselas disponibles a lo largo del recorrido muestreado y los niveles de zoom compatibles. Esa comprobación tampoco descarga datos ni sustituye una inspección regional completa.

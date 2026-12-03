@@ -23,6 +23,8 @@ TRAILS_LIST_HTML = ROOT / "upstream-customizations/trailence/src/app/components/
 TRAILS_LIST_SCSS = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/trails-list.component.scss"
 TRAIL_FILTER_TS = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/filters-popup/filters-popup.component.ts"
 TRAIL_FILTER_SCSS = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/filters-popup/filters-popup.component.scss"
+OFFLINE_MAPS_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/map/tools/rastrox-offline-maps-tool.ts"
+MAP_PACK_IMPORT_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/map/tools/rastrox-import-map-pack-tool.ts"
 
 
 def _hex_rgb(value: str) -> tuple[float, float, float]:
@@ -77,6 +79,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.trails_list_scss = TRAILS_LIST_SCSS.read_text(encoding="utf-8")
         cls.trail_filter_ts = TRAIL_FILTER_TS.read_text(encoding="utf-8")
         cls.trail_filter_scss = TRAIL_FILTER_SCSS.read_text(encoding="utf-8")
+        cls.offline_maps_tool = OFFLINE_MAPS_TOOL.read_text(encoding="utf-8")
+        cls.map_pack_import_tool = MAP_PACK_IMPORT_TOOL.read_text(encoding="utf-8")
 
     def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
         required = {
@@ -332,6 +336,21 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("position: sticky", self.settings_scss)
         self.assertIn(".provider-card-summary:focus-visible", self.settings_scss)
         self.assertIn("prefers-reduced-motion", self.settings_scss)
+
+
+    def test_offline_maps_status_distinguishes_visual_tiles_from_brouter_regions(self) -> None:
+        self.assertIn("Estado y preparación offline", self.offline_maps_tool)
+        self.assertIn("RastroxBRouterService", self.offline_maps_tool)
+        self.assertIn("getStatus()", self.offline_maps_tool)
+        self.assertIn("segmentsInstalled", self.offline_maps_tool)
+        self.assertIn("region.dataDate", self.offline_maps_tool)
+        self.assertIn("escapeHtml", self.offline_maps_tool)
+        self.assertIn("inventariar con fiabilidad paquetes o regiones instaladas", self.offline_maps_tool)
+        self.assertIn("no contacta proveedores", self.offline_maps_tool)
+        self.assertIn("rastrox-offline-maps-alert", self.offline_maps_tool + self.theme_source)
+        self.assertIn("result.layerName", self.map_pack_import_tool)
+        self.assertIn("Importar cartografía base", self.offline_maps_tool)
+        self.assertIn("Importar datos de ruteo outdoor", self.offline_maps_tool)
 
 
 if __name__ == "__main__":

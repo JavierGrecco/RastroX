@@ -105,3 +105,15 @@ No se ejecutaron pruebas, compilación, CI ni APK. La validación de estos estad
 - Se añadieron comprobaciones estáticas para asegurar que las seis claves, prioridades, modelos y acciones sigan presentes.
 
 No se ejecutaron pruebas, compilación ni APK. La navegación de los paneles desplegables y el pie fijo requiere verificación visual en Android real, especialmente con teclado abierto, texto ampliado y pantalla compacta.
+
+
+## Sexta pasada visual: estado de preparación offline — 3 de diciembre de 2026
+
+- El menú **Mapas sin conexión** ahora separa la cartografía visual del ruteo outdoor e informa explícitamente qué comprueba cada subsistema.
+- En Android muestra el estado local real de BRouter: versión del motor, perfiles, cantidad de segmentos, regiones instaladas y fecha de datos.
+- Los nombres y metadatos de región se escapan antes de presentarse en el mensaje HTML del diálogo.
+- La caché de teselas no tiene inventario por región/paquete; la interfaz no inventa cobertura visual. Remite a **Comprobar preparación offline** en el Planificador para verificar el corredor de un viaje concreto, sin descargar datos.
+- La confirmación tras importar cartografía identifica las capas que recibieron teselas y distingue las ya existentes.
+- El diálogo adopta una superficie amplia, desplazamiento legible, contraste por tema y botones de al menos 48 px.
+
+No se ejecutaron pruebas, compilación, CI ni APK. El inventario BRouter debe verificarse en Android con regiones instaladas y sin instalar; el diálogo y su desplazamiento requieren prueba física en pantallas compactas y con texto ampliado.
