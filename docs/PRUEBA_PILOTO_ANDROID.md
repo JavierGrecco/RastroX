@@ -43,7 +43,7 @@ Realizarla al aire libre, en un trayecto seguro y conocido; no manipular el tel�
 7. Hacer un desvío breve y seguro, sin salir de una zona transitable: verificar el aviso tras varias posiciones fuera de ruta y el aviso de regreso al volver a la traza.
 8. Finalizar la sesión y confirmar que se detengan la notificación y el audio.
 
-Los límites actuales son aproximados: desvío de entrada por encima de 45 m durante tres fixes, reingreso dentro de 25 m durante dos fixes y llegada en torno a 22 m. No hay recálculo automático de una alternativa ni instrucciones de carriles/semáforos/nombres de calles.
+Los límites actuales del seguimiento base son aproximados: desvío de entrada por encima de 45 m durante tres fixes, reingreso dentro de 25 m durante dos fixes y llegada en torno a 22 m. El recálculo por calles es una función separada, online y opcional: se habilita expresamente durante una navegación de ruta, requiere elegir un perfil y tener configurada una clave de OpenRouteService. La recalculación automática tras un desvío requiere una posición GPS reciente (menos de 45 s) y precisa (hasta 15 m), además de verificar que el origen corresponda a una calle pública compatible; también existe la acción manual “Recalcular ahora por calles” cuando la opción está habilitada. No aplica a actividad GPS libre ni sustituye el ruteo outdoor BRouter. No se recalcula sobre senderos, tracks, footways, steps, ferries, vías privadas ni tipos desconocidos; si la verificación o el servicio externo falla, se conserva el recorrido original. La validación física de esta función sigue pendiente. No genera instrucciones de carriles, semáforos ni nombres de calles.
 
 ## 4. Prueba de actividad libre
 
