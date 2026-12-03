@@ -82,17 +82,28 @@
         <h2>2 · Caminos posibles</h2>
         <p>Elegí la alternativa que mejor se adapte al viaje. Auto, bicicleta y caminata usan perfiles específicos que consideran restricciones y sentidos de las vías. Para kayak, usá un track fluvial o GPS libre, nunca una ruta por calles.</p>
         @for (route of routes; track route.id; let i = $index) {
-          <ion-card [class.selected-route]="route.id === selectedRouteId" button (click)="selectRoute(route)">
+          <ion-card class="route-option-card" [class.selected-route]="route.id === selectedRouteId" button (click)="selectRoute(route)">
             <ion-card-content>
               <div class="route-row">
-                <div>
+                <div class="route-option-title">
                   <strong>{{route.label}}</strong>
                   <p>{{route.source}}</p>
                 </div>
-                <ion-badge color="primary">{{formatDistance(route.distanceMeters)}}</ion-badge>
+                <div class="route-option-distance">
+                  <ion-badge color="primary">{{formatDistance(route.distanceMeters)}}</ion-badge>
+                  <span>{{formatDuration(route.durationSeconds)}}</span>
+                </div>
               </div>
-              <div class="route-meta">{{formatDuration(route.durationSeconds)}}</div>
-              <ion-button fill="clear" size="small" (click)="selectRoute(route); $event.stopPropagation()">Usar esta ruta</ion-button>
+              <div class="route-option-footer">
+                @if (route.id === selectedRouteId) {
+                  <span class="route-selected-label"><ion-icon name="checkmark-circle"></ion-icon> Seleccionada</span>
+                } @else {
+                  <span class="route-select-hint">Tocar para elegir esta alternativa</span>
+                }
+                <ion-button fill="clear" size="small" (click)="selectRoute(route); $event.stopPropagation()">
+                  <ion-icon name="checkmark" slot="start"></ion-icon>Usar esta ruta
+                </ion-button>
+              </div>
             </ion-card-content>
           </ion-card>
         }
@@ -174,22 +185,21 @@
 
       <section class="trip-section">
         <h2>4 · Lugares que podés aprovechar</h2>
-        <ion-item>
-          <ion-label position="stacked">Buscar por nombre o categoría</ion-label>
-          <ion-input [(ngModel)]="placeSearch" (ionInput)="applyPlaceFilters()" placeholder="Playa, cascada, parque, restaurante…"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Tipo de lugar</ion-label>
-          <ion-select [(ngModel)]="selectedPlaceCategory" (ionChange)="applyPlaceFilters()" interface="popover">
-            <ion-select-option value="">Todos</ion-select-option>
+        <div class="place-filter-panel">
+          <ion-input label="Buscar por nombre o categoría" labelPlacement="stacked"
+            [(ngModel)]="placeSearch" (ionInput)="applyPlaceFilters()"
+            placeholder="Playa, cascada, parque, restaurante…"></ion-input>
+          <ion-select label="Tipo de lugar" labelPlacement="stacked"
+            [(ngModel)]="selectedPlaceCategory" (ionChange)="applyPlaceFilters()" interface="popover">
+            <ion-select-option value="">Todos los tipos</ion-select-option>
             @for (category of categories(); track category) {
               <ion-select-option [value]="category">{{category}}</ion-select-option>
             }
           </ion-select>
-        </ion-item>
+        </div>
         <p class="result-count">{{filteredPlaces.length}} de {{places.length}} lugares encontrados en el corredor consultado.</p>
         @for (place of filteredPlaces; track place.id) {
-          <ion-card>
+          <ion-card class="trip-place-card">
             <ion-card-header>
               <ion-card-title>{{place.name}}</ion-card-title>
             </ion-card-header>

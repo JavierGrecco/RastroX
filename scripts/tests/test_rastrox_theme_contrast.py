@@ -14,6 +14,9 @@ SETTINGS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-
 SETTINGS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.ts"
 TRIPS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.html"
 NAVIGATION_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/map/tools/rastrox-navigation-tool.ts"
+DESTINATIONS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.html"
+DESTINATIONS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.scss"
+TRIPS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.scss"
 
 
 def _hex_rgb(value: str) -> tuple[float, float, float]:
@@ -59,6 +62,9 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.settings_ts = SETTINGS_TS.read_text(encoding="utf-8")
         cls.trips_html = TRIPS_HTML.read_text(encoding="utf-8")
         cls.navigation_tool = NAVIGATION_TOOL.read_text(encoding="utf-8")
+        cls.destinations_html = DESTINATIONS_HTML.read_text(encoding="utf-8")
+        cls.destinations_scss = DESTINATIONS_SCSS.read_text(encoding="utf-8")
+        cls.trips_scss = TRIPS_SCSS.read_text(encoding="utf-8")
 
     def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
         required = {
@@ -210,6 +216,39 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("rastrox-navigation-sheet", self.navigation_tool)
         self.assertIn("Comenzar actividad GPS", self.navigation_tool)
         self.assertIn("Navegación en vivo", self.navigation_tool)
+
+
+    def test_destination_library_uses_cards_and_preserves_primary_actions(self) -> None:
+        self.assertIn("saved-advanced-filter-panel", self.destinations_html)
+        self.assertIn("destination-card-grid", self.destinations_html)
+        self.assertIn('class="destination-card-actions"', self.destinations_html)
+        for action in (
+            "navigateToDestination(destination)",
+            "goToDestination(destination)",
+            "editDestination(destination)",
+            "deleteDestination(destination)",
+            "openGoogleMaps(destination.name",
+            "recordFishingVisit(destination)",
+        ):
+            self.assertIn(action, self.destinations_html)
+        self.assertIn("min-height: 48px", self.destinations_scss)
+        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr))", self.destinations_scss)
+
+    def test_public_place_cards_preserve_geocoding_confirmation_and_save_actions(self) -> None:
+        self.assertIn("catalog-card-grid", self.destinations_html)
+        self.assertIn("locateCatalogPlace(place)", self.destinations_html)
+        self.assertIn("navigateToCoordinates(place.name", self.destinations_html)
+        self.assertIn("goToCatalogPlace(place)", self.destinations_html)
+        self.assertIn("addCatalogPlace(place)", self.destinations_html)
+        self.assertIn("coordinateAccuracy", self.destinations_html)
+        self.assertIn("destination-card-details", self.destinations_scss)
+
+    def test_trip_route_choices_and_place_filters_have_distinct_visual_states(self) -> None:
+        self.assertIn("route-option-card", self.trips_html)
+        self.assertIn("route-selected-label", self.trips_html)
+        self.assertIn("place-filter-panel", self.trips_html)
+        self.assertIn("route-option-card.selected-route", self.trips_scss)
+        self.assertIn("place-filter-panel", self.trips_scss)
 
 if __name__ == "__main__":
     unittest.main()

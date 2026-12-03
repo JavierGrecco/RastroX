@@ -57,3 +57,15 @@ La revisión visual agregó una primera capa de coherencia entre Ajustes, mapa, 
 - Se amplían las verificaciones estáticas para que el selector use PreferencesService, que los cuatro perfiles sigan disponibles y que las superficies del mapa respeten los tokens de tema.
 
 Esta actualización no certifica que todas las pantallas hayan quedado visualmente aprobadas. No se ejecutaron las pruebas ni se generó APK en este cambio. Queda pendiente revisar manualmente mapas, pantallas completas y controles con texto ampliado, orientación horizontal y los cuatro modos de apariencia en teléfonos Android reales.
+
+
+## Segunda pasada visual: biblioteca de lugares y alternativas — 3 de diciembre de 2026
+
+- **Mis lugares** y el catálogo turístico dejaron de usar filas densas con muchos iconos. Ahora se muestran como tarjetas con nombre, tipo, ubicación y atributos esenciales, seguidas por acciones principales con texto.
+- Navegar y mostrar en el mapa permanecen a la vista. Editar, eliminar, registrar visita y consultar servicios externos quedan dentro de una zona secundaria explícita; no se eliminó ninguna de esas acciones.
+- En el catálogo público, los lugares con coordenadas ofrecen navegación y vista en mapa. Los que todavía no tienen coordenadas conservan la acción Buscar ubicación; su flujo de selección y confirmación sigue siendo el mismo.
+- La búsqueda de la biblioteca permanece visible, mientras que los filtros geográficos, de actividad, valoración y tipo se plegaron para liberar espacio vertical.
+- Las alternativas de ruta del planificador ahora distinguen mejor la opción seleccionada, su distancia y duración. Los filtros de lugares se agruparon en un panel compacto.
+- Se añadieron pruebas estáticas para comprobar que las acciones existentes sobrevivan al nuevo diseño y que los filtros avanzados permanezcan disponibles.
+
+No se ejecutaron las pruebas ni se generó una compilación. La revisión visual de tarjetas, expansión de detalles, texto ampliado y orientación horizontal sigue pendiente en dispositivos Android reales.

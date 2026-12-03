@@ -2,7 +2,7 @@
 
 <ion-content [fullscreen]="true">
   <div class="rastrox-destinations-page">
-    <ion-segment [value]="destinationView" (ionChange)="setDestinationView($event.detail.value)">
+    <ion-segment aria-label="Vista de lugares" [value]="destinationView" (ionChange)="setDestinationView($event.detail.value)">
       <ion-segment-button value="explore"><ion-label>Explorar</ion-label></ion-segment-button>
       <ion-segment-button value="saved"><ion-label>Mis lugares</ion-label></ion-segment-button>
     </ion-segment>
@@ -68,47 +68,50 @@
     </div>
 
     @if (destinations$ | async; as saved) {
-      <div class="catalog-filters">
-        <ion-input label="Buscar en mis destinos" labelPlacement="stacked" [(ngModel)]="savedSearch"></ion-input>
-        <ion-select label="País" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCountryFilter">
-          <ion-select-option value="">Todos</ion-select-option>
-          @for (value of savedFilterOptions(saved, 'country'); track value) {
-            <ion-select-option [value]="value">{{value}}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Provincia / estado" labelPlacement="stacked" interface="popover" [(ngModel)]="savedProvinceFilter">
-          <ion-select-option value="">Todas</ion-select-option>
-          @for (value of savedFilterOptions(saved, 'province'); track value) {
-            <ion-select-option [value]="value">{{value}}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Localidad" labelPlacement="stacked" interface="popover" [(ngModel)]="savedLocalityFilter">
-          <ion-select-option value="">Todas</ion-select-option>
-          @for (value of savedFilterOptions(saved, 'locality'); track value) {
-            <ion-select-option [value]="value">{{value}}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Actividad" labelPlacement="stacked" interface="popover" [(ngModel)]="savedActivityFilter">
-          <ion-select-option value="">Todas</ion-select-option>
-          @for (value of activityOptions; track value) {
-            <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Mi valoración mínima" labelPlacement="stacked" interface="popover" [(ngModel)]="savedMinimumRating">
-          <ion-select-option value="">Cualquiera</ion-select-option>
-          <ion-select-option value="1">1 estrella o más</ion-select-option>
-          <ion-select-option value="2">2 estrellas o más</ion-select-option>
-          <ion-select-option value="3">3 estrellas o más</ion-select-option>
-          <ion-select-option value="4">4 estrellas o más</ion-select-option>
-          <ion-select-option value="5">5 estrellas</ion-select-option>
-        </ion-select>
-        <ion-select label="Tipo de lugar" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCategoryFilter">
-          <ion-select-option value="">Todos</ion-select-option>
-          @for (value of destinationCategories; track value) {
-            <ion-select-option [value]="value">{{categoryLabel(value)}}</ion-select-option>
-          }
-        </ion-select>
-      </div>
+      <ion-input class="saved-destination-search" label="Buscar en mis destinos" labelPlacement="stacked" [(ngModel)]="savedSearch"></ion-input>
+      <details class="catalog-advanced-filter-panel saved-advanced-filter-panel">
+        <summary>Filtrar por ubicación, actividad, valoración o tipo</summary>
+        <div class="catalog-filters">
+          <ion-select label="País" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCountryFilter">
+            <ion-select-option value="">Todos</ion-select-option>
+            @for (value of savedFilterOptions(saved, 'country'); track value) {
+              <ion-select-option [value]="value">{{value}}</ion-select-option>
+            }
+          </ion-select>
+          <ion-select label="Provincia / estado" labelPlacement="stacked" interface="popover" [(ngModel)]="savedProvinceFilter">
+            <ion-select-option value="">Todas</ion-select-option>
+            @for (value of savedFilterOptions(saved, 'province'); track value) {
+              <ion-select-option [value]="value">{{value}}</ion-select-option>
+            }
+          </ion-select>
+          <ion-select label="Localidad" labelPlacement="stacked" interface="popover" [(ngModel)]="savedLocalityFilter">
+            <ion-select-option value="">Todas</ion-select-option>
+            @for (value of savedFilterOptions(saved, 'locality'); track value) {
+              <ion-select-option [value]="value">{{value}}</ion-select-option>
+            }
+          </ion-select>
+          <ion-select label="Actividad" labelPlacement="stacked" interface="popover" [(ngModel)]="savedActivityFilter">
+            <ion-select-option value="">Todas</ion-select-option>
+            @for (value of activityOptions; track value) {
+              <ion-select-option [value]="value">{{activityLabel(value)}}</ion-select-option>
+            }
+          </ion-select>
+          <ion-select label="Mi valoración mínima" labelPlacement="stacked" interface="popover" [(ngModel)]="savedMinimumRating">
+            <ion-select-option value="">Cualquiera</ion-select-option>
+            <ion-select-option value="1">1 estrella o más</ion-select-option>
+            <ion-select-option value="2">2 estrellas o más</ion-select-option>
+            <ion-select-option value="3">3 estrellas o más</ion-select-option>
+            <ion-select-option value="4">4 estrellas o más</ion-select-option>
+            <ion-select-option value="5">5 estrellas</ion-select-option>
+          </ion-select>
+          <ion-select label="Tipo de lugar" labelPlacement="stacked" interface="popover" [(ngModel)]="savedCategoryFilter">
+            <ion-select-option value="">Todos</ion-select-option>
+            @for (value of destinationCategories; track value) {
+              <ion-select-option [value]="value">{{categoryLabel(value)}}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+      </details>
       <div class="destination-list-count">{{filterDestinations(saved).length}} de {{saved.length}} destinos</div>
       @if (filterDestinations(saved).length === 0) {
         <div class="empty-state">
@@ -116,70 +119,91 @@
           <div>{{saved.length === 0 ? i18n.texts.pages.rastrox_destinations.empty : 'No hay destinos con esos filtros.'}}</div>
         </div>
       } @else {
-        <ion-list lines="full">
+        <div class="destination-card-grid">
           @for (destination of filterDestinations(saved); track destination.id) {
-            <ion-item>
-              <ion-icon name="location" slot="start" color="primary"></ion-icon>
-              <ion-label>
-                <h2>{{destination.name}}</h2>
-                <p class="destination-category">{{categoryLabel(destination.category)}}</p>
-                <p>{{destination.latitude}}, {{destination.longitude}}</p>
-                @if (destination.geography?.countryName || destination.geography?.provinceName || destination.geography?.localityName) {
-                  <p>{{destination.geography?.localityName}}, {{destination.geography?.provinceName}}, {{destination.geography?.countryName}}</p>
+            <article class="destination-card">
+              <div class="destination-card-header">
+                <div class="destination-card-icon"><ion-icon name="location"></ion-icon></div>
+                <div class="destination-card-title">
+                  <h3>{{destination.name}}</h3>
+                  <span class="destination-category">{{categoryLabel(destination.category)}}</span>
+                </div>
+                @if (destination.personalRating) {
+                  <span class="destination-rating" [attr.aria-label]="'Mi valoración: ' + destination.personalRating + ' de 5 estrellas">
+                    {{'★'.repeat(destination.personalRating)}}{{'☆'.repeat(5 - destination.personalRating)}}
+                  </span>
                 }
+              </div>
+              @if (destination.geography?.countryName || destination.geography?.provinceName || destination.geography?.localityName) {
+                <p class="destination-card-location">
+                  <ion-icon name="navigate-outline"></ion-icon>
+                  {{destination.geography?.localityName}}, {{destination.geography?.provinceName}}, {{destination.geography?.countryName}}
+                </p>
+              }
+              <p class="destination-card-coordinates">{{destination.latitude}}, {{destination.longitude}}</p>
+              <div class="destination-card-tags">
                 @if (destination.activities?.length) {
-                  <p>Actividades: {{formatActivities(destination.activities)}}</p>
+                  <span>{{formatActivities(destination.activities)}}</span>
                 }
                 @if (destination.access) {
-                  <p>{{accessLabel(destination.access)}}</p>
-                }
-                @if (destination.personalRating) {
-                  <p>Mi valoración: {{'★'.repeat(destination.personalRating)}}{{'☆'.repeat(5 - destination.personalRating)}}</p>
-                }
-                @if (destination.fishingDetails?.species) {
-                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
+                  <span>{{accessLabel(destination.access)}}</span>
                 }
                 @if (destination.category === 'fishing') {
-                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_visits}}: {{destination.fishingVisits?.length ?? 0}}</p>
-                  @if (destination.fishingVisits?.length) {
-                    <p>{{formatVisitDate(destination.fishingVisits[destination.fishingVisits.length - 1].visitedAt)}}</p>
-                  }
+                  <span>{{destination.fishingVisits?.length ?? 0}} visitas registradas</span>
                 }
-                @if (destination.fishingDetails?.bait) {
-                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_bait}}: {{destination.fishingDetails.bait}}</p>
-                }
-                @if (destination.fishingDetails?.conditions) {
-                  <p>{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}: {{destination.fishingDetails.conditions}}</p>
-                }
-                @if (destination.description) {
-                  <p>{{destination.description}}</p>
-                }
-              </ion-label>
-              <ion-buttons slot="end">
-                @if (destination.category === 'fishing') {
-                  <ion-button fill="clear" (click)="recordFishingVisit(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.record_visit">
-                    <ion-icon name="add-circle"></ion-icon>
-                  </ion-button>
-                }
-                <ion-button fill="clear" (click)="openGoogleMaps(destination.name, destination.geography?.localityName, destination.geography?.provinceName, destination.geography?.countryName)" aria-label="Consultar en Google Maps">
-                  <ion-icon name="star"></ion-icon>
+              </div>
+              @if (destination.description) {
+                <p class="destination-card-description">{{destination.description}}</p>
+              }
+              @if (destination.category === 'fishing' || destination.fishingDetails?.species || destination.fishingDetails?.bait || destination.fishingDetails?.conditions) {
+                <details class="destination-card-details">
+                  <summary>Detalles de pesca y visitas</summary>
+                  <div>
+                    @if (destination.fishingDetails?.species) {
+                      <p>{{i18n.texts.pages.rastrox_destinations.fishing_species}}: {{destination.fishingDetails.species}}</p>
+                    }
+                    @if (destination.fishingVisits?.length) {
+                      <p>Última visita: {{formatVisitDate(destination.fishingVisits[destination.fishingVisits.length - 1].visitedAt)}}</p>
+                    }
+                    @if (destination.fishingDetails?.bait) {
+                      <p>{{i18n.texts.pages.rastrox_destinations.fishing_bait}}: {{destination.fishingDetails.bait}}</p>
+                    }
+                    @if (destination.fishingDetails?.conditions) {
+                      <p>{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}: {{destination.fishingDetails.conditions}}</p>
+                    }
+                  </div>
+                </details>
+              }
+              <div class="destination-card-actions">
+                <ion-button size="small" (click)="navigateToDestination(destination)">
+                  <ion-icon name="navigate" slot="start"></ion-icon>Navegar
                 </ion-button>
-                <ion-button fill="clear" (click)="navigateToDestination(destination)" aria-label="Navegar a este lugar con GPS y voz offline">
-                  <ion-icon name="navigate-circle"></ion-icon>
+                <ion-button size="small" fill="outline" (click)="goToDestination(destination)">
+                  <ion-icon name="map" slot="start"></ion-icon>En el mapa
                 </ion-button>
-                <ion-button fill="clear" (click)="goToDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.show">
-                  <ion-icon name="locate"></ion-icon>
-                </ion-button>
-                <ion-button fill="clear" (click)="editDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.edit">
-                  <ion-icon name="create"></ion-icon>
-                </ion-button>
-                <ion-button fill="clear" color="danger" (click)="deleteDestination(destination)" [attr.aria-label]="i18n.texts.pages.rastrox_destinations.delete">
-                  <ion-icon name="trash"></ion-icon>
-                </ion-button>
-              </ion-buttons>
-            </ion-item>
+                <details class="destination-card-more-actions">
+                  <summary>Más</summary>
+                  <div>
+                    @if (destination.category === 'fishing') {
+                      <ion-button size="small" fill="clear" (click)="recordFishingVisit(destination)">
+                        <ion-icon name="add-circle" slot="start"></ion-icon>Registrar visita
+                      </ion-button>
+                    }
+                    <ion-button size="small" fill="clear" (click)="openGoogleMaps(destination.name, destination.geography?.localityName, destination.geography?.provinceName, destination.geography?.countryName)">
+                      <ion-icon name="open" slot="start"></ion-icon>Consultar mapa externo
+                    </ion-button>
+                    <ion-button size="small" fill="clear" (click)="editDestination(destination)">
+                      <ion-icon name="create" slot="start"></ion-icon>Editar
+                    </ion-button>
+                    <ion-button size="small" fill="clear" color="danger" (click)="deleteDestination(destination)">
+                      <ion-icon name="trash" slot="start"></ion-icon>Eliminar
+                    </ion-button>
+                  </div>
+                </details>
+              </div>
+            </article>
           }
-        </ion-list>
+        </div>
       }
     }
 
@@ -217,46 +241,63 @@
         </div>
       </details>
       <div class="destination-list-count">{{filteredCatalogPlaces(catalogSaved).length}} lugares encontrados · {{catalogPlaces.length}} en el catálogo</div>
-      <ion-list lines="full">
+      <div class="destination-card-grid catalog-card-grid">
         @for (place of filteredCatalogPlaces(catalogSaved); track place.id) {
-          <ion-item>
-            <ion-icon name="leaf" slot="start" color="success"></ion-icon>
-            <ion-label>
-              <h2>{{place.name}}</h2>
-              <p class="destination-category">{{placeKindLabel(place.kind)}} · {{place.geography.localityName ?? 'Localidad por confirmar'}} · {{place.geography.tourismRegion}}</p>
-              <p>{{place.summary}}</p>
-              <details class="catalog-place-more">
-                <summary>Ver actividades, acceso y fuente</summary>
+          <article class="destination-card catalog-place-card">
+            <div class="destination-card-header">
+              <div class="destination-card-icon catalog-place-icon"><ion-icon name="leaf"></ion-icon></div>
+              <div class="destination-card-title">
+                <h3>{{place.name}}</h3>
+                <span class="destination-category">{{placeKindLabel(place.kind)}}</span>
+              </div>
+            </div>
+            <p class="destination-card-location">
+              <ion-icon name="navigate-outline"></ion-icon>
+              {{place.geography.localityName ?? 'Localidad por confirmar'}} · {{place.geography.tourismRegion}}
+            </p>
+            <p class="destination-card-description">{{place.summary}}</p>
+            <details class="destination-card-details catalog-place-more">
+              <summary>Actividades, acceso y fuente</summary>
+              <div>
+                <p>Actividades: {{formatActivities(place.activities)}}</p>
+                <p>{{accessLabel(place.access)}} · Verificación: {{place.verification}}</p>
+                @if (place.note) {
+                  <p>{{place.note}}</p>
+                }
+                <p class="source-url">Fuente: {{place.sources[0]?.name}} · {{place.sources[0]?.url}}</p>
+                @if (place.latitude !== undefined && place.longitude !== undefined) {
+                  <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}} · {{place.coordinateSource}})</p>
+                }
+              </div>
+            </details>
+            <div class="destination-card-actions catalog-card-actions">
+              @if (place.latitude !== undefined && place.longitude !== undefined) {
+                <ion-button size="small" (click)="navigateToCoordinates(place.name, place.latitude, place.longitude, place.activities)">
+                  <ion-icon name="navigate" slot="start"></ion-icon>Navegar
+                </ion-button>
+                <ion-button size="small" fill="outline" (click)="goToCatalogPlace(place)">
+                  <ion-icon name="map" slot="start"></ion-icon>En el mapa
+                </ion-button>
+              } @else {
+                <ion-button size="small" (click)="locateCatalogPlace(place)" [disabled]="!!catalogLocationBusyId">
+                  <ion-icon name="search" slot="start"></ion-icon>Buscar ubicación
+                </ion-button>
+              }
+              <details class="destination-card-more-actions">
+                <summary>Más</summary>
                 <div>
-                  <p>Actividades: {{formatActivities(place.activities)}}</p>
-                  <p>{{accessLabel(place.access)}} · Verificación: {{place.verification}}</p>
-                  @if (place.note) {
-                    <p>{{place.note}}</p>
-                  }
-                  <p class="source-url">Fuente: {{place.sources[0]?.name}} · {{place.sources[0]?.url}}</p>
-                  @if (place.latitude !== undefined && place.longitude !== undefined) {
-                    <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}} · {{place.coordinateSource}})</p>
-                  }
+                  <ion-button size="small" fill="clear" (click)="openGoogleMaps(place.name, place.geography.localityName, place.geography.provinceName, place.geography.countryName)">
+                    <ion-icon name="open" slot="start"></ion-icon>Consultar en Google Maps
+                  </ion-button>
+                  <ion-button size="small" fill="clear" (click)="addCatalogPlace(place)">
+                    <ion-icon name="bookmark" slot="start"></ion-icon>Guardar en Mis lugares
+                  </ion-button>
                 </div>
               </details>
-            </ion-label>
-            <ion-buttons slot="end">
-              <ion-button fill="clear" (click)="openGoogleMaps(place.name, place.geography.localityName, place.geography.provinceName, place.geography.countryName)" aria-label="Consultar en Google Maps">
-                <ion-icon name="star"></ion-icon>
-              </ion-button>
-              @if (place.latitude !== undefined && place.longitude !== undefined) {
-                <ion-button fill="clear" (click)="goToCatalogPlace(place)" aria-label="Mostrar este lugar en el mapa"><ion-icon name="locate"></ion-icon></ion-button>
-                <ion-button fill="clear" (click)="navigateToCoordinates(place.name, place.latitude, place.longitude, place.activities)" aria-label="Iniciar navegación guiada a este lugar"><ion-icon name="navigate-circle"></ion-icon></ion-button>
-              } @else {
-                <ion-button fill="clear" [disabled]="!!catalogLocationBusyId" (click)="locateCatalogPlace(place)" aria-label="Buscar coordenadas del lugar"><ion-icon name="search"></ion-icon></ion-button>
-              }
-              <ion-button fill="clear" (click)="addCatalogPlace(place)" aria-label="Incorporar a mis destinos">
-                <ion-icon name="bookmark"></ion-icon>
-              </ion-button>
-            </ion-buttons>
-          </ion-item>
+            </div>
+          </article>
         }
-      </ion-list>
+      </div>
       <p class="catalog-disclaimer">Los atractivos sin coordenadas muestran la acción Buscar ubicación; el resultado se consulta en Photon / OpenStreetMap y requiere tu confirmación antes de guardarse como aproximado. El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma. Las coordenadas que cargues se guardan en tu copia personal de esta ficha y se muestran en adelante, sin crear duplicados.</p>
       }
     </section>

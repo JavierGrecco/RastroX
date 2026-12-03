@@ -267,3 +267,13 @@
 .catalog-place-more p {
   margin: 4px 0;
 }
+
+
+/* Keep primary actions comfortable for one-handed operation on Android. */
+.destination-card-actions ion-button {
+  min-height: 48px;
+}
+
+.destination-card-more-actions > summary {
+  min-height: 44px;
+}
