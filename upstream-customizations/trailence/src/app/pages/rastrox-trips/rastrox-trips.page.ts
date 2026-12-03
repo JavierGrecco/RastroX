@@ -239,14 +239,20 @@ export class RastroxTripsPage {
     this.statusText = 'Obteniendo GPS y calculando ruta hasta ' + place.name + '…';
     try {
       const current = await this.geolocation.getCurrentPosition();
-      if (!Number.isFinite(current.l) || !Number.isFinite(current.n)) throw new Error('No se pudo obtener una posición GPS válida.');
+      const currentLatitude = current.l;
+      const currentLongitude = current.n;
+      if (typeof currentLatitude !== 'number' || !Number.isFinite(currentLatitude) ||
+          typeof currentLongitude !== 'number' || !Number.isFinite(currentLongitude)) {
+        throw new Error('No se pudo obtener una posición GPS válida.');
+      }
       if (this.travelMode === 'kayak') throw new Error('Para kayak necesitás seguir un track fluvial; no se calcula una ruta por calles.');
+      const currentPoint = {latitude: currentLatitude, longitude: currentLongitude};
       const routes = this.travelMode === 'driving-car'
         ? await this.planning.calculateDrivingRoutes(
-            {latitude: current.l, longitude: current.n}, {latitude: place.latitude, longitude: place.longitude}, 1,
+            currentPoint, {latitude: place.latitude, longitude: place.longitude}, 1,
           )
         : await this.calculateOutdoorRoutes(
-            {latitude: current.l, longitude: current.n}, {latitude: place.latitude, longitude: place.longitude}, this.travelMode, 1,
+            currentPoint, {latitude: place.latitude, longitude: place.longitude}, this.travelMode, 1,
           );
       const route = routes[0];
       if (!route || route.geometry.coordinates.length < 2) throw new Error('El motor de rutas no devolvió una geometría válida hasta este lugar.');

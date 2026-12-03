@@ -743,9 +743,15 @@ export class RastroxDestinationsPage {
     this.navigationStatusText = 'Obteniendo GPS y calculando ruta de calles online…';
     try {
       const current = await this.geolocation.getCurrentPosition();
-      if (!Number.isFinite(current.l) || !Number.isFinite(current.n)) throw new Error('No se pudo obtener una posición GPS válida.');
+      const currentLatitude = current.l;
+      const currentLongitude = current.n;
+      if (typeof currentLatitude !== 'number' || !Number.isFinite(currentLatitude) ||
+          typeof currentLongitude !== 'number' || !Number.isFinite(currentLongitude)) {
+        throw new Error('No se pudo obtener una posición GPS válida.');
+      }
+      const currentPoint = {latitude: currentLatitude, longitude: currentLongitude};
       const routes = await this.tripPlanning.calculateDrivingRoutes(
-        {latitude: current.l, longitude: current.n}, {latitude, longitude}, 1,
+        currentPoint, {latitude, longitude}, 1,
       );
       const route = routes[0];
       if (!route || route.geometry.coordinates.length < 2) throw new Error('El motor online no devolvió una ruta navegable hasta el destino.');

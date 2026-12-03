@@ -15,6 +15,8 @@ SETTINGS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-
 SETTINGS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.scss"
 SETTINGS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.ts"
 TRIPS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.html"
+TRIPS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.ts"
+DESTINATIONS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.ts"
 NAVIGATION_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/map/tools/rastrox-navigation-tool.ts"
 DESTINATIONS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.html"
 DESTINATIONS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.scss"
@@ -72,6 +74,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.settings_scss = SETTINGS_SCSS.read_text(encoding="utf-8")
         cls.settings_ts = SETTINGS_TS.read_text(encoding="utf-8")
         cls.trips_html = TRIPS_HTML.read_text(encoding="utf-8")
+        cls.trips_ts = TRIPS_TS.read_text(encoding="utf-8")
+        cls.destinations_ts = DESTINATIONS_TS.read_text(encoding="utf-8")
         cls.navigation_tool = NAVIGATION_TOOL.read_text(encoding="utf-8")
         cls.destinations_html = DESTINATIONS_HTML.read_text(encoding="utf-8")
         cls.destinations_scss = DESTINATIONS_SCSS.read_text(encoding="utf-8")
@@ -413,6 +417,16 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("Velocidad media estimada", self.shell_html)
         self.assertIn("rastrox-saved-trace-summary__stats", self.shell_scss)
 
+
+
+    def test_gps_origin_coordinates_are_narrowed_before_route_planning(self) -> None:
+        for source in (self.trips_ts, self.destinations_ts):
+            self.assertIn("typeof currentLatitude !== 'number'", source)
+            self.assertIn("typeof currentLongitude !== 'number'", source)
+            self.assertIn("Number.isFinite(currentLatitude)", source)
+            self.assertIn("Number.isFinite(currentLongitude)", source)
+        self.assertIn("const currentPoint = {latitude: currentLatitude, longitude: currentLongitude};", self.trips_ts)
+        self.assertIn("const currentPoint = {latitude: currentLatitude, longitude: currentLongitude};", self.destinations_ts)
 
 
     def test_live_panel_separates_navigation_from_gpx_recording_controls(self) -> None:
