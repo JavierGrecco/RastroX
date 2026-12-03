@@ -117,3 +117,15 @@ No se ejecutaron pruebas, compilación ni APK. La navegación de los paneles des
 - El diálogo adopta una superficie amplia, desplazamiento legible, contraste por tema y botones de al menos 48 px.
 
 No se ejecutaron pruebas, compilación, CI ni APK. El inventario BRouter debe verificarse en Android con regiones instaladas y sin instalar; el diálogo y su desplazamiento requieren prueba física en pantallas compactas y con texto ampliado.
+
+
+## Séptima pasada visual: navegación GPS en vivo — 3 de diciembre de 2026
+
+- El panel flotante prioriza la instrucción de giro que el servicio Android anuncia por voz; el resumen de seguimiento deja de ocultarla.
+- Los estados de ruta fuera de trazado, llegada, espera del punto inicial, precisión GPS insuficiente y GPS desactivado aparecen en alertas diferenciadas.
+- Se agrega una lectura compacta de precisión del último fix aceptado, sin inventar una señal cuando Android todavía no entregó posición.
+- Se muestran distancia recorrida, velocidad y tiempo en movimiento. La velocidad respeta las unidades de la actividad: ritmo para caminata, km/h para bicicleta/auto y nudos para kayak.
+- Las acciones Pausar/Reanudar, Repetir, Voz y Finalizar se conservan. Los botones mantienen áreas táctiles de 48 px.
+- El panel se compacta en teléfonos angostos y gana una distribución específica para horizontal de poca altura.
+
+No se modificaron umbrales GPS, geometría de rutas, detección de desvíos ni reglas de recálculo. No se ejecutaron pruebas, compilación, CI ni APK. La precisión en movimiento, legibilidad con mapa visible, voz audible y ergonomía deben verificarse en Android físico.

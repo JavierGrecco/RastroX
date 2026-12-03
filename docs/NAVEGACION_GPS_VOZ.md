@@ -54,3 +54,12 @@ Los perfiles BRouter integrados son trekking, fastbike, gravel y MTB; no equival
 Android exige permiso de ubicación precisa y muestra una notificación persistente para el servicio GPS. La duración depende del receptor, permisos, volumen, salida de audio, configuración de batería y fabricante. Las pruebas unitarias validan geometría y filtrado de posiciones, pero las pruebas físicas de GPS, voces, pantalla apagada, batería y modo avión deben completarse en los teléfonos objetivo antes de considerar validada la experiencia de campo.
 
 El trazado importado no garantiza que un camino siga abierto, sea transitable o seguro. Respetá señalización, cierres, accesos privados y condiciones del terreno.
+
+
+## Jerarquía del panel GPS en vivo
+
+El panel global ahora prioriza la última indicación de giro sobre el resumen de progreso del recorrido. Los mensajes contextuales de desvío, llegada, espera del punto inicial, baja precisión o GPS desactivado se muestran como alertas separadas, sin cambiar sus umbrales de detección.
+
+La franja de estado distingue la pausa del seguimiento y muestra la precisión del último fix aceptado cuando Android la informa. Las métricas visibles usan las unidades propias de cada actividad: ritmo min/km para caminata, km/h para bicicleta/conducción y nudos para kayak; distancia recorrida y tiempo en movimiento provienen del servicio local.
+
+El panel no interpreta la mera disponibilidad de la voz como prueba de que el audio sea audible: el sonido, la recepción GPS en movimiento, la pantalla apagada y el comportamiento de batería siguen necesitando validación física en el teléfono.

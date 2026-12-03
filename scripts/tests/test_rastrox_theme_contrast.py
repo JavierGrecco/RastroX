@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 THEME_FILE = ROOT / "upstream-customizations/trailence/src/style/rastrox-theme.scss"
 APP_SHELL_SCSS = ROOT / "upstream-customizations/trailence/src/app/app.component.scss"
 APP_SHELL_HTML = ROOT / "upstream-customizations/trailence/src/app/app.component.html"
+APP_SHELL_TS = ROOT / "upstream-customizations/trailence/src/app/app.component.ts"
 CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
 BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
 LAUNCH_BASELINE = ROOT / "scripts/validate_android_launch_baseline.py"
@@ -62,6 +63,7 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.theme_source = THEME_FILE.read_text(encoding="utf-8")
         cls.shell_scss = APP_SHELL_SCSS.read_text(encoding="utf-8")
         cls.shell_html = APP_SHELL_HTML.read_text(encoding="utf-8")
+        cls.shell_ts = APP_SHELL_TS.read_text(encoding="utf-8")
         cls.customizer = CUSTOMIZER.read_text(encoding="utf-8")
         cls.branding_customizer = BRANDING_CUSTOMIZER.read_text(encoding="utf-8")
         cls.launch_baseline = LAUNCH_BASELINE.read_text(encoding="utf-8")
@@ -351,6 +353,24 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("result.layerName", self.map_pack_import_tool)
         self.assertIn("Importar cartografía base", self.offline_maps_tool)
         self.assertIn("Importar datos de ruteo outdoor", self.offline_maps_tool)
+
+
+    def test_live_navigation_prioritizes_turn_cues_and_exposes_gps_and_activity_metrics(self) -> None:
+        self.assertIn("navigation.instruction", self.shell_html)
+        self.assertIn("navigationCueText", self.shell_html)
+        self.assertIn("navigationGpsStatusText", self.shell_html)
+        self.assertIn("navigationSpeedText", self.shell_html)
+        self.assertIn("navigationDistanceCoveredText", self.shell_html)
+        self.assertIn("navigationMovingTimeText", self.shell_html)
+        for state in ("waiting-route-start", "gps-disabled", "gps-low-accuracy", "arrived"):
+            self.assertIn(state, self.shell_html + self.shell_ts)
+        self.assertIn("status.currentFixTimestampMs", self.shell_ts)
+        self.assertIn("status.gpsAccuracyMeters", self.shell_ts)
+        self.assertIn("min-height: 48px", self.shell_scss)
+        self.assertIn("rastrox-live-navigation__cue", self.shell_scss)
+        self.assertIn("rastrox-live-navigation__metrics", self.shell_scss)
+        self.assertIn("orientation: landscape", self.shell_scss)
+        self.assertIn("prefers-reduced-motion", self.theme_source)
 
 
 if __name__ == "__main__":

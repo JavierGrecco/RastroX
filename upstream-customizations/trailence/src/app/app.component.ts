@@ -194,6 +194,97 @@ export class AppComponent {
       : Math.round(meters) + ' m restantes';
   }
 
+  public get navigationStatusLabel(): string {
+    const status = this.navigationStatus;
+    if (!status) return '';
+    if (status.paused) return 'Pausada';
+    if (status.arrived) return 'Destino alcanzado';
+    if (status.offRoute) return 'Posible desvío';
+    if (status.status === 'gps-disabled') return 'Revisar GPS';
+    if (status.status === 'gps-low-accuracy') return 'Buscando precisión';
+    if (status.status === 'gps-waiting' || status.status === 'starting') return 'Buscando GPS';
+    if (status.status === 'waiting-route-start') return 'Acercate al inicio';
+    if (status.status === 'error') return 'Atención requerida';
+    return 'Activa';
+  }
+
+  public get navigationGpsNeedsAttention(): boolean {
+    const status = this.navigationStatus;
+    return !!status && (
+      !status.paused && (
+        !status.currentFixTimestampMs ||
+        status.status === 'gps-disabled' ||
+        status.status === 'gps-low-accuracy' ||
+        status.status === 'gps-waiting' ||
+        status.status === 'starting' ||
+        status.status === 'error'
+      )
+    );
+  }
+
+  public get navigationGpsStatusText(): string {
+    const status = this.navigationStatus;
+    if (!status) return 'GPS no disponible';
+    if (status.paused) return 'GPS en pausa';
+    if (status.status === 'gps-disabled') return 'GPS desactivado';
+    if (status.status === 'gps-low-accuracy') return 'Precisión insuficiente · buscando mejor señal';
+    if (status.status === 'gps-waiting' || status.status === 'starting' || !status.currentFixTimestampMs) {
+      return 'Esperando posición GPS';
+    }
+    const accuracy = status.gpsAccuracyMeters;
+    if (accuracy !== undefined && Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= 60) {
+      return 'GPS · precisión ±' + Math.round(accuracy) + ' m';
+    }
+    return 'GPS activo';
+  }
+
+  public get navigationCueText(): string {
+    const status = this.navigationStatus;
+    if (!status) return 'Esperando señal GPS…';
+    const contextual = status.offRoute || status.arrived ||
+      status.status === 'waiting-route-start' ||
+      status.status === 'gps-disabled' ||
+      status.status === 'gps-low-accuracy' ||
+      status.status === 'gps-waiting' ||
+      status.status === 'error' ||
+      status.paused;
+    return (contextual ? status.message : status.instruction) ||
+      status.instruction || status.message || 'Esperando señal GPS…';
+  }
+
+  public get navigationDistanceCoveredText(): string {
+    const meters = Math.max(0, this.navigationStatus?.distanceCoveredMeters ?? 0);
+    return meters < 1000
+      ? Math.round(meters) + ' m'
+      : (meters / 1000).toFixed(2).replace('.', ',') + ' km';
+  }
+
+  public get navigationSpeedText(): string {
+    const status = this.navigationStatus;
+    const speed = status?.currentSpeedMetersPerSecond ?? 0;
+    if (!status || status.paused || !Number.isFinite(speed) || speed <= 0.2) return '—';
+    if (status.activityType === 'walking') {
+      const secondsPerKm = Math.round(1000 / speed);
+      return Math.floor(secondsPerKm / 60) + ':' +
+        String(secondsPerKm % 60).padStart(2, '0') + ' min/km';
+    }
+    if (status.activityType === 'kayak') {
+      return (speed * 1.943844).toFixed(1).replace('.', ',') + ' nudos';
+    }
+    return (speed * 3.6).toFixed(1).replace('.', ',') + ' km/h';
+  }
+
+  public get navigationMovingTimeText(): string {
+    const seconds = Math.max(0, Math.floor(this.navigationStatus?.movingTimeSeconds ?? 0));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainder = seconds % 60;
+    const two = (value: number) => String(value).padStart(2, '0');
+    return hours > 0
+      ? hours + ':' + two(minutes) + ':' + two(remainder)
+      : two(minutes) + ':' + two(remainder);
+  }
+
   private async runNavigationAction(action: () => Promise<void>): Promise<void> {
     try {
       await action();

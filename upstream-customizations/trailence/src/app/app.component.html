@@ -12,31 +12,60 @@
         </ion-menu>
       }
       @if (navigationStatus; as navigation) {
-        <section class="rastrox-live-navigation" role="region" aria-label="Controles de navegación GPS en vivo">
+        <section class="rastrox-live-navigation"
+          [class.is-off-route]="navigation.offRoute"
+          [class.is-arrived]="navigation.arrived"
+          [class.is-paused]="navigation.paused"
+          role="region" aria-label="Controles de navegación GPS en vivo">
           <div class="rastrox-live-navigation__heading">
             <strong>RastroX · Navegación GPS</strong>
-            <span role="status" aria-live="polite">{{ navigation.paused ? 'Pausada' : 'Activa' }}</span>
+            <span class="rastrox-live-navigation__state"
+              [class.is-warning]="navigation.offRoute || navigationGpsNeedsAttention"
+              [class.is-success]="navigation.arrived || (!navigation.offRoute && !navigation.paused && !navigationGpsNeedsAttention)"
+              role="status" aria-live="polite">{{ navigationStatusLabel }}</span>
           </div>
           <div class="rastrox-live-navigation__route">
-            <span>{{ navigation.name || (navigation.mode === 'activity' ? 'Actividad GPS' : 'Recorrido') }}</span>
-            @if (navigationRemainingText) {
-              <span>{{ navigationRemainingText }}</span>
+            <span class="rastrox-live-navigation__route-name">{{ navigation.name || (navigation.mode === 'activity' ? 'Actividad GPS' : 'Recorrido') }}</span>
+            @if (navigation.mode === 'route' && navigationRemainingText) {
+              <span class="rastrox-live-navigation__remaining">{{ navigationRemainingText }}</span>
             }
+          </div>
+          <div class="rastrox-live-navigation__statusline">
+            <span class="rastrox-live-navigation__gps"
+              [class.is-warning]="navigationGpsNeedsAttention"
+              role="status" aria-live="polite">{{ navigationGpsStatusText }}</span>
+            <span class="rastrox-live-navigation__activity">{{ navigation.activityType === 'walking' ? 'Caminata' : navigation.activityType === 'cycling' ? 'Bicicleta' : navigation.activityType === 'kayak' ? 'Kayak' : 'Auto' }}</span>
           </div>
           @if (navigation.mode === 'route') {
             <div class="rastrox-live-navigation__progress" role="progressbar"
               aria-label="Progreso del recorrido"
-              [attr.aria-valuenow]="navigationProgressPercent" aria-valuemin="0" aria-valuemax="100">
+              [attr.aria-valuenow]="navigationProgressPercent" aria-valuemin="0" aria-valuemax="100"
+              [attr.aria-valuetext]="navigationProgressPercent + ' por ciento completado'">
               <span [style.width.%]="navigationProgressPercent"></span>
             </div>
           }
-          <p class="rastrox-live-navigation__message" aria-live="polite">
-            {{ navigation.message || navigation.instruction || 'Esperando señal GPS…' }}
-          </p>
+          <div class="rastrox-live-navigation__cue" aria-live="polite">
+            <span class="rastrox-live-navigation__cue-label">{{ navigation.mode === 'route' ? 'PRÓXIMA INDICACIÓN' : 'ACTIVIDAD' }}</span>
+            <p>{{ navigationCueText }}</p>
+          </div>
+          @if (navigation.offRoute || navigation.arrived || navigation.status === 'waiting-route-start' ||
+               navigation.status === 'gps-disabled' || navigation.status === 'gps-low-accuracy' ||
+               navigation.status === 'gps-waiting' || navigation.status === 'error') {
+            <p class="rastrox-live-navigation__alert"
+              [class.is-danger]="navigation.status === 'gps-disabled' || navigation.status === 'error'"
+              [class.is-warning]="navigation.offRoute || navigation.status === 'gps-low-accuracy' || navigation.status === 'gps-waiting' || navigation.status === 'waiting-route-start'"
+              [class.is-success]="navigation.arrived"
+              role="status" aria-live="polite">{{ navigation.message }}</p>
+          }
+          <div class="rastrox-live-navigation__metrics" aria-label="Métricas de actividad">
+            <div><span>Distancia</span><strong>{{ navigationDistanceCoveredText }}</strong></div>
+            <div><span>Velocidad</span><strong>{{ navigationSpeedText }}</strong></div>
+            <div><span>Tiempo en movimiento</span><strong>{{ navigationMovingTimeText }}</strong></div>
+          </div>
           <div class="rastrox-live-navigation__voice" [class.is-unavailable]="!navigation.voiceAvailable" role="status">
             {{ navigation.voiceAvailable
               ? 'Voz offline · Español latinoamericano'
-              : 'GPS activo · Falta instalar una voz offline es-419 en Android' }}
+              : 'GPS activo · Falta una voz offline es-419 en Android' }}
           </div>
           <div class="rastrox-live-navigation__actions">
             @if (navigation.paused) {
