@@ -69,3 +69,16 @@ Esta actualización no certifica que todas las pantallas hayan quedado visualmen
 - Se añadieron pruebas estáticas para comprobar que las acciones existentes sobrevivan al nuevo diseño y que los filtros avanzados permanezcan disponibles.
 
 No se ejecutaron las pruebas ni se generó una compilación. La revisión visual de tarjetas, expansión de detalles, texto ampliado y orientación horizontal sigue pendiente en dispositivos Android reales.
+
+
+## Tercera pasada visual: formularios y biblioteca de recorridos — 3 de diciembre de 2026
+
+- El editor de **Mis lugares** prioriza identificación y coordenadas; clasificación geográfica, actividades/acceso y valoración privada quedan en secciones desplegables.
+- Los datos de pesca habituales siguen visibles cuando el tipo de lugar es Pesca. No se quitó ningún campo editable ni se cambió su enlace con el modelo existente.
+- El registro de visita de pesca separa los datos principales de las condiciones del agua, medidas de captura y notas de campo. Fecha, especie, carnada, nivel, cantidad, tamaño, condiciones y observaciones siguen guardándose con el mismo flujo.
+- Los formularios mantienen el pie de acciones abajo, con botones de guardar/cancelar de al menos 48 px y superficies compatibles con los temas de RastroX.
+- La biblioteca heredada de **Mis recorridos** recibe tarjetas más claras para tracks, estados destacados y selección múltiple; se mantienen los controles upstream de selección, orden, filtros y acciones.
+- Las ventanas de filtros y orden tienen un marco más consistente, controles más espaciosos y colores basados en los tokens del tema. La vista de colección conserva su distribución adaptable entre lista y mapa.
+- Se añadieron pruebas estáticas para comprobar que no falten campos de formulario ni se pierdan puntos de entrada de la biblioteca.
+
+No se ejecutaron las pruebas, compilación ni APK. La revisión visual física en Android queda pendiente, en particular el desplazamiento de formularios largos y la distribución lista/mapa en orientación vertical y horizontal.

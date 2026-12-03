@@ -1,0 +1,220 @@
+<ng-content select=".before-toolbar"></ng-content>
+<app-toolbar
+  [items]="toolbar"
+  [itemPaddingLeft]="size !== 'large' ? '2px' : '4px'"
+  [itemPaddingRight]="size !== 'large' ? '2px' : '4px'"
+  [itemSpace]="size !== 'large' ? '2px' : '4px'"
+  [itemMinWidth]="size === 'small' ? 55 : 60"
+  [maxItems]="size === 'small' ? 2 : size === 'medium' ? 3 : undefined"
+  [noScroll]="true"
+></app-toolbar>
+@if (searchOpen) {
+  <div class="search-text-container">
+    <ion-input fill="solid" color="dark" class="small" id="search-trail-{{id}}"
+      [value]="state$.value.filters.search"
+      (ionInput)="searchTrailInput($event.detail.value)"
+      [placeholder]="i18n.texts.pages.trails.search_trail_placeholder"
+    >
+      <ion-icon slot="end" name="cross" (click)="clearSearch()"></ion-icon>
+    </ion-input>
+  </div>
+}
+@if (message) {
+  <div class="message">
+    {{message | i18nString}}
+  </div>
+}
+@if (trails$ !== undefined && trails$.size > 0) {
+  <div class="selection list-{{size}}">
+    <ng-container *ngTemplateOutlet="templateSelectionButton; context: { nbSelected: nbSelected, nbShown: nbShown }"></ng-container>
+    <ng-template let-selected="nbSelected" let-total="nbShown" #templateSelectionButton>
+      <ion-checkbox [indeterminate]="selected > 0 && selected < total" [checked]="selected > 0 && selected === total" (ionChange)="selectAll($event)"></ion-checkbox>
+      <div class="nb-selected">
+        {{ selected }} / {{ total }} {{ size !== 'small' ? (i18n.texts[selected > 1 ? 'selected_plural' : 'selected_single']) : '' }}
+      </div>
+      @if (selected > 0) {
+        <ion-button color="dark" fill="clear" class="selection-button" (click)="openSelectionMenu($event)">
+          <ion-icon slot="icon-only" name="more-menu"></ion-icon>
+        </ion-button>
+      }
+    </ng-template>
+  </div>
+}
+<div class="trails">
+  @if (searching) {
+    <div style="display: flex; flex-direction: row; justify-content: center; margin: 10px; position: absolute; top: 0; left: 0; right: 0; height: 25px;">
+      <ion-spinner name="dots"></ion-spinner>
+    </div>
+  }
+  @if (trails$ === undefined || loading) {
+    @if (listType === 'search') {
+      <div class="empty-list">
+        <div>
+          <div>{{ i18n.texts.pages.trails.empty_list.launch_search }}</div>
+          <ion-icon name="search-map" color="dark" style="width: 24px; height: 24px;"></ion-icon>
+        </div>
+      </div>
+    } @else {
+      <div style="display: flex; flex-direction: row; justify-content: center; margin: 10px;">
+        <ion-spinner name="dots"></ion-spinner>
+      </div>
+    }
+  } @else if (trails$ && trails$.size === 0) {
+    <div class="empty-list">
+      @switch (listType) {
+        @case ('collection') {
+          <div>{{i18n.texts.pages.trails.empty_list.collection}}</div>
+          <div>
+            <app-toolbar
+              [items]="emptyListTools"
+            ></app-toolbar>
+          </div>
+        }
+        @case ('share') {
+        <div>{{i18n.texts.pages.trails.empty_list.share}}</div>
+        }
+        @case ('all-collections') {
+          <div>{{i18n.texts.pages.trails.empty_list.all_collections}}</div>
+        }
+        @case ('my-selection') {
+          <div>{{i18n.texts.pages.trails.empty_list.my_selection}}</div>
+        }
+        @case ('search') {
+          @if (onlyBubbles) {
+            <div>{{i18n.texts.pages.trails.empty_list.only_bubbles}}</div>
+          } @else {
+            <div>{{i18n.texts.pages.trails.empty_list.search}}</div>
+            <ion-button (click)="enlargeSearchArea($event)" fill="clear" size="small" color="secondary">{{i18n.texts.pages.trails.empty_list.filter_search_enlarge_button}}</ion-button>
+          }
+        }
+      }
+    </div>
+  } @else if (listTrails.size === 0) {
+    <div class="empty-list">
+      @if (listType === 'search') {
+        <div>{{i18n.texts.pages.trails.empty_list.filter_search}}</div>
+        <ion-button (click)="enlargeSearchArea($event)" fill="clear" size="small" color="secondary">{{i18n.texts.pages.trails.empty_list.filter_search_enlarge_button}}</ion-button>
+      } @else {
+        <div>{{i18n.texts.pages.trails.empty_list.filter}}</div>
+      }
+    </div>
+  } @else {
+    <ng-container *ngTemplateOutlet="trailsListTemplate; context: { nbSelected: nbSelected }"></ng-container>
+  }
+</div>
+<ng-template #trailsListTemplate let-nbSelected="nbSelected">
+  @let hasSelected = nbSelected > 0;
+  @let isAllCollections = listType === 'all-collections';
+  @if (state$.value.mode === 'condensed') {
+    @for (trailWithInfo of listTrails; track trailWithInfo.trail.uuid + trailWithInfo.trail.owner) {
+      <app-trail-overview-condensed
+        id="trail-list-{{id}}-trail-{{trailWithInfo.trail.uuid}}-{{trailWithInfo.trail.owner}}"
+        [trail]="trailWithInfo.trail"
+        [track]="trailWithInfo.track"
+        [selectable]="true"
+        [selected]="trailWithInfo.selected"
+        (selectedChange)="trailWithInfo.selected = $event; onTrailSelected();"
+        [fromCollection]="!!collectionUuid"
+        [isAllCollections]="isAllCollections"
+        style="background-color: {{highlighted === trailWithInfo.trail ? 'rgba(var(--ion-color-medium-rgb), 0.33)' : ''}}"
+        (click)="onTrailClick(trailWithInfo.trail)"
+        [horizontalGesture]="enableRemoveByGesture" (horizontalGesturePerformed)="removeFromList(trailWithInfo)"
+        [hideMenu]="hasSelected"
+        (openTrailEvent)="setHighlighted($event)"
+      >
+      </app-trail-overview-condensed>
+    }
+  } @else {
+    @let cl = size === 'large' ? 'two-columns' : ('one-column' + (size === 'medium' ? ' accept-small' : ''));
+    @let defaultSize = size === 'large' ? '110px' : '250px';
+    @let isModeration = listType === 'moderation';
+    @let photoCanBeOnLeft = size === 'large';
+    @let smallMapEnabled = state$.value.mode === 'detailed_small_map';
+    @let elevationProfile = state$.value.mode === 'detailed_elevation';
+    @let photoEnabled = !smallMapEnabled && !elevationProfile;
+    @for (trailWithInfo of listTrails; track trailWithInfo.trail.uuid + trailWithInfo.trail.owner; let index = $index) {
+      <div class="trail metadata-container {{cl + (highlighted === trailWithInfo.trail ? ' highlighted' : '')}}"
+        id="trail-list-{{id}}-trail-{{trailWithInfo.trail.uuid}}-{{trailWithInfo.trail.owner}}"
+        style="--default-size: {{defaultSize}}"
+        [horizontalGesture]="enableRemoveByGesture" (horizontalGesturePerformed)="removeFromList(trailWithInfo)"
+      >
+        <app-trail-overview
+          id="trail-{{id}}-{{index}}"
+          [trail]="trailWithInfo.trail"
+          [trailInfo]="trailWithInfo.info"
+          [trailTags]="trailWithInfo.trailTags"
+          [selectable]="true"
+          [selected]="trailWithInfo.selected"
+          (selectedChange)="trailWithInfo.selected = $event; onTrailSelected();"
+          (click)="onTrailClick(trailWithInfo.trail)"
+          [fromCollection]="!!collectionUuid"
+          [isAllCollections]="isAllCollections"
+          [isModeration]="isModeration"
+          [trackSnapshot]="trailWithInfo.track"
+          [delayLoading]="true"
+          (updated)="trailChanged(trailWithInfo)"
+          [photoCanBeOnLeft]="photoCanBeOnLeft"
+          [showPublished]="showPublished"
+          [config]="metadataConfig"
+          [enableShowOnMap]="enableShowOnMap"
+          (showOnMap)="showOnMap.emit($event)"
+          [hideMenu]="hasSelected"
+          [photoEnabled]="photoEnabled"
+          [smallMapEnabled]="smallMapEnabled"
+          [elevationProfile]="elevationProfile"
+          [maxWidth]="size === 'large' ? 340 : size === 'medium' ? 240 : 165"
+          (openTrailEvent)="setHighlighted($event)"
+          [showAuthor]="listType !== 'user-public' && listType !== 'my-publications'"
+        ></app-trail-overview>
+      </div>
+    }
+  }
+</ng-template>
+
+<ion-modal #sortModal cssClass="rastrox-sort-modal">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>
+          <ion-icon name="sort" style="margin-right: 10px"></ion-icon>
+          <ion-label>{{i18n.texts.pages.trails.edit_sort_popup_title}}</ion-label>
+        </ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-item lines="none">
+        <div slot="start">{{i18n.texts.order_way}}</div>
+        <app-toggle-choice
+          [value1]="true" label1="{{i18n.texts.order_asc}}"
+          [value2]="false" label2="{{i18n.texts.order_desc}}"
+          [value]="state$.value.sortAsc" (valueChanged)="sortAsc($event)"
+        ></app-toggle-choice>
+      </ion-item>
+      <br/>
+      <ion-list>
+        <ion-radio-group [value]="state$.value.sortBy" (ionChange)="sortBy($event.detail.value)">
+          <ion-item><ion-radio value="track.startDate"><ion-icon name="date"></ion-icon> {{i18n.texts.pages.trails.sorts.trail_date}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.createdAt"><ion-icon name="date"></ion-icon> {{i18n.texts.pages.trails.sorts.creation_date}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.updatedAt"><ion-icon name="date"></ion-icon> {{i18n.texts.pages.trails.sorts.update_date}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.distance"><ion-icon name="distance"></ion-icon> {{i18n.texts.pages.trails.sorts.distance}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.duration"><ion-icon name="duration"></ion-icon> {{i18n.texts.pages.trails.sorts.duration}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.estimatedDuration"><ion-icon name="chrono"></ion-icon> {{i18n.texts.pages.trails.sorts.estimatedDuration}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.positiveElevation"><ion-icon name="positive-elevation"></ion-icon> {{i18n.texts.pages.trails.sorts.positive_elevation}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.negativeElevation"><ion-icon name="negative-elevation"></ion-icon> {{i18n.texts.pages.trails.sorts.negative_elevation}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.highestAltitude"><ion-icon name="highest-point"></ion-icon> {{i18n.texts.pages.trails.sorts.highest_altitude}}</ion-radio></ion-item>
+          <ion-item><ion-radio value="track.lowestAltitude"><ion-icon name="lowest-point"></ion-icon> {{i18n.texts.pages.trails.sorts.lowest_altitude}}</ion-radio></ion-item>
+          @if (hasRating) {
+            <ion-item><ion-radio value="info.rating"><ion-icon name="star-filled"></ion-icon> {{i18n.texts.pages.trails.sorts.rating}}</ion-radio></ion-item>
+          }
+        </ion-radio-group>
+      </ion-list>
+    </ion-content>
+    <ion-footer>
+      <ion-toolbar color="footer">
+        <ion-buttons slot="end">
+          <ion-button [strong]="true" (click)="sortModal.dismiss()">{{i18n.texts.buttons.close}}</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-footer>
+  </ng-template>
+</ion-modal>

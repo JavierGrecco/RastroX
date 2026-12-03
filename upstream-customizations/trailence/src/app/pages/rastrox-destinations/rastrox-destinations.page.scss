@@ -277,3 +277,29 @@
 .destination-card-more-actions > summary {
   min-height: 44px;
 }
+
+
+/* Formularios RastroX: campos esenciales visibles y datos secundarios plegables. */
+.destination-editor-content,.destination-visit-content{--padding-top:16px;--padding-bottom:24px;--padding-start:16px;--padding-end:16px}
+.destination-form-intro{margin:0 2px 12px;color:var(--ion-color-medium);font-size:13px;line-height:1.45}
+.destination-form-intro p{margin:0}
+.destination-form-section{display:grid;gap:10px;margin:0 0 14px;padding:14px;border:1px solid var(--rastrox-theme-outline,var(--ion-color-step-150));border-radius:17px;background:var(--rastrox-theme-surface,var(--ion-card-background));box-shadow:0 4px 14px rgba(15,30,20,.045)}
+.destination-form-section-heading{display:flex;align-items:flex-start;gap:10px;margin-bottom:2px}
+.destination-form-step{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;color:var(--ion-color-primary);background:rgba(var(--ion-color-primary-rgb),.12);font-size:12px;font-weight:750}
+.destination-form-section-heading h3{margin:0;color:var(--rastrox-theme-foreground,var(--ion-text-color));font-size:15px;font-weight:720}
+.destination-form-section-heading p{margin:3px 0 0;color:var(--ion-color-medium);font-size:11px;line-height:1.35}
+.destination-form-section ion-input,.destination-form-section ion-select,.destination-form-section ion-textarea,.destination-form-fields ion-input,.destination-form-fields ion-select,.destination-form-fields ion-textarea{min-width:0;--border-radius:12px;--border-color:var(--rastrox-theme-outline,var(--ion-color-step-200));--highlight-color-focused:var(--ion-color-primary);--background:var(--rastrox-theme-background,var(--ion-background-color))}
+.destination-form-coordinates{border-color:rgba(var(--ion-color-primary-rgb),.38)}
+.destination-gps-button{min-height:48px;margin:0;--border-radius:13px}
+.destination-form-disclosure{margin:0 0 10px;overflow:hidden;border:1px solid var(--rastrox-theme-outline,var(--ion-color-step-150));border-radius:15px;background:var(--rastrox-theme-surface,var(--ion-card-background))}
+.destination-form-disclosure summary{display:flex;flex-direction:column;gap:3px;min-height:56px;justify-content:center;padding:10px 42px 10px 14px;color:var(--rastrox-theme-foreground,var(--ion-text-color));font-size:14px;font-weight:680;cursor:pointer;list-style-position:inside}
+.destination-form-disclosure summary::marker{color:var(--ion-color-primary)}
+.destination-form-disclosure summary small{color:var(--ion-color-medium);font-size:11px;font-weight:450;line-height:1.35}
+.destination-form-disclosure[open] summary{border-bottom:1px solid var(--rastrox-theme-outline,var(--ion-color-step-150));background:rgba(var(--ion-color-primary-rgb),.045)}
+.destination-form-fields{display:grid;gap:10px;padding:12px}
+.destination-form-fields .coordinates-grid,.destination-form-section .coordinates-grid{margin-top:0;gap:9px}
+.destination-editor-content .page-error{margin:10px 0;padding:12px;border:1px solid rgba(var(--ion-color-danger-rgb),.28);border-radius:12px;background:rgba(var(--ion-color-danger-rgb),.07)}
+.destination-editor-content ion-footer,.destination-visit-content ion-footer{border-top:1px solid var(--rastrox-theme-outline,var(--ion-color-step-150))}
+.destination-editor-content ion-footer ion-toolbar,.destination-visit-content ion-footer ion-toolbar{--background:var(--rastrox-theme-surface,var(--ion-toolbar-background));--min-height:64px;padding-inline:8px}
+.destination-editor-content ion-footer ion-button,.destination-visit-content ion-footer ion-button{min-height:48px;font-weight:680}
+@media(max-width:380px){.destination-editor-content,.destination-visit-content{--padding-start:12px;--padding-end:12px}.destination-form-section{padding:11px;border-radius:15px}.destination-form-fields{padding:10px}.destination-form-disclosure summary{padding-inline-start:11px}.coordinates-grid{gap:7px}}

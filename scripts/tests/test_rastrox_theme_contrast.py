@@ -17,6 +17,11 @@ NAVIGATION_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/m
 DESTINATIONS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.html"
 DESTINATIONS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-destinations/rastrox-destinations.page.scss"
 TRIPS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.scss"
+TRAILS_PAGE_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/trails/trails.page.html"
+TRAILS_LIST_HTML = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/trails-list.component.html"
+TRAILS_LIST_SCSS = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/trails-list.component.scss"
+TRAIL_FILTER_TS = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/filters-popup/filters-popup.component.ts"
+TRAIL_FILTER_SCSS = ROOT / "upstream-customizations/trailence/src/app/components/trails-list/filters-popup/filters-popup.component.scss"
 
 
 def _hex_rgb(value: str) -> tuple[float, float, float]:
@@ -65,6 +70,11 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.destinations_html = DESTINATIONS_HTML.read_text(encoding="utf-8")
         cls.destinations_scss = DESTINATIONS_SCSS.read_text(encoding="utf-8")
         cls.trips_scss = TRIPS_SCSS.read_text(encoding="utf-8")
+        cls.trails_page_html = TRAILS_PAGE_HTML.read_text(encoding="utf-8")
+        cls.trails_list_html = TRAILS_LIST_HTML.read_text(encoding="utf-8")
+        cls.trails_list_scss = TRAILS_LIST_SCSS.read_text(encoding="utf-8")
+        cls.trail_filter_ts = TRAIL_FILTER_TS.read_text(encoding="utf-8")
+        cls.trail_filter_scss = TRAIL_FILTER_SCSS.read_text(encoding="utf-8")
 
     def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
         required = {
@@ -249,6 +259,41 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("place-filter-panel", self.trips_html)
         self.assertIn("route-option-card.selected-route", self.trips_scss)
         self.assertIn("place-filter-panel", self.trips_scss)
+
+
+    def test_destination_editor_groups_secondary_fields_and_keeps_save_actions(self) -> None:
+        self.assertIn("destination-form-primary", self.destinations_html)
+        self.assertIn("destination-form-disclosure", self.destinations_html)
+        self.assertIn("destination-editor-content", self.destinations_html)
+        self.assertIn("rastrox-destination-editor-modal", self.destinations_html)
+        for field in (
+            "name", "description", "category", "geographyCountryName", "geographyCountryCode",
+            "geographyProvinceName", "geographyDepartment", "geographyLocality", "geographyRegion",
+            "activities", "access", "sourceUrl", "personalRating", "personalReview",
+            "fishingSpecies", "fishingBait", "fishingConditions", "latitude", "longitude",
+        ):
+            self.assertIn(f'[(ngModel)]="{field}"', self.destinations_html)
+        self.assertIn('(click)="saveDestination()"', self.destinations_html)
+        self.assertIn("destination-gps-button", self.destinations_scss)
+
+    def test_fishing_visit_editor_retains_all_measurements_and_field_notes(self) -> None:
+        self.assertIn("destination-visit-content", self.destinations_html)
+        self.assertIn("rastrox-fishing-visit-modal", self.destinations_html)
+        for field in (
+            "visitDate", "visitSpecies", "visitBait", "visitWaterLevel",
+            "visitConditions", "visitCatchCount", "visitLargestCatchCm", "visitNotes",
+        ):
+            self.assertIn(f'[(ngModel)]="{field}"', self.destinations_html)
+        self.assertIn('(click)="saveFishingVisit()"', self.destinations_html)
+        self.assertIn("destination-form-disclosure", self.destinations_html)
+
+    def test_saved_route_library_has_themable_cards_and_modal_surfaces(self) -> None:
+        self.assertIn("rastrox-collection-library", self.trails_page_html)
+        self.assertIn("rastrox-sort-modal", self.trails_list_html)
+        self.assertIn("rastrox-route-filter-modal", self.trail_filter_ts)
+        for token in (".trails .trail", ".selection", ".empty-list", "prefers-reduced-motion"):
+            self.assertIn(token, self.trails_list_scss)
+        self.assertIn(".filter-value", self.trail_filter_scss)
 
 if __name__ == "__main__":
     unittest.main()

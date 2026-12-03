@@ -438,3 +438,19 @@ ion-alert.rastrox-profile-alert {
   --background: var(--rastrox-theme-surface, var(--ion-card-background));
   --max-width: min(92vw, 460px);
 }
+
+ion-modal.rastrox-destination-editor-modal ion-footer,
+ion-modal.rastrox-fishing-visit-modal ion-footer {
+  border-top: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+}
+ion-modal.rastrox-destination-editor-modal ion-footer ion-toolbar,
+ion-modal.rastrox-fishing-visit-modal ion-footer ion-toolbar {
+  --background: var(--rastrox-theme-surface, var(--ion-toolbar-background));
+  --min-height: 64px;
+  padding-inline: 8px;
+}
+ion-modal.rastrox-destination-editor-modal ion-footer ion-button,
+ion-modal.rastrox-fishing-visit-modal ion-footer ion-button {
+  min-height: 48px;
+  font-weight: 680;
+}

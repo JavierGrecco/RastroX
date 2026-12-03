@@ -305,7 +305,7 @@
   </div>
 </ion-content>
 
-<ion-modal [isOpen]="editorOpen" cssClass="small-modal" [backdropDismiss]="false" (didDismiss)="closeEditor()">
+<ion-modal [isOpen]="editorOpen" cssClass="small-modal rastrox-destination-editor-modal" [backdropDismiss]="false" (didDismiss)="closeEditor()">
   <ng-template>
     <ion-header>
       <ion-toolbar color="primary">
@@ -317,109 +317,78 @@
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
-      <ion-input
-        label="{{i18n.texts.pages.rastrox_destinations.name}}"
-        labelPlacement="stacked"
-        [(ngModel)]="name"
-        maxlength="120"
-      ></ion-input>
-      <ion-textarea
-        label="{{i18n.texts.pages.rastrox_destinations.description}}"
-        labelPlacement="stacked"
-        [(ngModel)]="description"
-        autoGrow="true"
-        rows="2"
-      ></ion-textarea>
-      <ion-select
-        label="Tipo de lugar"
-        labelPlacement="stacked"
-        interface="popover"
-        [(ngModel)]="category"
-      >
-        @for (categoryOption of destinationCategories; track categoryOption) {
-          <ion-select-option [value]="categoryOption">{{categoryLabel(categoryOption)}}</ion-select-option>
-        }
-      </ion-select>
-      <div class="geography-heading">Clasificación geográfica para filtros</div>
-      <ion-input label="País" labelPlacement="stacked" [(ngModel)]="geographyCountryName" maxlength="120"></ion-input>
-      <div class="coordinates-grid">
-        <ion-input label="Código país (ISO)" labelPlacement="stacked" [(ngModel)]="geographyCountryCode" maxlength="3"></ion-input>
-        <ion-input label="Provincia / estado" labelPlacement="stacked" [(ngModel)]="geographyProvinceName" maxlength="120"></ion-input>
-      </div>
-      <ion-input label="Departamento / partido" labelPlacement="stacked" [(ngModel)]="geographyDepartment" maxlength="120"></ion-input>
-      <div class="coordinates-grid">
-        <ion-input label="Localidad" labelPlacement="stacked" [(ngModel)]="geographyLocality" maxlength="120"></ion-input>
-        <ion-input label="Región turística / zona" labelPlacement="stacked" [(ngModel)]="geographyRegion" maxlength="120"></ion-input>
-      </div>
-      <ion-select label="Actividades disponibles" labelPlacement="stacked" interface="popover" [multiple]="true" [(ngModel)]="activities">
-        @for (activity of activityOptions; track activity) {
-          <ion-select-option [value]="activity">{{activityLabel(activity)}}</ion-select-option>
-        }
-      </ion-select>
-      <ion-select label="Condición de acceso" labelPlacement="stacked" interface="popover" [(ngModel)]="access">
-        <ion-select-option value="unknown">No confirmado</ion-select-option>
-        <ion-select-option value="check-before-visit">Consultar antes de visitar</ion-select-option>
-        <ion-select-option value="public-confirmed">Acceso público confirmado</ion-select-option>
-        <ion-select-option value="private-permission">Propiedad privada / permiso</ion-select-option>
-        <ion-select-option value="seasonal-or-weather-dependent">Sujeto a clima / nivel del río</ion-select-option>
-      </ion-select>
-      <ion-input label="URL de la fuente / ficha original" labelPlacement="stacked" [(ngModel)]="sourceUrl" maxlength="2000"></ion-input>
-      <ion-select label="Mi valoración personal" labelPlacement="stacked" interface="popover" [(ngModel)]="personalRating">
-        <ion-select-option value="">Sin valorar</ion-select-option>
-        <ion-select-option value="1">1 · No lo recomendaría</ion-select-option>
-        <ion-select-option value="2">2 · Regular</ion-select-option>
-        <ion-select-option value="3">3 · Bueno</ion-select-option>
-        <ion-select-option value="4">4 · Muy bueno</ion-select-option>
-        <ion-select-option value="5">5 · Excelente</ion-select-option>
-      </ion-select>
-      <ion-textarea label="Mi reseña privada" labelPlacement="stacked" [(ngModel)]="personalReview" maxlength="4000" autoGrow="true" rows="2"></ion-textarea>
+    <ion-content class="destination-editor-content ion-padding">
+      <div class="destination-form-intro"><p>Completá primero el nombre, tipo y coordenadas. Los datos complementarios quedan agrupados para recorrer la ficha más fácilmente.</p></div>
+      <section class="destination-form-section destination-form-primary">
+        <div class="destination-form-section-heading"><span class="destination-form-step">01</span><div><h3>Identificación del lugar</h3><p>Datos básicos para reconocer y encontrar el destino</p></div></div>
+        <ion-input label="{{i18n.texts.pages.rastrox_destinations.name}}" labelPlacement="stacked" fill="outline" [(ngModel)]="name" maxlength="120"></ion-input>
+        <ion-textarea label="{{i18n.texts.pages.rastrox_destinations.description}}" labelPlacement="stacked" fill="outline" [(ngModel)]="description" autoGrow="true" rows="2"></ion-textarea>
+        <ion-select label="Tipo de lugar" labelPlacement="stacked" fill="outline" interface="popover" [(ngModel)]="category">
+          @for (categoryOption of destinationCategories; track categoryOption) { <ion-select-option [value]="categoryOption">{{categoryLabel(categoryOption)}}</ion-select-option> }
+        </ion-select>
+      </section>
+      <section class="destination-form-section destination-form-coordinates">
+        <div class="destination-form-section-heading"><span class="destination-form-step">02</span><div><h3>Ubicación en el mapa</h3><p>La latitud y longitud son necesarias para guardar el destino</p></div></div>
+        <ion-button expand="block" fill="outline" class="destination-gps-button" (click)="useCurrentLocation()"><ion-icon name="locate" slot="start"></ion-icon>Capturar ubicación GPS en este lugar</ion-button>
+        <div class="coordinates-grid">
+          <ion-input type="number" inputmode="decimal" fill="outline" label="{{i18n.texts.pages.rastrox_destinations.latitude}}" labelPlacement="stacked" [(ngModel)]="latitude"></ion-input>
+          <ion-input type="number" inputmode="decimal" fill="outline" label="{{i18n.texts.pages.rastrox_destinations.longitude}}" labelPlacement="stacked" [(ngModel)]="longitude"></ion-input>
+        </div>
+      </section>
+      <details class="destination-form-disclosure">
+        <summary><span>Clasificación geográfica</span><small>País, provincia, departamento y localidad</small></summary>
+        <div class="destination-form-fields">
+          <ion-input label="País" labelPlacement="stacked" fill="outline" [(ngModel)]="geographyCountryName" maxlength="120"></ion-input>
+          <div class="coordinates-grid">
+            <ion-input label="Código país (ISO)" labelPlacement="stacked" fill="outline" [(ngModel)]="geographyCountryCode" maxlength="3"></ion-input>
+            <ion-input label="Provincia / estado" labelPlacement="stacked" fill="outline" [(ngModel)]="geographyProvinceName" maxlength="120"></ion-input>
+          </div>
+          <ion-input label="Departamento / partido" labelPlacement="stacked" fill="outline" [(ngModel)]="geographyDepartment" maxlength="120"></ion-input>
+          <div class="coordinates-grid">
+            <ion-input label="Localidad" labelPlacement="stacked" fill="outline" [(ngModel)]="geographyLocality" maxlength="120"></ion-input>
+            <ion-input label="Región turística / zona" labelPlacement="stacked" fill="outline" [(ngModel)]="geographyRegion" maxlength="120"></ion-input>
+          </div>
+        </div>
+      </details>
+      <details class="destination-form-disclosure">
+        <summary><span>Actividades y acceso</span><small>Qué se puede hacer y qué conviene confirmar antes de ir</small></summary>
+        <div class="destination-form-fields">
+          <ion-select label="Actividades disponibles" labelPlacement="stacked" fill="outline" interface="popover" [multiple]="true" [(ngModel)]="activities">
+            @for (activity of activityOptions; track activity) { <ion-select-option [value]="activity">{{activityLabel(activity)}}</ion-select-option> }
+          </ion-select>
+          <ion-select label="Condición de acceso" labelPlacement="stacked" fill="outline" interface="popover" [(ngModel)]="access">
+            <ion-select-option value="unknown">No confirmado</ion-select-option>
+            <ion-select-option value="check-before-visit">Consultar antes de visitar</ion-select-option>
+            <ion-select-option value="public-confirmed">Acceso público confirmado</ion-select-option>
+            <ion-select-option value="private-permission">Propiedad privada / permiso</ion-select-option>
+            <ion-select-option value="seasonal-or-weather-dependent">Sujeto a clima / nivel del río</ion-select-option>
+          </ion-select>
+          <ion-input label="URL de la fuente / ficha original" labelPlacement="stacked" fill="outline" [(ngModel)]="sourceUrl" maxlength="2000"></ion-input>
+        </div>
+      </details>
+      <details class="destination-form-disclosure">
+        <summary><span>Valoración y notas privadas</span><small>Tu puntuación y reseña personal guardadas en este dispositivo</small></summary>
+        <div class="destination-form-fields">
+          <ion-select label="Mi valoración personal" labelPlacement="stacked" fill="outline" interface="popover" [(ngModel)]="personalRating">
+            <ion-select-option value="">Sin valorar</ion-select-option>
+            <ion-select-option value="1">1 · No lo recomendaría</ion-select-option>
+            <ion-select-option value="2">2 · Regular</ion-select-option>
+            <ion-select-option value="3">3 · Bueno</ion-select-option>
+            <ion-select-option value="4">4 · Muy bueno</ion-select-option>
+            <ion-select-option value="5">5 · Excelente</ion-select-option>
+          </ion-select>
+          <ion-textarea label="Mi reseña privada" labelPlacement="stacked" fill="outline" [(ngModel)]="personalReview" maxlength="4000" autoGrow="true" rows="2"></ion-textarea>
+        </div>
+      </details>
       @if (category === 'fishing') {
-        <div class="fishing-details-heading">{{i18n.texts.pages.rastrox_destinations.fishing_details_title}}</div>
-        <ion-input
-          label="{{i18n.texts.pages.rastrox_destinations.fishing_species}}"
-          labelPlacement="stacked"
-          [(ngModel)]="fishingSpecies"
-          maxlength="300"
-        ></ion-input>
-        <ion-input
-          label="{{i18n.texts.pages.rastrox_destinations.fishing_bait}}"
-          labelPlacement="stacked"
-          [(ngModel)]="fishingBait"
-          maxlength="300"
-        ></ion-input>
-        <ion-textarea
-          label="{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}"
-          labelPlacement="stacked"
-          [(ngModel)]="fishingConditions"
-          autoGrow="true"
-          rows="2"
-          maxlength="2000"
-        ></ion-textarea>
+        <section class="destination-form-section destination-fishing-section">
+          <div class="destination-form-section-heading"><span class="destination-form-step">03</span><div><h3>{{i18n.texts.pages.rastrox_destinations.fishing_details_title}}</h3><p>Información habitual del pesquero</p></div></div>
+          <ion-input label="{{i18n.texts.pages.rastrox_destinations.fishing_species}}" labelPlacement="stacked" fill="outline" [(ngModel)]="fishingSpecies" maxlength="300"></ion-input>
+          <ion-input label="{{i18n.texts.pages.rastrox_destinations.fishing_bait}}" labelPlacement="stacked" fill="outline" [(ngModel)]="fishingBait" maxlength="300"></ion-input>
+          <ion-textarea label="{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}" labelPlacement="stacked" fill="outline" [(ngModel)]="fishingConditions" autoGrow="true" rows="2" maxlength="2000"></ion-textarea>
+        </section>
       }
-      <ion-button expand="block" fill="outline" (click)="useCurrentLocation()">
-        <ion-icon name="locate" slot="start"></ion-icon>
-        Capturar ubicación GPS en este lugar
-      </ion-button>
-      <div class="coordinates-grid">
-        <ion-input
-          type="number"
-          inputmode="decimal"
-          label="{{i18n.texts.pages.rastrox_destinations.latitude}}"
-          labelPlacement="stacked"
-          [(ngModel)]="latitude"
-        ></ion-input>
-        <ion-input
-          type="number"
-          inputmode="decimal"
-          label="{{i18n.texts.pages.rastrox_destinations.longitude}}"
-          labelPlacement="stacked"
-          [(ngModel)]="longitude"
-        ></ion-input>
-      </div>
-      @if (formError && editorOpen) {
-        <div class="page-error">{{formError}}</div>
-      }
+      @if (formError && editorOpen) { <div class="page-error" role="alert">{{formError}}</div> }
     </ion-content>
     <ion-footer>
       <ion-toolbar color="footer">
@@ -435,7 +404,7 @@
   </ng-template>
 </ion-modal>
 
-<ion-modal [isOpen]="visitEditorOpen" cssClass="small-modal" [backdropDismiss]="false" (didDismiss)="closeFishingVisitEditor()">
+<ion-modal [isOpen]="visitEditorOpen" cssClass="small-modal rastrox-fishing-visit-modal" [backdropDismiss]="false" (didDismiss)="closeFishingVisitEditor()">
   <ng-template>
     <ion-header>
       <ion-toolbar color="primary">
@@ -447,65 +416,31 @@
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
-      <ion-input
-        type="datetime-local"
-        label="{{i18n.texts.pages.rastrox_destinations.visit_date}}"
-        labelPlacement="stacked"
-        [(ngModel)]="visitDate"
-      ></ion-input>
-      <ion-input
-        label="{{i18n.texts.pages.rastrox_destinations.fishing_species}}"
-        labelPlacement="stacked"
-        [(ngModel)]="visitSpecies"
-        maxlength="300"
-      ></ion-input>
-      <ion-input
-        label="{{i18n.texts.pages.rastrox_destinations.fishing_bait}}"
-        labelPlacement="stacked"
-        [(ngModel)]="visitBait"
-        maxlength="300"
-      ></ion-input>
-      <ion-input
-        label="{{i18n.texts.pages.rastrox_destinations.fishing_water_level}}"
-        labelPlacement="stacked"
-        [(ngModel)]="visitWaterLevel"
-        maxlength="300"
-      ></ion-input>
-      <div class="coordinates-grid">
-        <ion-input
-          type="number"
-          min="0"
-          max="5000"
-          label="{{i18n.texts.pages.rastrox_destinations.fishing_catch_count}}"
-          labelPlacement="stacked"
-          [(ngModel)]="visitCatchCount"
-        ></ion-input>
-        <ion-input
-          type="number"
-          min="0"
-          max="2000"
-          label="{{i18n.texts.pages.rastrox_destinations.fishing_largest_catch}}"
-          labelPlacement="stacked"
-          [(ngModel)]="visitLargestCatchCm"
-        ></ion-input>
-      </div>
-      <ion-textarea
-        label="{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}"
-        labelPlacement="stacked"
-        [(ngModel)]="visitConditions"
-        autoGrow="true"
-        rows="2"
-        maxlength="2000"
-      ></ion-textarea>
-      <ion-textarea
-        label="{{i18n.texts.pages.rastrox_destinations.fishing_visit_notes}}"
-        labelPlacement="stacked"
-        [(ngModel)]="visitNotes"
-        autoGrow="true"
-        rows="2"
-        maxlength="4000"
-      ></ion-textarea>
+    <ion-content class="destination-visit-content ion-padding">
+      <div class="destination-form-intro"><p>Registrá las condiciones de esta salida y, si corresponde, los resultados. Los datos adicionales son opcionales.</p></div>
+      <section class="destination-form-section destination-form-primary">
+        <div class="destination-form-section-heading"><span class="destination-form-step">01</span><div><h3>Datos de la visita</h3><p>Fecha, especie objetivo y carnada</p></div></div>
+        <ion-input type="datetime-local" label="{{i18n.texts.pages.rastrox_destinations.visit_date}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitDate"></ion-input>
+        <ion-input label="{{i18n.texts.pages.rastrox_destinations.fishing_species}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitSpecies" maxlength="300"></ion-input>
+        <ion-input label="{{i18n.texts.pages.rastrox_destinations.fishing_bait}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitBait" maxlength="300"></ion-input>
+      </section>
+      <details class="destination-form-disclosure">
+        <summary><span>Condiciones del agua y captura</span><small>Nivel, clima, cantidad y tamaño de las piezas</small></summary>
+        <div class="destination-form-fields">
+          <ion-input label="{{i18n.texts.pages.rastrox_destinations.fishing_water_level}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitWaterLevel" maxlength="300"></ion-input>
+          <ion-textarea label="{{i18n.texts.pages.rastrox_destinations.fishing_conditions}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitConditions" autoGrow="true" rows="2" maxlength="2000"></ion-textarea>
+          <div class="coordinates-grid">
+            <ion-input type="number" min="0" max="5000" label="{{i18n.texts.pages.rastrox_destinations.fishing_catch_count}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitCatchCount"></ion-input>
+            <ion-input type="number" min="0" max="2000" label="{{i18n.texts.pages.rastrox_destinations.fishing_largest_catch}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitLargestCatchCm"></ion-input>
+          </div>
+        </div>
+      </details>
+      <details class="destination-form-disclosure">
+        <summary><span>Notas de campo</span><small>Observaciones adicionales de la jornada</small></summary>
+        <div class="destination-form-fields">
+          <ion-textarea label="{{i18n.texts.pages.rastrox_destinations.fishing_visit_notes}}" labelPlacement="stacked" fill="outline" [(ngModel)]="visitNotes" autoGrow="true" rows="3" maxlength="4000"></ion-textarea>
+        </div>
+      </details>
     </ion-content>
     <ion-footer>
       <ion-toolbar color="footer">
