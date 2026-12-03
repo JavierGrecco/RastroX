@@ -244,7 +244,7 @@ async function waitForHome() {
       "url: location.href," +
       "title: document.title," +
       "readyState: document.readyState," +
-      "actionCount: document.querySelectorAll('button.hub-action').length," +
+      "actionCount: document.querySelectorAll('button.home-task-card').length," +
       "text: (document.body?.innerText ?? '').slice(0, 800)" +
       "}))()"
     );
@@ -314,7 +314,7 @@ async function main() {
   }
 
   const opened = await evaluate(`(() => {
-    const actions = document.querySelectorAll('button.hub-action');
+    const actions = document.querySelectorAll('button.home-task-card');
     if (actions.length < 2) return false;
     actions[1].click();
     return true;
