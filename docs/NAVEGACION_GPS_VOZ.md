@@ -47,10 +47,22 @@ La búsqueda inicial de lugares, geocodificación, cálculo de rutas con proveed
 
 ## Límites y validación de campo
 
-Los giros se infieren de los metadatos estructurados de BRouter cuando están disponibles y, en su defecto, de cambios de rumbo en la geometría. No se dispone todavía de nombres de calles, carriles ni semáforos. La alerta de desvío indica volver a la traza, pero no recalcula automáticamente una alternativa.
+Los giros se infieren de los metadatos estructurados de BRouter cuando están disponibles y, en su defecto, de cambios de rumbo en la geometría. No se dispone todavía de nombres de calles, carriles ni semáforos. La alerta base de desvío indica volver a la traza; por separado, durante una navegación de ruta activa se puede habilitar el **recálculo online opcional por calles**. La persona elige perfil a pie, bicicleta o conducción y acepta explícitamente compartir la posición puntual y el destino con OpenStreetMap/Overpass y OpenRouteService (ORS). Requiere Internet y una clave ORS configurada. El intento automático exige un fix GPS reciente (menos de 45 s) y preciso (hasta 15 m), confirma que la vía mapeada más cercana sea pública y compatible a no más de 15 m, y valida todos los waytypes de la alternativa ORS. Se rechazan caminos, tracks, footways, escalones, ferris, vías privadas y tipos desconocidos; para bicicleta también se admiten ciclovías. Si falla una consulta o un filtro, se conserva la ruta original. Mientras está habilitada también existe la acción manual **Recalcular ahora por calles**. No se aplica a una actividad GPS libre ni reemplaza BRouter offline. La validación física con GPS real sigue pendiente.
 
 Los perfiles BRouter integrados son trekking, fastbike, gravel y MTB; no equivalen a un perfil de navegación automotriz. No presentar RastroX como navegador para automóvil.
 
 Android exige permiso de ubicación precisa y muestra una notificación persistente para el servicio GPS. La duración depende del receptor, permisos, volumen, salida de audio, configuración de batería y fabricante. Las pruebas unitarias validan geometría y filtrado de posiciones, pero las pruebas físicas de GPS, voces, pantalla apagada, batería y modo avión deben completarse en los teléfonos objetivo antes de considerar validada la experiencia de campo.
 
 El trazado importado no garantiza que un camino siga abierto, sea transitable o seguro. Respetá señalización, cierres, accesos privados y condiciones del terreno.
+
+
+## Jerarquía del panel GPS en vivo
+
+El panel global ahora prioriza la última indicación de giro sobre el resumen de progreso del recorrido. Los mensajes contextuales de desvío, llegada, espera del punto inicial, baja precisión o GPS desactivado se muestran como alertas separadas, sin cambiar sus umbrales de detección.
+
+La franja de estado distingue la pausa del seguimiento y muestra la precisión del último fix aceptado cuando Android la informa. Las métricas visibles usan las unidades propias de cada actividad: ritmo min/km para caminata, km/h para bicicleta/conducción y nudos para kayak; distancia recorrida y tiempo en movimiento provienen del servicio local.
+
+El panel no interpreta la mera disponibilidad de la voz como prueba de que el audio sea audible: el sonido, la recepción GPS en movimiento, la pantalla apagada y el comportamiento de batería siguen necesitando validación física en el teléfono.
+
+
+En estados de desvío o llegada, la indicación hablada más reciente se conserva como mensaje principal y el resumen de distancia/estado se muestra por separado. La tarjeta adapta su altura en horizontal de poca altura sin heredar el límite más restrictivo de la disposición vertical, y las transiciones respetan la preferencia del sistema por movimiento reducido.

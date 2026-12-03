@@ -36,3 +36,14 @@ Desde una ficha de recorrido, el planificador de viajes o un destino con ruta of
 Los giros se infieren de la geometría; no incluyen nombres de calles, carriles ni semántica vial. La detección de desvío no recalcula todavía una alternativa automáticamente. Una actividad sin ruta no puede dar giros hacia un objetivo. BRouter ofrece perfiles outdoor de trekking y bicicleta; no se debe usar su perfil trekking como sustituto de un navegador de automóvil. Si no existe cobertura `.rd5` para el origen y destino, el cálculo offline se rechaza sin recurrir a red.
 
 Las pruebas unitarias del motor geométrico no sustituyen las pruebas de campo. Antes de depender de la función en zonas remotas hay que probar GPS, voz offline, pantalla apagada, modo avión, batería y rutas reales en dispositivos Android compatibles.
+
+## Diferencia entre navegación y grabación GPX
+
+La herramienta **Navegación GPS / Actividad** también puede iniciar un seguimiento de voz/GPS independiente. Ese seguimiento no crea por sí mismo un archivo GPX. El panel global indica expresamente cuándo no hay una grabación GPX activa.
+
+Cuando sí existe una grabación GPX:
+- **Pausar salida / Reanudar salida** pausa o reanuda la grabadora y su guía asociada.
+- **Detener guía** detiene solamente las instrucciones y el seguimiento de navegación; la grabación GPX continúa y se puede finalizar desde sus controles.
+- **Finalizar y guardar** pide confirmación, cierra la grabación y guarda el recorrido en Mis recorridos. Después aparece el resumen con acceso a la ficha guardada.
+
+Cuando no hay una grabación GPX activa, pausar, reanudar o finalizar desde el panel solo afecta al seguimiento de navegación. No se crea un archivo de recorrido.

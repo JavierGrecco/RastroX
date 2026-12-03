@@ -1,5 +1,6 @@
 import {
   isCatalogPlaceMappable,
+  withSavedCatalogCoordinates,
   MISIONES_PLACE_CATALOG,
 } from './rastrox-place-catalog';
 
@@ -29,6 +30,21 @@ describe('Misiones offline place catalogue', () => {
     expect(isCatalogPlaceMappable(geocoded!)).toBeTrue();
     expect(geocoded!.coordinateSource).toContain('Misiones.com.ar');
     expect(geocoded!.coordinateAccuracy).toBe('approximate');
+  });
+
+  it('uses a saved local geocode for the catalog card and map marker', () => {
+    const cataratas = MISIONES_PLACE_CATALOG.find(place => place.id === 'iguazu-cataratas')!;
+    expect(isCatalogPlaceMappable(cataratas)).toBeFalse();
+    const located = withSavedCatalogCoordinates(cataratas, {
+      catalogPlaceId: cataratas.id, latitude: -25.69, longitude: -54.44,
+      coordinateAccuracy: 'approximate', coordinateSource: 'Photon · OpenStreetMap',
+    });
+    expect(isCatalogPlaceMappable(located)).toBeTrue();
+    expect(located.latitude).toBe(-25.69);
+    expect(located.coordinateAccuracy).toBe('approximate');
+    expect(withSavedCatalogCoordinates(cataratas, {
+      catalogPlaceId: 'another-place', latitude: 1, longitude: 1,
+    })).toBe(cataratas);
   });
 
   it('includes key attractions, protected areas and productive tourism', () => {

@@ -12,45 +12,154 @@
         </ion-menu>
       }
       @if (navigationStatus; as navigation) {
-        <section class="rastrox-live-navigation" role="region" aria-label="Controles de navegación GPS en vivo">
+        <section class="rastrox-live-navigation"
+          [class.is-off-route]="navigation.offRoute"
+          [class.is-arrived]="navigation.arrived"
+          [class.is-paused]="navigation.paused"
+          role="region" aria-label="Controles de navegación GPS en vivo">
           <div class="rastrox-live-navigation__heading">
-            <strong>RastroX · Navegación GPS</strong>
-            <span role="status" aria-live="polite">{{ navigation.paused ? 'Pausada' : 'Activa' }}</span>
+            <strong>{{ navigation.mode === 'activity' && !traceRecordingActive ? 'RastroX · Seguimiento GPS' : navigation.mode === 'activity' ? 'RastroX · Actividad GPS' : 'RastroX · Navegación GPS' }}</strong>
+            <span class="rastrox-live-navigation__state"
+              [class.is-warning]="navigation.offRoute || navigationGpsNeedsAttention"
+              [class.is-success]="navigation.arrived || (!navigation.offRoute && !navigation.paused && !navigationGpsNeedsAttention)"
+              role="status" aria-live="polite">{{ navigationStatusLabel }}</span>
           </div>
           <div class="rastrox-live-navigation__route">
-            <span>{{ navigation.name || (navigation.mode === 'activity' ? 'Actividad GPS' : 'Recorrido') }}</span>
-            @if (navigationRemainingText) {
-              <span>{{ navigationRemainingText }}</span>
+            <span class="rastrox-live-navigation__route-name">{{ navigation.name || (navigation.mode === 'activity' ? 'Actividad GPS' : 'Recorrido') }}</span>
+            @if (navigation.mode === 'route' && navigationRemainingText) {
+              <span class="rastrox-live-navigation__remaining">{{ navigationRemainingText }}</span>
+            }
+          </div>
+          <div class="rastrox-live-navigation__statusline">
+            <span class="rastrox-live-navigation__gps"
+              [class.is-warning]="navigationGpsNeedsAttention"
+              role="status" aria-live="polite">{{ navigationGpsStatusText }}</span>
+            <span class="rastrox-live-navigation__activity">{{ navigation.activityType === 'walking' ? 'Caminata' : navigation.activityType === 'cycling' ? 'Bicicleta' : navigation.activityType === 'kayak' ? 'Kayak' : 'Auto' }}</span>
+          </div>
+          <div class="rastrox-live-navigation__recording-note" role="status" aria-live="polite">
+            @if (traceFinalizing) {
+              Guardando el GPX en este dispositivo…
+            } @else if (traceRecordingActive) {
+              Grabación GPX {{ traceRecordingPaused ? 'en pausa' : 'activa' }} · se guardará al finalizarla
+            } @else {
+              Seguimiento GPS sin grabación GPX · no se creará un recorrido guardado
             }
           </div>
           @if (navigation.mode === 'route') {
             <div class="rastrox-live-navigation__progress" role="progressbar"
               aria-label="Progreso del recorrido"
-              [attr.aria-valuenow]="navigationProgressPercent" aria-valuemin="0" aria-valuemax="100">
+              [attr.aria-valuenow]="navigationProgressPercent" aria-valuemin="0" aria-valuemax="100"
+              [attr.aria-valuetext]="navigationProgressPercent + ' por ciento completado'">
               <span [style.width.%]="navigationProgressPercent"></span>
             </div>
           }
-          <p class="rastrox-live-navigation__message" aria-live="polite">
-            {{ navigation.message || navigation.instruction || 'Esperando señal GPS…' }}
-          </p>
+          <div class="rastrox-live-navigation__cue" aria-live="polite">
+            <span class="rastrox-live-navigation__cue-label">{{ navigation.mode === 'route' ? 'PRÓXIMA INDICACIÓN' : 'ACTIVIDAD' }}</span>
+            <p>{{ navigationCueText }}</p>
+          </div>
+          @if (navigation.offRoute || navigation.arrived || navigation.status === 'waiting-route-start' ||
+               navigation.status === 'gps-disabled' || navigation.status === 'gps-low-accuracy' ||
+               navigation.status === 'gps-waiting' || navigation.status === 'error') {
+            <p class="rastrox-live-navigation__alert"
+              [class.is-danger]="navigation.status === 'gps-disabled' || navigation.status === 'error'"
+              [class.is-warning]="navigation.offRoute || navigation.status === 'gps-low-accuracy' || navigation.status === 'gps-waiting' || navigation.status === 'waiting-route-start'"
+              [class.is-success]="navigation.arrived"
+              role="status" aria-live="polite">{{ navigationAlertText }}</p>
+          }
+          @if (navigation.mode === 'activity') {
+            <section class="rastrox-live-navigation__activity-summary" aria-label="Resumen de actividad GPS">
+              <div class="rastrox-live-navigation__activity-distance">
+                <span>Distancia recorrida</span>
+                <strong>{{ navigationDistanceCoveredText }}</strong>
+              </div>
+              <div class="rastrox-live-navigation__activity-stats">
+                <div>
+                  <span>{{ navigationCurrentMetricLabel }}</span>
+                  <strong>{{ navigationSpeedText }}</strong>
+                </div>
+                <div>
+                  <span>{{ navigationAverageMetricLabel }}</span>
+                  <strong>{{ navigationAverageSpeedText }}</strong>
+                </div>
+                <div>
+                  <span>Tiempo en movimiento</span>
+                  <strong>{{ navigationMovingTimeText }}</strong>
+                </div>
+              </div>
+            </section>
+          } @else {
+            <div class="rastrox-live-navigation__metrics" aria-label="Métricas de navegación">
+              <div><span>Distancia recorrida</span><strong>{{ navigationDistanceCoveredText }}</strong></div>
+              <div><span>Velocidad</span><strong>{{ navigationSpeedText }}</strong></div>
+              <div><span>Tiempo en movimiento</span><strong>{{ navigationMovingTimeText }}</strong></div>
+            </div>
+          }
           <div class="rastrox-live-navigation__voice" [class.is-unavailable]="!navigation.voiceAvailable" role="status">
             {{ navigation.voiceAvailable
               ? 'Voz offline · Español latinoamericano'
-              : 'GPS activo · Falta instalar una voz offline es-419 en Android' }}
+              : 'GPS activo · Falta una voz offline es-419 en Android' }}
           </div>
           <div class="rastrox-live-navigation__actions">
-            @if (navigation.paused) {
-              <button type="button" (click)="resumeLiveNavigation()" aria-label="Reanudar navegación GPS">Reanudar</button>
+            @if (navigation.paused || traceRecordingPaused) {
+              <button type="button" (click)="resumeLiveNavigation()" [disabled]="traceFinalizing"
+                [attr.aria-label]="traceRecordingActive && traceRecordingPaused ? 'Reanudar grabación GPS' : 'Reanudar guía GPS'">
+                {{ traceRecordingActive && traceRecordingPaused ? 'Reanudar salida' : 'Reanudar guía' }}
+              </button>
             } @else {
-              <button type="button" (click)="pauseLiveNavigation()" aria-label="Pausar navegación GPS">Pausar</button>
+              <button type="button" (click)="pauseLiveNavigation()" [disabled]="traceFinalizing"
+                [attr.aria-label]="traceRecordingActive ? 'Pausar grabación GPS y guía' : 'Pausar guía GPS'">
+                {{ traceRecordingActive ? 'Pausar salida' : 'Pausar guía' }}
+              </button>
             }
-            <button type="button" (click)="repeatLiveInstruction()" aria-label="Repetir última indicación">Repetir</button>
-            <button type="button" (click)="openLiveVoiceSettings()" aria-label="Ajustes de voz">Voz</button>
-            <button type="button" class="is-stop" (click)="stopLiveNavigation()" aria-label="Finalizar navegación GPS">Finalizar</button>
+            <button type="button" (click)="repeatLiveInstruction()" [disabled]="traceFinalizing"
+              [attr.aria-label]="navigation.mode === 'activity' ? 'Repetir último aviso de actividad' : 'Repetir última indicación'">Repetir aviso</button>
+            <button type="button" (click)="openLiveVoiceSettings()" [disabled]="traceFinalizing" aria-label="Ajustes de voz">Voz</button>
+            <button type="button" class="is-stop" (click)="stopLiveNavigation()" [disabled]="traceFinalizing"
+              [attr.aria-label]="traceRecordingActive ? 'Detener solo la guía; continuar grabando GPX' : 'Detener seguimiento GPS sin guardar un GPX'">
+              {{ traceRecordingActive ? 'Detener guía' : navigation.mode === 'activity' ? 'Detener seguimiento' : 'Finalizar navegación' }}</button>
+            @if (traceRecordingActive || traceFinalizing) {
+              <button type="button" class="is-save" (click)="finishLiveRecording()" [disabled]="traceFinalizing"
+                aria-label="Finalizar y guardar grabación GPX">
+                {{ traceFinalizing ? 'Guardando GPX…' : 'Finalizar y guardar' }}
+              </button>
+            }
           </div>
         </section>
       }
     </ion-app>
+    @if (savedTraceSummary; as summary) {
+      <section class="rastrox-saved-trace-summary" role="region" aria-label="Resumen de salida guardada">
+        <header class="rastrox-saved-trace-summary__heading">
+          <div>
+            <span class="rastrox-saved-trace-summary__eyebrow">SALIDA GUARDADA</span>
+            <strong>{{ summary.trail.name }}</strong>
+          </div>
+          <button type="button" (click)="dismissSavedTraceSummary()" aria-label="Cerrar resumen">Cerrar</button>
+        </header>
+        <div class="rastrox-saved-trace-summary__stats">
+          <div class="rastrox-saved-trace-summary__distance">
+            <span>Distancia total</span>
+            <strong>{{ savedTraceDistanceText }}</strong>
+          </div>
+          <div>
+            <span>Duración total</span>
+            <strong>{{ savedTraceDurationText }}</strong>
+          </div>
+          <div>
+            <span>Tiempo en movimiento estimado</span>
+            <strong>{{ savedTraceMovingTimeText }}</strong>
+          </div>
+          <div>
+            <span>Velocidad media estimada</span>
+            <strong>{{ savedTraceAverageSpeedText }}</strong>
+          </div>
+        </div>
+        <a class="rastrox-saved-trace-summary__open"
+          [routerLink]="['/trail', summary.trail.owner, summary.trail.uuid]">
+          Abrir recorrido guardado
+        </a>
+      </section>
+    }
     @if (waitingForGps) {
       <div class="waiting-for-gps" role="status" aria-live="polite">
         <div>{{ waitingForGpsText }}</div>

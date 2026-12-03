@@ -170,6 +170,8 @@ export function serializeDestinationsGeoJson(destinations: SavedDestination[]): 
         activities: safeDestinationActivities(destination.activities),
         sourceUrl: safeText(destination.sourceUrl, 2000),
         catalogPlaceId: safeText(destination.catalogPlaceId, 120),
+        coordinateAccuracy: destination.coordinateAccuracy,
+        coordinateSource: safeText(destination.coordinateSource, 300),
         access: destination.access,
         verification: destination.verification,
         personalRating: safePersonalRating(destination.personalRating),
@@ -238,6 +240,9 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
     const activities = safeDestinationActivities(properties.activities);
     const sourceUrl = safeText(properties.sourceUrl ?? properties['Google Maps URL'] ?? properties.url, 2000);
     const catalogPlaceId = safeText(properties.catalogPlaceId, 120);
+    const coordinateAccuracy = properties.coordinateAccuracy === 'site' || properties.coordinateAccuracy === 'approximate'
+      ? properties.coordinateAccuracy as SavedDestination['coordinateAccuracy'] : undefined;
+    const coordinateSource = safeText(properties.coordinateSource, 300);
     const access = ['public-confirmed', 'check-before-visit', 'private-permission', 'seasonal-or-weather-dependent', 'unknown'].includes(properties.access)
       ? properties.access as SavedDestination['access'] : undefined;
     const verification = ['user', 'official', 'community', 'needs-review'].includes(properties.verification)
@@ -264,6 +269,8 @@ export function parseDestinationsGeoJson(text: string): SavedDestination[] {
       activities,
       sourceUrl,
       catalogPlaceId,
+      coordinateAccuracy,
+      coordinateSource,
       access,
       verification,
       personalRating,

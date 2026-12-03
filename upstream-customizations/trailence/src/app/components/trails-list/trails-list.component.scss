@@ -1,0 +1,224 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  position: relative;
+}
+
+app-toolbar {
+  padding-bottom: 2px;
+  background-color: rgba(var(--ion-text-color-rgb), 0.1);
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb), 0.15);
+}
+
+.message {
+  padding: 4px 8px;
+  border-bottom: 2px solid rgba(var(--ion-text-color-rgb), 0.1);
+  font-size: 14px;
+  color: var(--ion-color-secondary);
+}
+
+.selection {
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  ion-checkbox {
+    flex: none;
+    padding-right: 8px;
+    padding-top: 7px;
+    padding-bottom: 8px;
+    margin-left: 3px;
+  }
+
+  div.nb-selected {
+    font-size: 14px;
+    white-space: nowrap;
+    color: rgba(var(--ion-color-dark-rgb), 0.8);
+    flex: 1 1 100%;
+  }
+
+  ion-button.selection-button {
+    flex: none;
+    min-height: 25px;
+  }
+  &.list-medium {
+    ion-checkbox {
+      padding-right: 4px;
+    }
+    ion-button {
+      font-size: 11px;
+      --padding-start: 2px;
+      --padding-end: 2px;
+    }
+  }
+}
+
+.trails {
+  flex: 1 1 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+
+  .trail {
+    margin: 2px 2px 3px 0px;
+    padding: 1px 1px 1px 3px;
+    background: linear-gradient(to bottom, var(--ion-item-background-gradient-color) 0, var(--ion-item-background) 20px);
+    border-radius: 10px;
+    border: 1px solid var(--ion-item-background);
+    &.highlighted {
+      background: linear-gradient(to bottom, var(--ion-item-background-gradient-color) 0, rgba(var(--ion-color-medium-rgb), 0.33) 20px);
+      border: 1px solid rgba(var(--ion-color-medium-rgb), 0.33);
+    }
+  }
+
+  .empty-list {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+
+    div:first-child {
+      font-size: 14px;
+      font-style: italic;
+      color: var(--ion-color-medium);
+      text-align: center;
+    }
+    div:nth-child(2) {
+      margin-top: 8px;
+    }
+  }
+}
+
+ion-item ion-radio ion-icon {
+  margin-bottom: -2px;
+}
+
+@media (max-height: 600px) {
+  ion-radio-group {
+    ion-item {
+      --min-height: 40px;
+    }
+  }
+}
+
+
+/* RastroX saved-route library surfaces; selection and list behavior stay upstream-owned. */
+:host { background: var(--rastrox-theme-background, var(--ion-background-color)); }
+app-toolbar {
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  background: var(--rastrox-theme-surface, var(--ion-toolbar-background));
+}
+.search-text-container { padding: 8px 10px 4px; background: var(--rastrox-theme-background, var(--ion-background-color)); }
+.search-text-container ion-input {
+  --border-radius: 13px;
+  --border-color: var(--rastrox-theme-outline, var(--ion-color-step-200));
+  --background: var(--rastrox-theme-surface, var(--ion-card-background));
+}
+.selection {
+  margin: 7px 9px; padding: 5px 9px; min-height: 48px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 14px; background: var(--rastrox-theme-surface, var(--ion-card-background));
+}
+.selection .nb-selected { color: var(--rastrox-theme-foreground, var(--ion-text-color)); font-size: 12px; font-weight: 650; }
+.selection ion-checkbox { --size: 19px; }
+.selection ion-button.selection-button { min-width: 44px; min-height: 44px; border-radius: 12px; }
+.trails { padding: 8px 8px 24px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.trails .trail {
+  margin: 0 0 10px; padding: 9px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 17px; background: var(--rastrox-theme-surface, var(--ion-card-background));
+  box-shadow: 0 5px 18px rgba(15, 30, 20, 0.055);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+.trails .trail.highlighted {
+  border: 2px solid var(--ion-color-primary); padding: 8px;
+  background: rgba(var(--ion-color-primary-rgb), 0.07);
+  box-shadow: 0 8px 22px rgba(var(--ion-color-primary-rgb), 0.12);
+}
+.trails app-trail-overview, .trails app-trail-overview-condensed { display: block; min-width: 0; }
+.trails .empty-list {
+  min-height: 180px; margin: 12px 4px; padding: 24px 16px;
+  border: 1px dashed var(--rastrox-theme-outline, var(--ion-color-step-200));
+  border-radius: 18px; background: var(--rastrox-theme-surface, var(--ion-card-background));
+}
+.trails .empty-list div:first-child {
+  max-width: 360px; color: var(--ion-color-medium);
+  font-size: 13px; font-style: normal; line-height: 1.5;
+}
+:host ::ng-deep .toolbar-item {
+  min-height: 44px; border-radius: 12px;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+:host ::ng-deep .toolbar-item:active { transform: scale(0.97); }
+@media (max-width: 380px) {
+  .trails { padding-inline: 6px; }
+  .trails .trail { margin-bottom: 8px; padding: 7px; border-radius: 15px; }
+  .trails .trail.highlighted { padding: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trails .trail, :host ::ng-deep .toolbar-item { transition: none; }
+}
+
+
+/* Distinct, calm route-library loading and empty states. */
+.trails { position: relative; }
+.trail-search-indicator {
+  position: absolute; z-index: 2; top: 4px; left: 0; right: 0;
+  display: flex; justify-content: center; height: 26px; pointer-events: none;
+}
+.trail-search-indicator ion-spinner,
+.trail-loading-indicator ion-spinner {
+  width: 22px; height: 22px; color: var(--ion-color-primary);
+}
+.trail-loading-state { display: grid; gap: 10px; padding: 8px 2px 18px; }
+.trail-loading-indicator { display: flex; justify-content: center; min-height: 24px; }
+.trail-skeleton-list { display: grid; gap: 10px; }
+.trail-skeleton-card {
+  display: grid; gap: 10px; min-width: 0; padding: 13px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 16px; background: var(--rastrox-theme-surface, var(--ion-card-background));
+}
+.trail-skeleton-row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.trail-skeleton-row.footer { justify-content: flex-start; padding-top: 2px; }
+.trail-skeleton-block {
+  display: block; flex: none; height: 11px; border-radius: 999px;
+  background: linear-gradient(100deg,
+    rgba(var(--ion-text-color-rgb), 0.055) 20%,
+    rgba(var(--ion-text-color-rgb), 0.13) 38%,
+    rgba(var(--ion-text-color-rgb), 0.055) 58%);
+  background-size: 220% 100%;
+  animation: rastrox-route-skeleton 1.35s ease-in-out infinite;
+}
+.trail-skeleton-block.title { width: min(48%, 190px); height: 17px; }
+.trail-skeleton-block.tag { width: 66px; height: 21px; margin-left: auto; }
+.trail-skeleton-block.line { width: 83%; }
+.trail-skeleton-block.line.short { width: 56%; }
+.trail-skeleton-block.chip { width: 48px; height: 20px; }
+@keyframes rastrox-route-skeleton {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+.trails .empty-list { gap: 10px; }
+.trails .empty-list > .empty-state-icon {
+  display: block; width: 34px; height: 34px; margin: 0 auto 2px;
+  color: var(--ion-color-primary); opacity: 0.88;
+}
+.trails .empty-list > div {
+  max-width: 390px; color: var(--rastrox-theme-muted-text, var(--ion-color-medium));
+  font-size: 13px; line-height: 1.55; text-align: center;
+}
+.trails .empty-list app-toolbar { width: min(100%, 330px); margin-top: 2px; border: 0; background: transparent; }
+.trails .empty-list ion-button { min-height: 44px; --border-radius: 12px; }
+@media (max-height: 600px) {
+  .trails .empty-list { min-height: 120px; margin-block: 6px; padding: 12px 14px; gap: 6px; }
+  .trails .empty-list > .empty-state-icon { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail-skeleton-block { animation: none; }
+}

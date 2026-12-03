@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="540" viewBox="0 0 1600 540" role="img" aria-labelledby="title desc">
+  <title id="title">RastroX — Seguí tu propio camino</title>
+  <desc id="desc">Paisaje ilustrado con curvas topográficas, montañas, una ruta iluminada y un símbolo de brújula.</desc>
+  <defs>
+    <linearGradient id="sky" x1="110" y1="0" x2="1500" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102D22"/><stop offset=".58" stop-color="#1D4A32"/><stop offset="1" stop-color="#2B6041"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="205" x2="0" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#64866A"/><stop offset="1" stop-color="#173B29"/>
+    </linearGradient>
+    <linearGradient id="route" x1="190" y1="488" x2="1180" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C9784D"/><stop offset=".54" stop-color="#E8D0AA"/><stop offset="1" stop-color="#F7EBD5"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 245 -245 0 1300 215)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8D0AA" stop-opacity=".16"/><stop offset="1" stop-color="#E8D0AA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="540" rx="28" fill="url(#sky)"/>
+  <circle cx="1300" cy="215" r="245" fill="url(#glow)"/>
+  <g fill="none" stroke="#D9E2D3" stroke-width="2" opacity=".12">
+    <path d="M-40 98c190-104 430-121 642-46 194 68 350 79 514 21 180-64 348-75 543-3"/>
+    <path d="M-42 133c194-93 417-101 614-34 209 71 364 79 531 18 180-66 366-75 555-7"/>
+    <path d="M-35 171c174-82 367-83 555-20 236 79 396 82 563 22 180-66 365-73 550-12"/>
+    <path d="M-22 215c171-71 330-62 505-8 250 78 418 80 589 22 177-60 354-63 536-9"/>
+    <path d="M-35 278c187-80 369-85 556-23 207 68 399 85 585 29 183-55 350-53 528-8"/>
+    <path d="M-32 328c188-75 374-79 563-15 224 76 403 77 586 20 173-55 349-47 530-2"/>
+    <path d="M-25 390c191-66 388-60 577 4 204 69 395 63 576 8 173-53 338-36 518 18"/>
+    <path d="M-40 450c206-65 414-48 595 13 204 69 381 47 555-4 179-53 340-22 530 31"/>
+  </g>
+  <path d="M0 352 180 265 295 322 470 204 610 295 770 180 915 279 1085 164 1210 246 1394 130 1600 245V540H0Z" fill="#315C40" opacity=".68"/>
+  <path d="m0 414 180-105 130 54 171-104 160 92 170-114 133 91 177-118 147 91 142-116 190 114V540H0Z" fill="url(#ridge)" opacity=".95"/>
+  <path d="M0 452c230-52 347-29 531 20 221 60 423 36 600-25 175-60 323-44 469 4v89H0Z" fill="#102D22" opacity=".72"/>
+  <g transform="translate(1110 58)">
+    <circle cx="170" cy="170" r="130" fill="none" stroke="#E8D0AA" stroke-width="2" opacity=".3"/>
+    <circle cx="170" cy="170" r="104" fill="none" stroke="#E8D0AA" stroke-width="1.5" stroke-dasharray="4 12" opacity=".4"/>
+    <path d="m170 40 19 112-19-18-19 18Z" fill="#E8D0AA"/>
+    <path d="m170 300-19-112 19 18 19-18Z" fill="#64866A"/>
+    <path d="M170 52v-22M170 310v-22M52 170H30M310 170h-22" stroke="#E8D0AA" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+    <text x="170" y="18" text-anchor="middle" fill="#E8D0AA" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="800" letter-spacing="4">N</text>
+  </g>
+  <path d="M154 496c110-39 167-87 259-95 92-8 123 31 190 3 68-29 42-94 116-122 58-22 128-11 185-51 46-32 68-79 123-107" fill="none" stroke="#102D22" stroke-width="29" stroke-linecap="round"/>
+  <path d="M154 496c110-39 167-87 259-95 92-8 123 31 190 3 68-29 42-94 116-122 58-22 128-11 185-51 46-32 68-79 123-107" fill="none" stroke="url(#route)" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="154" cy="496" r="16" fill="#C9784D" stroke="#F6EBD7" stroke-width="6"/>
+  <circle cx="1027" cy="124" r="18" fill="#E8D0AA" stroke="#183F2C" stroke-width="7"/>
+  <g transform="translate(92 85)">
+    <text x="0" y="0" fill="#E8D0AA" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" letter-spacing="5">MAPA · GPS · AVENTURA</text>
+    <text x="0" y="75" fill="#FFFFFF" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="64" font-weight="850">Tu próxima aventura</text>
+    <text x="0" y="146" fill="#E8D0AA" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="64" font-weight="850">empieza acá.</text>
+    <text x="0" y="190" fill="#F5F1E8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="500">Explorá el terreno. Prepará tu ruta. Guardá cada camino.</text>
+  </g>
+</svg>

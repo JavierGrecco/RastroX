@@ -299,6 +299,27 @@ def replace_once(relative_path: str, before: str, after: str) -> None:
 
 
 
+def replace_exact_count(relative_path: str, before: str, after: str, expected: int) -> None:
+    """Replace a repeated upstream fragment only when its expected count matches."""
+    path = UPSTREAM / relative_path
+    if not path.is_file():
+        raise SystemExit(f"Falta el archivo upstream esperado: {path}")
+    content = path.read_text(encoding="utf-8")
+    before_count = content.count(before)
+    after_count = content.count(after)
+    if before_count == expected:
+        path.write_text(content.replace(before, after), encoding="utf-8")
+        print(f"Personalizado ({expected} coincidencias): {relative_path}")
+        return
+    if before_count == 0 and after_count >= expected:
+        print(f"Ya personalizado ({expected} coincidencias): {relative_path}")
+        return
+    raise SystemExit(
+        f"Conflicto de personalización en {relative_path}: "
+        f"texto original={before_count}, texto RastroX={after_count}, esperado={expected}."
+    )
+
+
 def replace_once_in(path: Path, before: str, after: str, expected: int = 1) -> None:
     if not path.is_file():
         raise SystemExit(f"Falta el archivo esperado: {path}")
@@ -1621,12 +1642,21 @@ def main() -> None:
       return response;
     });
   }""",
-        """  constructor() {
+        """  private readonly updateInternetStatus = () => {
+    const online = globalThis.navigator.onLine;
+    if (this._internet$.value !== online) {
+      logger.info('Device network connectivity changed', online);
+      this._internet$.next(online);
+    }
+  };
+
+  constructor() {
     this._server$ = new BehaviorSubject<PingResponse | null>(null);
-    this._internet$ = new BehaviorSubject<boolean>(false);
-    logger.info('RastroX local-only mode: network probes and server APIs are disabled.');
-    this._server$.next(null);
-    this._internet$.next(false);
+    this._internet$ = new BehaviorSubject<boolean>(globalThis.navigator.onLine);
+    // Device-reported connectivity only: no external probes, server ping, or sync.
+    globalThis.addEventListener('online', this.updateInternetStatus);
+    globalThis.addEventListener('offline', this.updateInternetStatus);
+    logger.info('RastroX remote server and synchronization remain disabled.');
   }""",
     )
     replace_once(
@@ -1635,15 +1665,16 @@ def main() -> None:
     this.destroyed = true;
   }""",
         """  ngOnDestroy(): void {
-    // No polling, timers or online listeners are registered in local-only mode.
+    globalThis.removeEventListener('online', this.updateInternetStatus);
+    globalThis.removeEventListener('offline', this.updateInternetStatus);
   }""",
     )
     replace_between_once(
         "src/app/services/network/network.service.ts",
         "  private count = 0;",
         "\n\n}",
-        "  // Network status intentionally remains false; RastroX does not contact remote servers.\n",
-        "Network status intentionally remains false",
+        "  // Device connectivity only; this does not prove that Internet access is working.\n",
+        "Device connectivity only; this does not prove that Internet access is working.",
     )
 
     # Local file import only. Do not offer URL import or post-import source/elevation lookups.
@@ -1682,143 +1713,11 @@ def main() -> None:
 }""",
     )
 
-    # Never fetch remote map tiles. Display cached tiles only, with parent-tile fallback.
+    # Allow interactive OpenStreetMap tiles in the current viewport only.
+    # The public OSM tile server forbids bulk downloads and offline tile packs.
     replace_once(
         "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { first } from 'rxjs';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { BinaryContent } from '@trailence/utils/binary-content';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { filterDefined } from '@trailence/utils/rxjs/filter-defined';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "import { getLogger } from '@trailence/utils/console';\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "const logger = getLogger('map-tiles-layer-offline');\n\n",
-        "",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "export function handleMapOffline(name: string, displayName: string, tiles: L.TileLayer, getTileUrl: (layer: L.TileLayer, coords: L.Coords, crs?: L.CRS) => string, network: NetworkService, offlineMap: OfflineMapService, i18n: I18nService): L.TileLayer {\n",
-        "export function handleMapOffline(name: string, displayName: string, tiles: L.TileLayer, getTileUrl: (layer: L.TileLayer, coords: L.Coords, crs?: L.CRS) => string, network: NetworkService, offlineMap: OfflineMapService, i18n: I18nService): L.TileLayer {\n  void displayName;\n  void getTileUrl;\n  void network;\n  void i18n;\n",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "const loadOffline = (img: any, trial: number, originalSrc: string) => {",
-        "const loadOffline = (img: any) => {",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        """          } else {
-            network.internet$.pipe(
-              filterDefined(),
-              first()
-            ).subscribe(() => {
-              if (!img.parentElement) return;
-              img._loaded = true;
-              img.onerror = undefined;
-              img.onload = undefined;
-              img.src = '';
-              cancelFallback(img);
-              img.classList.add('map-tile-loading');
-              img.classList.remove('map-tile-error');
-              setTimeout(() => {
-                img.onerror = function() {
-                  if (!network.internet)
-                    loadOffline(img, 1, originalSrc);
-                  else if (trial < 3)
-                    loadOffline(img, trial + 1, originalSrc);
-                  else {
-                    img.classList.add('map-tile-error');
-                    img.classList.remove('map-tile-loading');
-                    done(new Error('Cannot load tile'), img);
-                  }
-                };
-                img.onload = function() {
-                  img.classList.remove('map-tile-loading');
-                  done(undefined, img);
-                };
-                img.src = originalSrc;
-              }, 0);
-            });
-            if (!img._loaded)
-              fallbackTile(img, coords, tiles, done);
-          }""",
-        """          } else {
-            // Try a lower zoom tile from the local cache only. No URL fallback is allowed.
-            fallbackTile(img, coords, tiles, done);
-          }""",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        """    const url = getTileUrl(tiles, coords, this._map ? this._map.options.crs : undefined);
-    fetch(url)
-    .then(r => {
-      if (r.ok) {
-        return r.blob()
-        .then(async blob => {
-          const b64 = await new BinaryContent(blob).toBase64();
-          return 'data:' + blob.type + ';base64,' + b64;
-        })
-        .then(u => {
-          img.src = u;
-          img.classList.remove('map-tile-loading');
-          done(undefined, img);
-        });
-      }
-      if (r.status === 404) {
-        logger.warn('Tile not found', url);
-        const svg = '<svg width="800px" height="800px" viewBox="0 0 1920 1920" xmlns="http://www.w3.org/2000/svg">'
-          + '<text x="960" y="650" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="100px">'
-          + i18n.texts.mapNotAvailable
-          + '</text>'
-          + '<text x="960" y="800" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="100px">'
-          + displayName
-          + '</text>'
-          + '</svg>';
-        img.src = 'data:image/svg+xml;base64,' + btoa(svg);
-        img.classList.remove('map-tile-loading');
-        img.classList.add('map-tile-not-available');
-        done(undefined, img);
-        return;
-      }
-      if (!(img as any)._offlineLoaded) {
-        loadOffline(img, 1, url);
-      }
-      return undefined;
-    })
-    .catch(_ => {
-      logger.error('Cannot fetch tile', url);
-      img.onload = () => {
-        img.classList.remove('map-tile-loading');
-        done(undefined, img);
-      };
-      img.onerror = e => {
-        if (!(img as any)._offlineLoaded) {
-          loadOffline(img, 1, url);
-        }
-      };
-      img.crossOrigin = 'anonymous';
-      img.src = url;
-    });
-    return img;""",
-        """    loadOffline(img);
-    return img;""",
-    )
-    replace_once(
-        "src/app/services/map/map-tiles-layer-offline.ts",
-        "function cancelFallback(img: any) {\n  if (img.fallback) {\n    img.classList.remove('map-tile-fallback', 'map-tile-fallback-' + img._scale);\n    img.style.width = '';\n    img.style.height = '';\n    img.style.marginTop = '';\n    img.style.marginLeft = '';\n    img.style.clip = '';\n    img.fallback = false;\n    img.classList.remove('map-tile-fallback');\n  }\n}\n",
+        "      img.crossOrigin = 'anonymous';\n",
         "",
     )
 
@@ -1872,7 +1771,15 @@ function isAllowedLocalRequest(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl, globalThis.location.href);
     const apiPath = url.pathname === '/api' || url.pathname.startsWith('/api/');
-    return url.origin === globalThis.location.origin && !apiPath;
+    const localAsset = url.origin === globalThis.location.origin && !apiPath;
+    // One visible OSM raster tile per request; no arbitrary host, API or bulk download.
+    const tileParts = url.pathname.split('/');
+    const numericTilePath = tileParts.length === 4 && tileParts[0] === '' &&
+      /^[0-9]+$/.test(tileParts[1]) && /^[0-9]+$/.test(tileParts[2]) &&
+      /^[0-9]+[.]png$/.test(tileParts[3]);
+    const osmViewportTile = url.origin === 'https://tile.openstreetmap.org' &&
+      numericTilePath && !url.search && !url.hash;
+    return localAsset || osmViewportTile;
   } catch {
     return false;
   }
@@ -1939,7 +1846,7 @@ if (globalThis.navigator.serviceWorker) {
         "src/index.html",
         "  <meta charset=\"utf-8\"/>",
         "http-equiv=\"Content-Security-Policy\"",
-        """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
+        """  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; base-uri 'self'; connect-src 'self' https://tile.openstreetmap.org data: blob:; img-src 'self' https://tile.openstreetmap.org data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; form-action 'self'"/>
 """,
     )
 
@@ -2057,6 +1964,19 @@ if (globalThis.navigator.serviceWorker) {
             if changed:
                 print(f"Permiso INTERNET acotado al puente nativo: {manifest_path}")
 
+    # Identify visible map tile requests as RastroX, as required by the public tile provider.
+    main_activity_path = UPSTREAM / "android" / "app" / "src" / "main" / "java" / "org" / "trailence" / "MainActivity.java"
+    main_activity_content = main_activity_path.read_text(encoding="utf-8")
+    map_user_agent_marker = "RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)"
+    if map_user_agent_marker in main_activity_content:
+        print("Ya personalizado: User-Agent de teselas en MainActivity.java")
+    else:
+        replace_once(
+            "android/app/src/main/java/org/trailence/MainActivity.java",
+            "    super.onCreate(savedInstanceState);\n    WebView.setWebContentsDebuggingEnabled(true);",
+            "    super.onCreate(savedInstanceState);\n    WebView webView = this.getBridge().getWebView();\n    String userAgent = webView.getSettings().getUserAgentString();\n    if (userAgent != null && !userAgent.contains(\"RastroX/\")) {\n      webView.getSettings().setUserAgentString(userAgent + \" RastroX/1.0 (+https://github.com/JavierGrecco/RastroX)\");\n    }",
+        )
+
     # Register the embedded BRouter runtime and the explicit, allowlisted trip-planning API bridge.
     replace_once(
         "android/app/src/main/java/org/trailence/MainActivity.java",
@@ -2075,6 +1995,80 @@ import org.trailence.routing.RastroxTripPlugin;
     registerPlugin(RastroxBRouterPlugin.class);
     registerPlugin(RastroxTripPlugin.class);
 """,
+    )
+
+
+    # Recover from Chromium renderer termination instead of letting Capacitor abort the app.
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """import android.os.Bundle;
+""",
+        """import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.ViewGroup;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """import android.webkit.WebView;
+""",
+        """import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebView;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """public class MainActivity extends BridgeActivity {
+""",
+        """public class MainActivity extends BridgeActivity {
+  private boolean rendererRecoveryScheduled = false;
+""",
+    )
+    replace_once(
+        "android/app/src/main/java/org/trailence/MainActivity.java",
+        """    this.getBridge().addWebViewListener(new WebViewListener() {
+      @Override
+      public void onPageCommitVisible(WebView view, String url) {
+        super.onPageCommitVisible(view, url);
+        getBridge().getWebView().requestApplyInsets();
+      }
+    });""",
+        """    this.getBridge().addWebViewListener(new WebViewListener() {
+      @Override
+      public void onPageLoaded(WebView view) {
+        super.onPageLoaded(view);
+        Logger.info("RastroX WebView page loaded: url=" + view.getUrl()
+          + ", title=" + view.getTitle() + ", progress=" + view.getProgress());
+      }
+
+      @Override
+      public void onPageCommitVisible(WebView view, String url) {
+        super.onPageCommitVisible(view, url);
+        Logger.info("RastroX WebView commit visible: " + url);
+        getBridge().getWebView().requestApplyInsets();
+      }
+
+      @Override
+      public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        Logger.error("RastroX WebView renderer exited: didCrash=" + detail.didCrash()
+          + ", rendererPriorityAtExit=" + detail.rendererPriorityAtExit());
+        if (view.getParent() instanceof ViewGroup) {
+          ((ViewGroup) view.getParent()).removeView(view);
+        }
+        view.destroy();
+        if (!rendererRecoveryScheduled) {
+          rendererRecoveryScheduled = true;
+          new Handler(Looper.getMainLooper()).post(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+              Logger.info("Recreating MainActivity after WebView renderer exit.");
+              recreate();
+            }
+          });
+        }
+        return true;
+      }
+    });""",
     )
 
     # Import offline map packs from user-provided local ZIP files into the existing tile cache.
@@ -2373,6 +2367,17 @@ import org.trailence.routing.RastroxTripPlugin;
         "      this._recording$.next(null);\n      void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance after closing recorder DB', error));\n      this._db.close();",
     )
 
+    # Every visible stop action must confirm before it finalizes and saves a GPX.
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        """    new MenuItem().setIcon('stop-circle').setI18nLabel('trace_recorder.stop')
+      .setVisible(() => !!this.recording)
+      .setAction(() => this.stopRecordingWithoutConfirmation()),""",
+        """    new MenuItem().setIcon('stop-circle').setI18nLabel('trace_recorder.stop').setTextColor('danger')
+      .setVisible(() => !!this.recording)
+      .setAction(() => this.stopRecordingWithConfirmation()),""",
+    )
+
     # The same route preview can start guidance without creating a new recording.
     replace_once(
         "src/app/components/trail/trail.component.ts",
@@ -2415,7 +2420,127 @@ import org.trailence.routing.RastroxTripPlugin;
 
   startTrail(): void {""",
     )
+    # Prevent Android from suspending the display during any active RastroX navigation.
+    # FLAG_SHOW_WHEN_LOCKED only changes lock-screen presentation; it does not keep pixels on.
+    trailence_plugin_path = UPSTREAM / "android" / "app" / "src" / "main" / "java" / "org" / "trailence" / "TrailencePlugin.java"
+    if "WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON" in trailence_plugin_path.read_text(encoding="utf-8"):
+        print("Ya personalizado: Android mantiene la pantalla activa durante recorridos")
+    else:
+        replace_once(
+            "android/app/src/main/java/org/trailence/TrailencePlugin.java",
+            """  @PluginMethod
+  public void canKeepOnScreenLock(PluginCall call) {
+    call.resolve(new JSObject().put("allowed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1));
+  }
+
+  private boolean keepOnScreenLock = false;
+
+  public boolean isKeepOnScreenLock() {
+    return keepOnScreenLock;
+  }
+
+  @PluginMethod
+  public void setKeepOnScreenLock(PluginCall call) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+      this.keepOnScreenLock = Boolean.TRUE.equals(call.getBoolean("enabled"));
+      this.getActivity().setShowWhenLocked(this.keepOnScreenLock);
+      call.resolve(new JSObject().put("success", true));
+    } else {
+      try {
+        if (this.keepOnScreenLock)
+          this.getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        else
+          this.getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        call.resolve(new JSObject().put("success", true));
+      } catch (Exception e) {
+        call.resolve(new JSObject().put("success", false));
+      }
+    }
+  }""",
+            """  @PluginMethod()
+  public void canKeepOnScreenLock(PluginCall call) {
+    call.resolve(new JSObject().put("allowed", true));
+  }
+
+  private boolean keepOnScreenLock = false;
+
+  public boolean isKeepOnScreenLock() {
+    return keepOnScreenLock;
+  }
+
+  @PluginMethod
+  public void setKeepOnScreenLock(PluginCall call) {
+    this.keepOnScreenLock = Boolean.TRUE.equals(call.getBoolean("enabled"));
+    try {
+      if (this.keepOnScreenLock) {
+        this.getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      } else {
+        this.getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      }
+      call.resolve(new JSObject().put("success", true));
+    } catch (Exception e) {
+      call.resolve(new JSObject().put("success", false));
+    }
+  }""",
+        )
+
+    # When native navigation is running, make whichever map is currently visible
+    # occupy the app window. A user can still exit it with the existing fullscreen tool.
+    map_component_path = UPSTREAM / "src" / "app" / "components" / "map" / "map.component.ts"
+    map_component_content = map_component_path.read_text(encoding="utf-8")
+    if "mapFollowActive = navigationStatus.active || (!!recording && !recording.paused)" in map_component_content:
+        print("Ya personalizada: pantalla completa automática durante navegación")
+    else:
+        replace_once(
+            "src/app/components/map/map.component.ts",
+            """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
+    this.whenVisible.subscribe(this.injector.get(RastroxNavigationService).status$, () => this.refreshTools(), true);""",
+            """    this.mapLayersService.applyDarkMap(this.injector.get(ElementRef).nativeElement);
+    let rastroxNavigationWasActive = false;
+    this.visible$.subscribe(visible => {
+      if (!visible) rastroxNavigationWasActive = false;
+    });
+    this.whenVisible.subscribe(combineLatest([
+      this.injector.get(RastroxNavigationService).status$,
+      this.mapGeolocation.recorder.current$,
+    ]), ([navigationStatus, recording]) => {
+      const mapFollowActive = navigationStatus.active || (!!recording && !recording.paused);
+      const navigationBecameActive = mapFollowActive && !rastroxNavigationWasActive;
+      const navigationBecameInactive = !mapFollowActive && rastroxNavigationWasActive;
+      rastroxNavigationWasActive = mapFollowActive;
+      this.refreshTools();
+      if (navigationBecameActive && this.visible && !this.isFullScreen) this.enterFullScreen();
+      else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen();
+    }, true);""",
+        )
+
+    # The recorder and RastroX navigation now own the awake flag while active.
+    # Hide the manual toggle during an active recording to prevent accidental sleep.
+    replace_once(
+        "src/app/components/map/map.component.ts",
+        "            phoneLockTool.visible = phoneLockTool.available;",
+        "            phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;",
+    )
+
+    # Give the map toolbars enough width for readable labels on narrow phones.
+    replace_exact_count("src/app/components/map/map.component.html", '[itemMinWidth]="32"', '[itemMinWidth]="64"', 2)
+    replace_exact_count("src/app/components/map/map.component.html", '[itemMaxWidth]="32"', '[itemMaxWidth]="64"', 2)
+
     install_geographic_route_location()
+
+    # Move WebView debugging to immediately before BridgeActivity creates its WebView.
+    # Do this last, after all other MainActivity plugin registrations have been applied.
+    main_activity_path = "android/app/src/main/java/org/trailence/MainActivity.java"
+    replace_once(
+        main_activity_path,
+        "    WebView.setWebContentsDebuggingEnabled(true);\n",
+        "",
+    )
+    replace_once(
+        main_activity_path,
+        "    super.onCreate(savedInstanceState);",
+        "    WebView.setWebContentsDebuggingEnabled(true);\n    super.onCreate(savedInstanceState);",
+    )
 
 
 if __name__ == "__main__":

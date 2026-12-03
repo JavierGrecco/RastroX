@@ -1,51 +1,102 @@
 <app-header [title]="'Servicios e IA de RastroX'"></app-header>
 <ion-content [fullscreen]="true">
   <main class="rastrox-settings-page">
-    <h1>Servicios, IA y privacidad</h1>
-    <p>Configura varios proveedores para que RastroX pueda cambiar de uno a otro cuando haya límites, fallos o saldo agotado. Las claves no se guardan en Git ni en localStorage: se cifran en Android Keystore.</p>
+    <section class="settings-intro" aria-labelledby="settings-page-title">
+      <div class="settings-intro-icon"><ion-icon name="shield-checkmark"></ion-icon></div>
+      <div>
+        <h1 id="settings-page-title">Servicios, IA y privacidad</h1>
+        <p>Configura varios proveedores para que RastroX pueda cambiar de uno a otro cuando haya límites, fallos o saldo agotado. Las claves no se guardan en Git ni en localStorage: se cifran en Android Keystore.</p>
+      </div>
+    </section>
 
-    <section class="settings-section">
+    <section class="settings-section appearance-settings">
+      <div class="section-kicker">PERSONALIZACIÓN</div>
+      <h2>Apariencia de RastroX</h2>
+      <p>Elegí el estilo visual de la aplicación. El cambio se aplica al instante y se guarda con tus preferencias.</p>
+      <ion-segment aria-label="Tema visual de RastroX" mode="ios"
+        [value]="appearance.preferences.theme"
+        (ionChange)="setTheme($event.detail.value)"
+        [scrollable]="true">
+        <ion-segment-button value="LIGHT" layout="icon-top">
+          <ion-icon name="sunny"></ion-icon>
+          <ion-label>Claro</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="INTERMEDIATE" layout="icon-top">
+          <ion-icon name="partly-sunny"></ion-icon>
+          <ion-label>Intermedio</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="DARK" layout="icon-top">
+          <ion-icon name="moon"></ion-icon>
+          <ion-label>Oscuro</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="SYSTEM" layout="icon-top">
+          <ion-icon name="phone-portrait"></ion-icon>
+          <ion-label>Sistema</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+      <p class="appearance-note">Sistema sigue el aspecto configurado en Android. El estilo claro u oscuro de la cartografía se controla aparte desde el propio mapa.</p>
+    </section>
+
+    <section class="settings-section provider-settings-section">
+      <div class="section-kicker">PROVEEDORES</div>
       <h2>Prioridad de proveedores IA</h2>
-      <p>Orden recomendado: alternativas gratuitas primero y opciones pagas al final. Podés cambiarlo.</p>
-      @for (provider of providers; track provider.id) {
-        <ion-item>
-          <ion-label class="ion-text-wrap">
-            <h3>{{provider.label}}</h3>
-            <p>{{provider.cost}} · {{provider.notes}}</p>
-            <p>Estado: {{configured(provider.id) ? 'configurado' : 'sin clave'}}</p>
-          </ion-label>
-          <ion-select label="Prioridad" interface="popover" [(ngModel)]="priority[provider.id]">
-            <ion-select-option [value]="1">1 · Primero</ion-select-option>
-            <ion-select-option [value]="2">2</ion-select-option>
-            <ion-select-option [value]="3">3</ion-select-option>
-            <ion-select-option [value]="4">4</ion-select-option>
-            <ion-select-option [value]="5">5</ion-select-option>
-            <ion-select-option [value]="6">6 · Último</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Modelo de {{provider.label}}</ion-label>
-          <ion-input [(ngModel)]="models[provider.id]" [placeholder]="provider.id === 'openrouter' ? 'openrouter/free' : provider.id === 'deepseek' ? 'deepseek-flash' : 'ID de modelo vigente'"></ion-input>
-        </ion-item>
-        @if (provider.id === 'openrouter') {
-          <ion-item><ion-label position="stacked">Clave OpenRouter</ion-label><ion-input type="password" [(ngModel)]="keys.openRouterApiKey" autocomplete="off"></ion-input></ion-item>
+      <p>Orden recomendado: alternativas gratuitas primero y opciones pagas al final. Abrí solo el proveedor que quieras configurar.</p>
+      <div class="provider-list">
+        @for (provider of providers; track provider.id) {
+          <details class="provider-card" [attr.data-provider]="provider.id">
+            <summary class="provider-card-summary">
+              <span class="provider-icon"><ion-icon name="sparkles"></ion-icon></span>
+              <span class="provider-summary-copy">
+                <strong>{{provider.label}}</strong>
+                <small>{{provider.cost}} · {{provider.notes}}</small>
+              </span>
+              <span class="provider-state" [class.is-configured]="configured(provider.id)">
+                <ion-icon [name]="configured(provider.id) ? 'checkmark-circle' : 'key-outline'"></ion-icon>
+                {{status ? (configured(provider.id) ? 'Configurado' : 'Sin clave') : 'Estado pendiente'}}
+              </span>
+              <ion-icon class="provider-chevron" name="chevron-down"></ion-icon>
+            </summary>
+            <div class="provider-card-content">
+              <ion-item class="provider-field">
+                <ion-label class="ion-text-wrap">
+                  <h3>Prioridad de uso</h3>
+                  <p>1 se intenta primero; 6 queda como último respaldo.</p>
+                </ion-label>
+                <ion-select aria-label="Prioridad del proveedor" interface="popover" [(ngModel)]="priority[provider.id]">
+                  <ion-select-option [value]="1">1 · Primero</ion-select-option>
+                  <ion-select-option [value]="2">2</ion-select-option>
+                  <ion-select-option [value]="3">3</ion-select-option>
+                  <ion-select-option [value]="4">4</ion-select-option>
+                  <ion-select-option [value]="5">5</ion-select-option>
+                  <ion-select-option [value]="6">6 · Último</ion-select-option>
+                </ion-select>
+              </ion-item>
+              <ion-item class="provider-field">
+                <ion-label position="stacked">Modelo de {{provider.label}}</ion-label>
+                <ion-input [(ngModel)]="models[provider.id]" [placeholder]="provider.id === 'openrouter' ? 'openrouter/free' : provider.id === 'deepseek' ? 'deepseek-flash' : 'ID de modelo vigente'"></ion-input>
+              </ion-item>
+              @if (provider.id === 'openrouter') {
+                <ion-item class="provider-field"><ion-label position="stacked">Clave OpenRouter</ion-label><ion-input type="password" [(ngModel)]="keys.openRouterApiKey" autocomplete="off"></ion-input></ion-item>
+              }
+              @if (provider.id === 'gemini') {
+                <ion-item class="provider-field"><ion-label position="stacked">Clave Gemini</ion-label><ion-input type="password" [(ngModel)]="keys.geminiApiKey" autocomplete="off"></ion-input></ion-item>
+              }
+              @if (provider.id === 'groq') {
+                <ion-item class="provider-field"><ion-label position="stacked">Clave Groq</ion-label><ion-input type="password" [(ngModel)]="keys.groqApiKey" autocomplete="off"></ion-input></ion-item>
+              }
+              @if (provider.id === 'cerebras') {
+                <ion-item class="provider-field"><ion-label position="stacked">Clave Cerebras</ion-label><ion-input type="password" [(ngModel)]="keys.cerebrasApiKey" autocomplete="off"></ion-input></ion-item>
+              }
+              @if (provider.id === 'deepseek') {
+                <ion-item class="provider-field"><ion-label position="stacked">Clave DeepSeek</ion-label><ion-input type="password" [(ngModel)]="keys.deepSeekApiKey" autocomplete="off"></ion-input></ion-item>
+              }
+              @if (provider.id === 'openai') {
+                <ion-item class="provider-field"><ion-label position="stacked">Clave OpenAI</ion-label><ion-input type="password" [(ngModel)]="keys.openAiApiKey" autocomplete="off"></ion-input></ion-item>
+              }
+            </div>
+          </details>
         }
-        @if (provider.id === 'gemini') {
-          <ion-item><ion-label position="stacked">Clave Gemini</ion-label><ion-input type="password" [(ngModel)]="keys.geminiApiKey" autocomplete="off"></ion-input></ion-item>
-        }
-        @if (provider.id === 'groq') {
-          <ion-item><ion-label position="stacked">Clave Groq</ion-label><ion-input type="password" [(ngModel)]="keys.groqApiKey" autocomplete="off"></ion-input></ion-item>
-        }
-        @if (provider.id === 'cerebras') {
-          <ion-item><ion-label position="stacked">Clave Cerebras</ion-label><ion-input type="password" [(ngModel)]="keys.cerebrasApiKey" autocomplete="off"></ion-input></ion-item>
-        }
-        @if (provider.id === 'deepseek') {
-          <ion-item><ion-label position="stacked">Clave DeepSeek</ion-label><ion-input type="password" [(ngModel)]="keys.deepSeekApiKey" autocomplete="off"></ion-input></ion-item>
-        }
-        @if (provider.id === 'openai') {
-          <ion-item><ion-label position="stacked">Clave OpenAI</ion-label><ion-input type="password" [(ngModel)]="keys.openAiApiKey" autocomplete="off"></ion-input></ion-item>
-        }
-      }
+      </div>
     </section>
 
     <section class="settings-section">
@@ -71,8 +122,16 @@
       <ion-item><ion-label position="stacked">Radio de búsqueda alrededor de la ruta (metros)</ion-label><ion-input type="number" [(ngModel)]="settings.searchRadiusMeters"></ion-input></ion-item>
     </section>
 
-    @if (message) { <ion-text color="success"><p>{{message}}</p></ion-text> }
-    @if (error) { <ion-text color="danger"><p>{{error}}</p></ion-text> }
+    @if (message) {
+      <div class="settings-feedback is-success" role="status">
+        <ion-icon name="checkmark-circle"></ion-icon><p>{{message}}</p>
+      </div>
+    }
+    @if (error) {
+      <div class="settings-feedback is-error" role="alert">
+        <ion-icon name="alert-circle"></ion-icon><p>{{error}}</p>
+      </div>
+    }
     <div class="settings-actions">
       <ion-button expand="block" (click)="save()" [disabled]="saving">Guardar configuración</ion-button>
       <ion-button expand="block" fill="outline" color="danger" (click)="clear()">Borrar todas las claves de este dispositivo</ion-button>

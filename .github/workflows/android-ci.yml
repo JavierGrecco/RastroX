@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout RastroX and complete upstream source
         uses: actions/checkout@v4
@@ -48,7 +48,7 @@ jobs:
           packages: "platform-tools"
 
       - name: Install Android API 36 and build tools
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "emulator"
 
       - name: Initialize complete upstream and apply RastroX customizations
         run: ./scripts/rastrox.sh bootstrap
@@ -82,10 +82,115 @@ jobs:
       - name: Build RastroX Android debug APK
         run: ./scripts/rastrox.sh build-debug
 
+      - name: Enable KVM group permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Runner kernel: $(uname -a)"
+          lscpu
+          if grep -qw vmx /proc/cpuinfo; then
+            echo "Detected Intel VT-x; loading kvm_intel"
+            sudo modprobe kvm_intel
+          elif grep -qw svm /proc/cpuinfo; then
+            echo "Detected AMD-V; loading kvm_amd"
+            sudo modprobe kvm_amd
+          else
+            echo "::error::The runner does not expose Intel VT-x or AMD-V CPU flags."
+            lsmod | grep -E '^kvm' || true
+            exit 1
+          fi
+
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+          # If the kernel registered KVM but udev did not create its device node,
+          # recreate /dev/kvm from the major/minor number exported by sysfs.
+          if [[ ! -e /dev/kvm && -r /sys/class/misc/kvm/dev ]]; then
+            IFS=: read -r kvm_major kvm_minor < /sys/class/misc/kvm/dev
+            sudo mknod /dev/kvm c "$kvm_major" "$kvm_minor"
+          fi
+
+          if [[ ! -c /dev/kvm ]]; then
+            echo "::error::The KVM module loaded but /dev/kvm is still unavailable."
+            ls -la /dev/kvm /sys/class/misc/kvm /sys/class/misc/kvm/dev 2>&1 || true
+            lsmod | grep -E '^kvm' || true
+            exit 1
+          fi
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Start virtual display for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libpulse0
+
+          # QEMU is dynamically linked even when the emulator is launched with -noaudio.
+          QEMU_BIN="$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          if [[ ! -x "$QEMU_BIN" ]]; then
+            echo "::error::Android QEMU binary is missing: $QEMU_BIN"
+            exit 1
+          fi
+          missing_libraries="$(LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib" ldd "$QEMU_BIN" | grep 'not found' || true)"
+          if [[ -n "$missing_libraries" ]]; then
+            echo "::error::Android QEMU has unresolved shared libraries:"
+            echo "$missing_libraries"
+            exit 1
+          fi
+          echo "Android QEMU shared-library dependencies are satisfied."
+
+          rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+          Xvfb :99 -screen 0 800x1280x24 -nolisten tcp -noreset > "$RUNNER_TEMP/rastrox-xvfb.log" 2>&1 &
+          for attempt in $(seq 1 20); do
+            if [[ -S /tmp/.X11-unix/X99 ]]; then
+              echo "DISPLAY=:99" >> "$GITHUB_ENV"
+              echo "Xvfb display :99 is ready for Android Emulator."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/rastrox-xvfb.log"
+          echo "::error::Xvfb display :99 did not become ready."
+          exit 1
+
+      - name: Install and launch APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # Build still targets SDK 36; run Android 15 AOSP ATD with hardware acceleration.
+          api-level: 35
+          arch: x86_64
+          # Full UI image: ATD images disable hardware rendering and don't support screenshot tests.
+          target: google_apis
+          cores: 4
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          # Keep a real X11 surface under Xvfb so adb screencap can read rendered pixels.
+          emulator-options: -no-snapshot -no-snapshot-save -gpu swiftshader -skin 480x800 -noaudio -no-boot-anim -camera-back none -memory 4096
+          script: bash scripts/android-emulator-ci-smoke.sh
+      - name: Upload Android emulator smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastrox-emulator-smoke-${{ github.sha }}
+          path: |
+            rastrox-emulator-startup.png
+            rastrox-emulator-map.png
+            rastrox-emulator-map-smoke.json
+            rastrox-emulator-logcat.txt
+            rastrox-emulator-renderer-events.txt
+            rastrox-emulator-failure.txt
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload Android APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: RastroX-debug-${{ github.sha }}
           path: upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30

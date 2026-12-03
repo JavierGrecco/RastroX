@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, Injector, ChangeDetectionStrategy } from '@angular/core';
-import { IonApp, IonRouterOutlet, IonContent, IonMenu } from '@ionic/angular';
+import { AlertController, IonApp, IonRouterOutlet, IonContent, IonMenu } from '@ionic/angular';
 import { MenuComponent } from './components/menus/global-menu/menu.component';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, catchError, combineLatest, filter, first, from, map, of, switchMap, tap, timeout } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, filter, first, firstValueFrom, from, map, of, switchMap, tap, timeout } from 'rxjs';
 import { filterDefined } from './utils/rxjs/filter-defined';
 import { NetworkService } from './services/network/network.service';
 import { I18nService } from './services/i18n/i18n.service';
@@ -15,6 +15,13 @@ import { RastroxNavigationService, RastroxNavigationStatus } from './services/ra
 import { getLogger } from './utils/console';
 
 const logger = getLogger('STARTUP');
+
+interface RastroxSavedTraceSummary {
+  trail: { owner: string; uuid: string; name: string };
+  distanceMeters: number;
+  durationSeconds: number;
+  movingTimeSeconds: number;
+}
 
 logger.info('App loading: main component loaded ', Date.now() - ((globalThis as any)._trailenceStart || 0));
 
@@ -39,6 +46,10 @@ export class AppComponent {
   waitingForGps = false;
   traceInProgress?: string;
   navigationStatus?: RastroxNavigationStatus;
+  traceRecordingActive = false;
+  traceRecordingPaused = false;
+  traceFinalizing = false;
+  savedTraceSummary?: RastroxSavedTraceSummary;
 
   i18nLoaded = false;
   waitingForGpsText = '';
@@ -74,6 +85,19 @@ export class AppComponent {
       }
     });
     void navigation.refreshStatus();
+
+    // Listen only for completed, successfully saved GPX tracks.
+    this._ready$.pipe(
+      filter(loaded => loaded),
+      first(),
+      switchMap(() => from(import('./services/trace-recorder/trace-recorder.service')
+        .then(s => this.injector.get(s.TraceRecorderService)))),
+    ).subscribe(traceRecorder => {
+      traceRecorder.rastroxLastSaved$.subscribe(summary => {
+        this.savedTraceSummary = summary;
+        this.injector.get(ChangeDetectorRef).detectChanges();
+      });
+    });
 
     combineLatest([
       injector.get(Router).events.pipe(
@@ -150,12 +174,19 @@ export class AppComponent {
         switchMap(t => t.current$)
       ),
     ]).subscribe(([url, trace]) => {
+      const wasRecording = this.traceRecordingActive;
+      const wasRecordingPaused = this.traceRecordingPaused;
+      this.traceRecordingActive = !!trace;
+      this.traceRecordingPaused = !!trace?.paused;
+      if (trace) this.savedTraceSummary = undefined;
       const newValue = trace ?
         (trace.followingTrailUuid ?
           (url.startsWith('/trail/' + trace.followingTrailOwner! + '/' + trace.followingTrailUuid) ? undefined : '/trail/' + trace.followingTrailOwner! + '/' + trace.followingTrailUuid)
           : (url === '/trail' ? undefined : '/trail')
         ) : undefined;
-      if (newValue !== this.traceInProgress) {
+      if (newValue !== this.traceInProgress ||
+          wasRecording !== this.traceRecordingActive ||
+          wasRecordingPaused !== this.traceRecordingPaused) {
         this.traceInProgress = newValue;
         this.injector.get(ChangeDetectorRef).detectChanges();
       }
@@ -163,11 +194,29 @@ export class AppComponent {
   }
 
   public pauseLiveNavigation(): void {
-    void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).pause());
+    void this.runNavigationAction(async () => {
+      const module = await import('./services/trace-recorder/trace-recorder.service');
+      const recorder = this.injector.get(module.TraceRecorderService);
+      if (recorder.current && !recorder.current.paused) {
+        // Pausing the GPX recorder also pauses its paired voice/navigation service.
+        recorder.pause();
+      } else {
+        await this.injector.get(RastroxNavigationService).pause();
+      }
+    });
   }
 
   public resumeLiveNavigation(): void {
-    void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).resume());
+    void this.runNavigationAction(async () => {
+      const module = await import('./services/trace-recorder/trace-recorder.service');
+      const recorder = this.injector.get(module.TraceRecorderService);
+      if (recorder.current?.paused) {
+        // Resuming the GPX recorder restarts its paired voice/navigation service.
+        await recorder.resume();
+      } else {
+        await this.injector.get(RastroxNavigationService).resume();
+      }
+    });
   }
 
   public repeatLiveInstruction(): void {
@@ -179,7 +228,77 @@ export class AppComponent {
   }
 
   public stopLiveNavigation(): void {
+    // This action intentionally stops only route/voice guidance. The GPX
+    // recorder remains active until the separate, explicit save action is used.
     void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).stop());
+  }
+
+  public finishLiveRecording(): void {
+    void this.runNavigationAction(async () => {
+      const module = await import('./services/trace-recorder/trace-recorder.service');
+      const recorder = this.injector.get(module.TraceRecorderService);
+      if (!recorder.current || this.traceFinalizing) return;
+
+      const texts = this.injector.get(I18nService).texts;
+      const alert = await this.injector.get(AlertController).create({
+        header: texts.trace_recorder.stop,
+        message: texts.trace_recorder.confirm_popup.stop_message,
+        buttons: [
+          {text: texts.buttons.cancel, role: 'cancel'},
+          {text: texts.buttons.confirm, role: 'confirm'},
+        ],
+      });
+      await alert.present();
+      const dismissal = await alert.onDidDismiss();
+      if (dismissal.role !== 'confirm' || !recorder.current) return;
+
+      this.traceFinalizing = true;
+      this.injector.get(ChangeDetectorRef).detectChanges();
+      try {
+        // TraceRecorderService emits the saved Trail used by the post-save summary.
+        await firstValueFrom(recorder.stop(true));
+      } finally {
+        this.traceFinalizing = false;
+        this.injector.get(ChangeDetectorRef).detectChanges();
+      }
+    });
+  }
+
+  public dismissSavedTraceSummary(): void {
+    this.savedTraceSummary = undefined;
+  }
+
+  public get savedTraceDistanceText(): string {
+    const meters = Math.max(0, this.savedTraceSummary?.distanceMeters ?? 0);
+    return meters < 1000
+      ? Math.round(meters) + ' m'
+      : (meters / 1000).toFixed(2).replace('.', ',') + ' km';
+  }
+
+  public get savedTraceDurationText(): string {
+    return this.formatSavedTraceDuration(this.savedTraceSummary?.durationSeconds ?? 0);
+  }
+
+  public get savedTraceMovingTimeText(): string {
+    return this.formatSavedTraceDuration(this.savedTraceSummary?.movingTimeSeconds ?? 0);
+  }
+
+  public get savedTraceAverageSpeedText(): string {
+    const summary = this.savedTraceSummary;
+    if (!summary || summary.distanceMeters <= 0 || summary.movingTimeSeconds <= 0) return '—';
+    return (summary.distanceMeters / summary.movingTimeSeconds * 3.6).toFixed(1).replace('.', ',') + ' km/h';
+  }
+
+  private formatSavedTraceDuration(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) return '—';
+    const total = Math.round(value);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const two = (part: number) => String(part).padStart(2, '0');
+    return hours > 0
+      ? hours + ':' + two(minutes) + ':' + two(seconds)
+      : two(minutes) + ':' + two(seconds);
   }
 
   public get navigationProgressPercent(): number {
@@ -192,6 +311,124 @@ export class AppComponent {
     return meters >= 1000
       ? (meters / 1000).toFixed(1).replace('.', ',') + ' km restantes'
       : Math.round(meters) + ' m restantes';
+  }
+
+  public get navigationStatusLabel(): string {
+    const status = this.navigationStatus;
+    if (!status) return '';
+    if (status.paused) return 'Pausada';
+    if (status.arrived) return 'Destino alcanzado';
+    if (status.offRoute) return 'Posible desvío';
+    if (status.status === 'gps-disabled') return 'Revisar GPS';
+    if (status.status === 'gps-low-accuracy') return 'Buscando precisión';
+    if (status.status === 'gps-waiting' || status.status === 'starting') return 'Buscando GPS';
+    if (status.status === 'waiting-route-start') return 'Acercate al inicio';
+    if (status.status === 'error') return 'Atención requerida';
+    return 'Activa';
+  }
+
+  public get navigationGpsNeedsAttention(): boolean {
+    const status = this.navigationStatus;
+    return !!status && (
+      !status.paused && (
+        !status.currentFixTimestampMs ||
+        status.status === 'gps-disabled' ||
+        status.status === 'gps-low-accuracy' ||
+        status.status === 'gps-waiting' ||
+        status.status === 'starting' ||
+        status.status === 'error'
+      )
+    );
+  }
+
+  public get navigationGpsStatusText(): string {
+    const status = this.navigationStatus;
+    if (!status) return 'GPS no disponible';
+    if (status.paused) return 'GPS en pausa';
+    if (status.status === 'gps-disabled') return 'GPS desactivado';
+    if (status.status === 'gps-low-accuracy') return 'Precisión insuficiente · buscando mejor señal';
+    if (status.status === 'gps-waiting' || status.status === 'starting' || !status.currentFixTimestampMs) {
+      return 'Esperando posición GPS';
+    }
+    const accuracy = status.gpsAccuracyMeters;
+    if (accuracy !== undefined && Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= 60) {
+      return 'GPS · precisión ±' + Math.round(accuracy) + ' m';
+    }
+    return 'GPS activo';
+  }
+
+  public get navigationCueText(): string {
+    const status = this.navigationStatus;
+    if (!status) return 'Esperando señal GPS…';
+    if (status.offRoute || status.arrived) {
+      return status.instruction || status.message || 'Seguí las indicaciones con precaución.';
+    }
+    const contextual = status.status === 'waiting-route-start' ||
+      status.status === 'gps-disabled' ||
+      status.status === 'gps-low-accuracy' ||
+      status.status === 'gps-waiting' ||
+      status.status === 'error' ||
+      status.paused;
+    return (contextual ? status.message : status.instruction) ||
+      status.instruction || status.message || 'Esperando señal GPS…';
+  }
+
+  public get navigationAlertText(): string {
+    const status = this.navigationStatus;
+    if (!status) return '';
+    if (status.arrived) return status.instruction || status.message;
+    return status.message || status.instruction;
+  }
+
+  public get navigationDistanceCoveredText(): string {
+    const meters = Math.max(0, this.navigationStatus?.distanceCoveredMeters ?? 0);
+    return meters < 1000
+      ? Math.round(meters) + ' m'
+      : (meters / 1000).toFixed(2).replace('.', ',') + ' km';
+  }
+
+  public get navigationSpeedText(): string {
+    const status = this.navigationStatus;
+    if (!status || status.paused) return '—';
+    return this.formatActivitySpeed(status.currentSpeedMetersPerSecond, status.activityType);
+  }
+
+  public get navigationAverageSpeedText(): string {
+    const status = this.navigationStatus;
+    if (!status || !Number.isFinite(status.movingTimeSeconds) || status.movingTimeSeconds <= 0) return '—';
+    return this.formatActivitySpeed(status.averageSpeedMetersPerSecond, status.activityType);
+  }
+
+  public get navigationCurrentMetricLabel(): string {
+    return this.navigationStatus?.activityType === 'walking' ? 'Ritmo actual' : 'Velocidad actual';
+  }
+
+  public get navigationAverageMetricLabel(): string {
+    return this.navigationStatus?.activityType === 'walking' ? 'Ritmo promedio' : 'Velocidad promedio';
+  }
+
+  private formatActivitySpeed(speed: number, activityType: RastroxNavigationStatus['activityType']): string {
+    if (!Number.isFinite(speed) || speed <= 0.2) return '—';
+    if (activityType === 'walking') {
+      const secondsPerKm = Math.round(1000 / speed);
+      return Math.floor(secondsPerKm / 60) + ':' +
+        String(secondsPerKm % 60).padStart(2, '0') + ' min/km';
+    }
+    if (activityType === 'kayak') {
+      return (speed * 1.943844).toFixed(1).replace('.', ',') + ' nudos';
+    }
+    return (speed * 3.6).toFixed(1).replace('.', ',') + ' km/h';
+  }
+
+  public get navigationMovingTimeText(): string {
+    const seconds = Math.max(0, Math.floor(this.navigationStatus?.movingTimeSeconds ?? 0));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainder = seconds % 60;
+    const two = (value: number) => String(value).padStart(2, '0');
+    return hours > 0
+      ? hours + ':' + two(minutes) + ':' + two(remainder)
+      : two(minutes) + ':' + two(remainder);
   }
 
   private async runNavigationAction(action: () => Promise<void>): Promise<void> {

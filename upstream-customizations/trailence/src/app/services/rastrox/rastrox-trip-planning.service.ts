@@ -1,7 +1,11 @@
 import { Injectable } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { isNearestPublicStreet, isStreetOnlyReroute, mapOpenRouteServiceTurnType, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
+import { buildOpenRouteServiceTurnHints, buildOsrmTurnHints } from './rastrox-trip-guidance.utils';
+import type { RastroxTripTurnHint } from './rastrox-trip-guidance.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
+export type RastroxTripRoutingProfile = 'driving-car' | 'cycling-regular' | 'foot-walking';
 
 export interface RastroxTripCredentialStatus {
   openRouterConfigured: boolean;
@@ -53,6 +57,11 @@ export interface RastroxGeoPoint {
   longitude: number;
 }
 
+export interface RastroxPlaceGeocodingCandidate extends RastroxGeoPoint {
+  label: string; name?: string; city?: string; state?: string; country?: string;
+  osmType?: string; osmId?: number; osmKey?: string; osmValue?: string;
+}
+
 export interface RastroxTripPlace {
   id: string;
   name: string;
@@ -77,6 +86,8 @@ export interface RastroxTripRoute {
   distanceMeters: number;
   durationSeconds: number;
   geometry: GeoJSON.LineString;
+  /** Turn instructions returned by the routing engine, snapped to this geometry. */
+  turnHints?: RastroxTripTurnHint[];
   summary?: string;
   source: string;
 }
@@ -233,32 +244,75 @@ export class RastroxTripPlanningService {
     };
   }
 
+  public async searchPlaceLocations(query: string, limit = 5): Promise<RastroxPlaceGeocodingCandidate[]> {
+    const value = query.trim();
+    if (!value) throw new Error('Ingresá el nombre y la localidad del lugar para ubicarlo.');
+    const safeLimit = Math.max(1, Math.min(8, Math.round(limit)));
+    const response = await this.request('photon', '/api/?q=' + encodeURIComponent(value) + '&limit=' + safeLimit, 'GET');
+    this.assertSuccess('Photon', response);
+    const data = JSON.parse(response.body) as {
+      features?: {properties?: {
+        name?: string; city?: string; district?: string; county?: string; state?: string; country?: string;
+        osm_type?: string; osm_id?: number; osm_key?: string; osm_value?: string;
+      }; geometry?: {coordinates?: number[]}}[];
+    };
+    return (data.features ?? []).flatMap(feature => {
+      const coords = feature.geometry?.coordinates;
+      if (!coords || coords.length < 2) return [];
+      const longitude = Number(coords[0]), latitude = Number(coords[1]);
+      if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+          !Number.isFinite(longitude) || Math.abs(longitude) > 180) return [];
+      const properties = feature.properties ?? {};
+      const name = properties.name?.trim();
+      const city = properties.city?.trim() || properties.district?.trim() || properties.county?.trim();
+      const label = [name, city, properties.state?.trim(), properties.country?.trim()].filter(Boolean).join(', ') || value;
+      const rawType = properties.osm_type?.toUpperCase();
+      const osmType = rawType === 'N' ? 'node' : rawType === 'W' ? 'way' : rawType === 'R' ? 'relation' : properties.osm_type;
+      return [{
+        latitude, longitude, label, name, city, state: properties.state?.trim(), country: properties.country?.trim(),
+        osmType, osmId: Number.isFinite(Number(properties.osm_id)) ? Number(properties.osm_id) : undefined,
+        osmKey: properties.osm_key, osmValue: properties.osm_value,
+      }];
+    });
+  }
+
   public async calculateDrivingRoutes(
     origin: RastroxGeoPoint,
     destination: RastroxGeoPoint,
     alternatives = 3,
   ): Promise<RastroxTripRoute[]> {
+    return this.calculateRoutes(origin, destination, 'driving-car', alternatives);
+  }
+
+  public async calculateRoutes(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    profile: RastroxTripRoutingProfile,
+    alternatives = 3,
+  ): Promise<RastroxTripRoute[]> {
     const status = await this.credentialStatus();
     if (status.openRouteServiceConfigured) {
       try {
-        const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+        const response = await this.request('ors', '/openrouteservice/v2/directions/' + profile + '/geojson', 'POST', JSON.stringify({
           coordinates: [
             [origin.longitude, origin.latitude],
             [destination.longitude, destination.latitude],
           ],
           instructions: true,
           elevation: false,
-          alternative_routes: {
-            target_count: Math.max(1, Math.min(3, alternatives)),
-            share_factor: 0.6,
-            weight_factor: 1.4,
-          },
+          ...(profile === 'driving-car' ? {
+            alternative_routes: {
+              target_count: Math.max(1, Math.min(3, alternatives)),
+              share_factor: 0.6,
+              weight_factor: 1.4,
+            },
+          } : {}),
         }));
         this.assertSuccess('HeiGIT / openrouteservice', response);
         const data = JSON.parse(response.body) as {
           features?: {
             geometry?: {type: string; coordinates?: number[][]};
-            properties?: {summary?: {distance?: number; duration?: number}; segments?: unknown[]; extras?: unknown};
+            properties?: {summary?: {distance?: number; duration?: number}; segments?: {steps?: unknown[]}[]; extras?: unknown};
           }[];
         };
         const routes: RastroxTripRoute[] = (data.features ?? []).flatMap((feature, index) => {
@@ -271,14 +325,20 @@ export class RastroxTripPlanningService {
             distanceMeters: Number(summary?.distance ?? 0),
             durationSeconds: Number(summary?.duration ?? 0),
             geometry: {type: 'LineString', coordinates: coords},
+            turnHints: buildOpenRouteServiceTurnHints(feature.properties?.segments, coords),
             summary: 'Calculada por HeiGIT con datos de OpenStreetMap',
             source: 'HeiGIT openrouteservice · OpenStreetMap',
           }];
         });
         if (routes.length > 0) return routes;
-      } catch {
-        // Continue to the independent public OSRM demonstration endpoint.
+      } catch (error) {
+        if (profile !== 'driving-car') {
+          throw new Error('No se pudo calcular con OpenRouteService para el perfil ' + profile + '. Para caminar o bicicleta configurá OpenRouteService o calculá offline con BRouter. ' + (error instanceof Error ? error.message : String(error)));
+        }
+        // Driving continues to the independent public OSRM demonstration endpoint.
       }
+    } else if (profile !== 'driving-car') {
+      throw new Error('El ruteo a pie o en bicicleta requiere OpenRouteService o una ruta offline BRouter. OSRM público solo se usa para conducción.');
     }
 
     // OSRM public demo fallback: useful for personal low-volume planning,
@@ -292,7 +352,7 @@ export class RastroxTripPlanningService {
     this.assertSuccess('OSRM public demo', response);
     const data = JSON.parse(response.body) as {
       code?: string;
-      routes?: {distance?: number; duration?: number; geometry?: {type: string; coordinates?: number[][]}}[];
+      routes?: {distance?: number; duration?: number; geometry?: {type: string; coordinates?: number[][]}; legs?: unknown[]}[];
     };
     const routes: RastroxTripRoute[] = (data.routes ?? []).flatMap((route, index) => {
       const coords = route.geometry?.coordinates;
@@ -303,6 +363,7 @@ export class RastroxTripPlanningService {
         distanceMeters: Number(route.distance ?? 0),
         durationSeconds: Number(route.duration ?? 0),
         geometry: {type: 'LineString', coordinates: coords},
+        turnHints: buildOsrmTurnHints(route.legs),
         summary: 'Ruta de demostración; comprobar antes de viajar',
         source: 'OSRM demo · OpenStreetMap',
       }];
@@ -315,11 +376,12 @@ export class RastroxTripPlanningService {
     origin: RastroxGeoPoint,
     destination: RastroxGeoPoint,
     waypoint: RastroxGeoPoint,
+    profile: RastroxTripRoutingProfile = 'driving-car',
   ): Promise<RastroxTripRoute> {
     const status = await this.credentialStatus();
     if (status.openRouteServiceConfigured) {
       try {
-        const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+        const response = await this.request('ors', '/openrouteservice/v2/directions/' + profile + '/geojson', 'POST', JSON.stringify({
           coordinates: [
             [origin.longitude, origin.latitude],
             [waypoint.longitude, waypoint.latitude],
@@ -330,7 +392,7 @@ export class RastroxTripPlanningService {
         }));
         this.assertSuccess('HeiGIT / openrouteservice', response);
         const data = JSON.parse(response.body) as {
-          features?: {geometry?: {coordinates?: number[][]}; properties?: {summary?: {distance?: number; duration?: number}}}[];
+          features?: {geometry?: {coordinates?: number[][]}; properties?: {summary?: {distance?: number; duration?: number}; segments?: {steps?: unknown[]}[]}}[];
         };
         const feature = data.features?.[0];
         const coordinates = feature?.geometry?.coordinates;
@@ -341,12 +403,18 @@ export class RastroxTripPlanningService {
             distanceMeters: Number(feature?.properties?.summary?.distance ?? 0),
             durationSeconds: Number(feature?.properties?.summary?.duration ?? 0),
             geometry: {type: 'LineString', coordinates},
+            turnHints: buildOpenRouteServiceTurnHints(feature?.properties?.segments, coordinates),
             source: 'HeiGIT openrouteservice · OpenStreetMap',
           };
         }
-      } catch {
-        // Try OSRM without requiring a key.
+      } catch (error) {
+        if (profile !== 'driving-car') {
+          throw new Error('No se pudo calcular el desvío para el perfil ' + profile + '. ' + (error instanceof Error ? error.message : String(error)));
+        }
+        // Try OSRM without requiring a key for driving only.
       }
+    } else if (profile !== 'driving-car') {
+      throw new Error('El cálculo de desvíos a pie o en bicicleta requiere OpenRouteService.');
     }
     const coordinates = [origin, waypoint, destination]
       .map(point => point.longitude + ',' + point.latitude).join(';');
@@ -354,7 +422,7 @@ export class RastroxTripPlanningService {
     const response = await this.request('osrm', path, 'GET');
     this.assertSuccess('OSRM public demo', response);
     const data = JSON.parse(response.body) as {
-      routes?: {distance?: number; duration?: number; geometry?: {coordinates?: number[][]}}[];
+      routes?: {distance?: number; duration?: number; geometry?: {coordinates?: number[][]}; legs?: unknown[]}[];
     };
     const route = data.routes?.[0];
     const geometry = route?.geometry?.coordinates;
@@ -367,6 +435,7 @@ export class RastroxTripPlanningService {
       distanceMeters: Number(route.distance ?? 0),
       durationSeconds: Number(route.duration ?? 0),
       geometry: {type: 'LineString', coordinates: geometry},
+      turnHints: buildOsrmTurnHints(route.legs),
       source: 'OSRM demo · OpenStreetMap',
     };
   }
@@ -540,6 +609,130 @@ export class RastroxTripPlanningService {
     throw new Error(failures.length
       ? 'No respondió ningún proveedor de IA configurado. ' + failures.join(' · ')
       : 'No hay claves de IA configuradas. Guardá al menos una clave gratuita o de pago en Configurar APIs.');
+  }
+
+  /**
+   * A GPS fix is considered eligible only when OpenStreetMap confirms that it
+   * lies on a public street class for the selected mode. Paths, tracks and
+   * unknown surfaces intentionally do not qualify.
+   */
+  public async isEligibleForStreetReroute(
+    point: RastroxGeoPoint,
+    profile: RastroxStreetRerouteProfile,
+  ): Promise<boolean> {
+    if (!Number.isFinite(point.latitude) || !Number.isFinite(point.longitude) ||
+        Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return false;
+    const lat = point.latitude.toFixed(6);
+    const lon = point.longitude.toFixed(6);
+    const query = '[out:json][timeout:12];way(around:30,' + lat + ',' + lon +
+      ')["highway"];out tags geom;';
+    try {
+      const response = await this.request(
+        'overpass',
+        '/api/interpreter',
+        'POST',
+        'data=' + encodeURIComponent(query),
+      );
+      this.assertSuccess('OpenStreetMap street verification', response);
+      const data = JSON.parse(response.body) as {elements?: unknown[]};
+      return isNearestPublicStreet(point.latitude, point.longitude, profile, data.elements ?? [], 15);
+    } catch {
+      // A failed/empty map lookup must never trigger an assumed road reroute.
+      return false;
+    }
+  }
+
+  /**
+   * Calculate a replacement from the current GPS fix to the original
+   * destination. Reject the route unless every returned section is a
+   * known road/street class (plus cycleways for the cycling profile).
+   */
+  public async calculateStreetReroute(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    profile: RastroxStreetRerouteProfile,
+  ): Promise<{
+    coordinates: number[][];
+    turnHints: {
+      latitude: number;
+      longitude: number;
+      command: string;
+      exitNumber: number;
+      message: string;
+      distanceToNextMeters: number;
+      trackIndex: number;
+    }[];
+    distanceMeters: number;
+    durationSeconds: number;
+  }> {
+    const credentials = await this.credentialStatus();
+    if (!credentials.openRouteServiceConfigured) {
+      throw new Error('Para recalcular por calles necesitás configurar una clave de OpenRouteService.');
+    }
+    const response = await this.request(
+      'ors',
+      '/openrouteservice/v2/directions/' + profile + '/geojson',
+      'POST',
+      JSON.stringify({
+        coordinates: [
+          [origin.longitude, origin.latitude],
+          [destination.longitude, destination.latitude],
+        ],
+        instructions: true,
+        elevation: false,
+        extra_info: ['waytype'],
+      }),
+    );
+    this.assertSuccess('OpenRouteService', response);
+    const data = JSON.parse(response.body) as {
+      features?: {
+        geometry?: {coordinates?: number[][]};
+        properties?: {
+          summary?: {distance?: number; duration?: number};
+          segments?: {steps?: {
+            type?: number;
+            instruction?: string;
+            distance?: number;
+            exit_number?: number;
+            way_points?: number[];
+          }[]}[];
+          extras?: {waytypes?: {values?: unknown[]}};
+        };
+      }[];
+    };
+    const feature = data.features?.[0];
+    const coordinates = feature?.geometry?.coordinates;
+    const waytypeValues = feature?.properties?.extras?.waytypes?.values;
+    if (!coordinates || coordinates.length < 2) {
+      throw new Error('OpenRouteService no devolvió una geometría de ruta válida.');
+    }
+    if (!isStreetOnlyReroute(profile, waytypeValues)) {
+      throw new Error('La alternativa incluye caminos, senderos o tipos de vía no confirmados. Se conserva el recorrido original.');
+    }
+
+    const turnHints = (feature.properties?.segments ?? []).flatMap(segment =>
+      (segment.steps ?? []).flatMap(step => {
+        const trackIndex = Number(step.way_points?.[0] ?? -1);
+        const coordinate = coordinates[trackIndex];
+        const command = mapOpenRouteServiceTurnType(step.type);
+        if (!command || trackIndex < 0 || !coordinate || coordinate.length < 2) return [];
+        return [{
+          latitude: Number(coordinate[1]),
+          longitude: Number(coordinate[0]),
+          command,
+          exitNumber: Number(step.exit_number ?? 0),
+          message: String(step.instruction ?? ''),
+          distanceToNextMeters: Math.max(0, Number(step.distance ?? 0)),
+          trackIndex,
+        }];
+      })
+    );
+    return {
+      coordinates,
+      turnHints,
+      distanceMeters: Number(feature.properties?.summary?.distance ?? 0),
+      durationSeconds: Number(feature.properties?.summary?.duration ?? 0),
+    };
   }
 
   private async request(provider: string, path: string, method: 'GET' | 'POST', body = ''): Promise<NativeJsonResult> {

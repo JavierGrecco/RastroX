@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   AlertController, IonButton, IonCheckbox, IonContent, IonInput, IonItem, IonLabel,
-  IonList, IonSelect, IonSelectOption, IonText,
+  IonList, IonSelect, IonSelectOption, IonText, IonIcon, IonSegment, IonSegmentButton,
 } from '@ionic/angular';
 import { HeaderComponent } from '@trailence/components/header/header.component';
+import { PreferencesService } from '@trailence/services/preferences/preferences.service';
+import { ThemeType } from '@trailence/services/preferences/preferences';
 import {
   RASTROX_AI_PROVIDERS, RastroxAiProvider, RastroxTripPlanningService,
   RastroxTripSettings,
@@ -15,7 +17,7 @@ import {
   templateUrl: './rastrox-settings.page.html',
   styleUrl: './rastrox-settings.page.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [FormsModule, HeaderComponent, IonContent, IonButton, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonCheckbox, IonText],
+  imports: [FormsModule, HeaderComponent, IonContent, IonButton, IonInput, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonCheckbox, IonText, IonIcon, IonSegment, IonSegmentButton],
 })
 export class RastroxSettingsPage {
   public readonly providers = RASTROX_AI_PROVIDERS;
@@ -35,11 +37,20 @@ export class RastroxSettingsPage {
   public error = '';
   public saving = false;
 
-  constructor(private readonly planning: RastroxTripPlanningService) {
+  constructor(
+    private readonly planning: RastroxTripPlanningService,
+    public readonly appearance: PreferencesService,
+  ) {
     this.settings = this.planning.getSettings();
     for (const [index, provider] of this.settings.providerOrder.entries()) this.priority[provider] = index + 1;
     for (const provider of this.providers) this.models[provider.id] = this.settings.models[provider.id] ?? this.models[provider.id];
     void this.refresh();
+  }
+
+  public setTheme(value: unknown): void {
+    if (value === 'LIGHT' || value === 'INTERMEDIATE' || value === 'DARK' || value === 'SYSTEM') {
+      this.appearance.setTheme(value as ThemeType);
+    }
   }
 
   configured(provider: RastroxAiProvider): boolean {

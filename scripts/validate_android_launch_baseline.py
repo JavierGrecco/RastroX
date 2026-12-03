@@ -160,6 +160,89 @@ def validate() -> None:
     if "WebView.setWebContentsDebuggingEnabled(true);" in main_activity:
         fail("WebView debugging is hard-coded on")
 
+    trailence_plugin = read("android/app/src/main/java/org/trailence/TrailencePlugin.java")
+    keep_on_screen_method = trailence_plugin.split("public void setKeepOnScreenLock(PluginCall call)", 1)[1].split(
+        "public void getKeepOnScreenLock", 1
+    )[0]
+    if "WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON" not in keep_on_screen_method:
+        fail("navigation screen lock must use FLAG_KEEP_SCREEN_ON")
+    if "setShowWhenLocked" in keep_on_screen_method or "FLAG_SHOW_WHEN_LOCKED" in keep_on_screen_method:
+        fail("navigation screen lock must prevent display sleep, not merely show over the lock screen")
+
+    navigation_service = read("src/app/services/rastrox/rastrox-navigation.service.ts")
+    for marker in (
+        "ScreenLockService",
+        "this.setScreenAwake(next.active && !next.paused)",
+        "private async setScreenAwake(enabled: boolean)",
+    ):
+        if marker not in navigation_service:
+            fail(f"active navigation must manage the Android screen-awake flag: {marker}")
+
+    map_component = read("src/app/components/map/map.component.ts")
+    if "navigationBecameActive && this.visible && !this.isFullScreen" not in map_component:
+        fail("visible map must enter fullscreen automatically during active GPS navigation")
+    if "else if (navigationBecameInactive && this.isFullScreen) this.exitFullScreen()" not in map_component:
+        fail("map fullscreen must be released when navigation ends")
+    if "if (!visible) rastroxNavigationWasActive = false;" not in map_component:
+        fail("re-entering the map during active navigation must restore the fullscreen latch")
+    map_template = read("src/app/components/map/map.component.html")
+    if map_template.count('[itemMinWidth]="64"') != 2 or map_template.count('[itemMaxWidth]="64"') != 2:
+        fail("map toolbars must have readable minimum widths on phones")
+
+    if "phoneLockTool.visible = phoneLockTool.available && !this.injector.get(RastroxNavigationService).active;" not in map_component:
+        fail("manual screen-lock toggle must be hidden while native navigation owns the awake flag")
+
+    navigation_plugin = read("android/app/src/main/java/org/trailence/routing/RastroxNavigationPlugin.java")
+    if "public void replaceNavigationRoute(PluginCall call)" not in navigation_plugin:
+        fail("native navigation must support validated replacement route geometry")
+    if "RastroxNavigationService.ACTION_REPLACE_ROUTE" not in navigation_plugin:
+        fail("native route replacement must be dispatched to the foreground GPS service")
+    navigation_runtime = read("android/app/src/main/java/org/trailence/routing/RastroxNavigationService.java")
+    for marker in (
+        "ACTION_REPLACE_ROUTE",
+        "private void replaceActiveRoute(Intent intent)",
+        "KEY_CURRENT_FIX_TIME",
+        "currentLatitude",
+        "currentLongitude",
+    ):
+        if marker not in navigation_runtime:
+            fail(f"native navigation must publish fresh GPS fixes and apply replacement routes: {marker}")
+
+    reroute_service = read("src/app/services/rastrox/rastrox-navigation.service.ts")
+    for marker in (
+        "public async enableStreetReroute",
+        "this.tripPlanning.isEligibleForStreetReroute",
+        "this.tripPlanning.calculateStreetReroute",
+        "public async recalculateStreetRouteNow()",
+        "fixAge > 45000",
+        "accuracy! > 15",
+        "maxStreetRerouteAttempts = 2",
+    ):
+        if marker not in reroute_service:
+            fail(f"street-only rerouting safety check missing: {marker}")
+    reroute_policy = read("src/app/services/rastrox/rastrox-road-reroute.utils.ts")
+    for marker in ("isStreetOnlyReroute", "hasPublicRerouteAccess", "new Set([1, 2, 3])"):
+        if marker not in reroute_policy:
+            fail(f"street-only waytype policy missing: {marker}")
+
+    for marker in ("isNearestPublicStreet", "distanceToOsmWayMeters", "nearest.eligible && nearest.distance <= maximumDistanceMeters"):
+        if marker not in reroute_policy:
+            fail(f"nearest public street geometry guard missing: {marker}")
+    reroute_tests = read("src/app/services/rastrox/rastrox-road-reroute.utils.spec.ts")
+    for marker in ("nearest mapped highway", "parallelPath", "private road"):
+        if marker not in reroute_tests:
+            fail(f"nearest road versus off-road regression test missing: {marker}")
+    reroute_tests = read("src/app/services/rastrox/rastrox-road-reroute.utils.spec.ts")
+    for marker in ("rejects path, track, footway", "fails closed", "private, closed"):
+        if marker not in reroute_tests:
+            fail(f"street-only rerouting regression test missing: {marker}")
+    for marker in ("mapOpenRouteServiceTurnType", "mapOpenRouteServiceTurnType(8)).toBeUndefined()", "mapOpenRouteServiceTurnType(7)).toBe('RNDB')"):
+        if marker not in reroute_tests:
+            fail(f"OpenRouteService turn cue regression test missing: {marker}")
+    reroute_tool = read("src/app/components/map/tools/rastrox-navigation-tool.ts")
+    if "Se enviarán tu posición y el destino" not in reroute_tool:
+        fail("live street rerouting must require explicit location-sharing disclosure")
+
     privacy_page = read("src/app/pages/privacy-policy/privacy-policy.page.ts")
     for lang in ("es", "en", "de", "fr", "it", "pt"):
         privacy = read(f"src/assets/privacy-policy.3.{lang}.html")
