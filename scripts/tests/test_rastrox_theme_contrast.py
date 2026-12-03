@@ -259,7 +259,7 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("goToCatalogPlace(place)", self.destinations_html)
         self.assertIn("addCatalogPlace(place)", self.destinations_html)
         self.assertIn("coordinateAccuracy", self.destinations_html)
-        self.assertIn("destination-card-details", self.destinations_scss)
+        self.assertIn("catalog-place-more", self.destinations_scss)
 
     def test_trip_route_choices_and_place_filters_have_distinct_visual_states(self) -> None:
         self.assertIn("route-option-card", self.trips_html)
@@ -356,7 +356,7 @@ class RastroxThemeContrastTests(unittest.TestCase):
 
 
     def test_live_navigation_prioritizes_turn_cues_and_exposes_gps_and_activity_metrics(self) -> None:
-        self.assertIn("navigation.instruction", self.shell_html)
+        self.assertIn("PRÓXIMA INDICACIÓN", self.shell_html)
         self.assertIn("navigationCueText", self.shell_html)
         self.assertIn("navigationGpsStatusText", self.shell_html)
         self.assertIn("navigationSpeedText", self.shell_html)
@@ -430,10 +430,10 @@ class RastroxThemeContrastTests(unittest.TestCase):
 
 
     def test_global_recording_stop_requires_confirmation(self) -> None:
-        self.assertIn("Every visible stop action must confirm", self.customizer)
-        self.assertIn("this.stopRecordingWithoutConfirmation()", self.customizer)
-        self.assertIn("this.stopRecordingWithConfirmation()", self.customizer)
-        self.assertIn(".setTextColor('danger')", self.customizer)
+        self.assertIn("Every visible stop action must confirm", self.branding_customizer)
+        self.assertIn("this.stopRecordingWithoutConfirmation()", self.branding_customizer)
+        self.assertIn("this.stopRecordingWithConfirmation()", self.branding_customizer)
+        self.assertIn(".setTextColor('danger')", self.branding_customizer)
 
 
 
