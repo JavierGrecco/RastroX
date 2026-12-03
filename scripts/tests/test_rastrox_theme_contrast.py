@@ -419,6 +419,13 @@ class RastroxThemeContrastTests(unittest.TestCase):
 
 
 
+    def test_android_activity_split_threshold_is_initialized_from_selected_activity(self) -> None:
+        service = (ROOT / "upstream-customizations/trailence/android/app/src/main/java/org/trailence/routing/RastroxNavigationService.java").read_text(encoding="utf-8")
+        self.assertIn("private double nextActivitySplitMeters;", service)
+        self.assertIn("nextActivitySplitMeters = activityType.splitDistanceMeters;", service)
+        self.assertIn("(Math.floor(activityDistanceMeters / activityType.splitDistanceMeters) + 1)", service)
+        self.assertNotIn("ACTIVITY_SPLIT_METERS", service)
+
     def test_gps_origin_coordinates_are_narrowed_before_route_planning(self) -> None:
         for source in (self.trips_ts, self.destinations_ts):
             self.assertIn("typeof currentLatitude !== 'number'", source)

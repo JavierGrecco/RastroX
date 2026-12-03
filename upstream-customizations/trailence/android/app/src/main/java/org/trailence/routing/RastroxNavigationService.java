@@ -122,7 +122,7 @@ public class RastroxNavigationService extends Service {
   private int onRouteFixes;
   private Location lastActivityLocation;
   private double activityDistanceMeters;
-  private double nextActivitySplitMeters = ACTIVITY_SPLIT_METERS;
+  private double nextActivitySplitMeters;
   private long lastNotificationAt;
   private double activityMovingTimeSeconds;
   private double activityCurrentSpeedMetersPerSecond;
