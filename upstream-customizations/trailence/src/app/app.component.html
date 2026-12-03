@@ -55,7 +55,7 @@
               [class.is-danger]="navigation.status === 'gps-disabled' || navigation.status === 'error'"
               [class.is-warning]="navigation.offRoute || navigation.status === 'gps-low-accuracy' || navigation.status === 'gps-waiting' || navigation.status === 'waiting-route-start'"
               [class.is-success]="navigation.arrived"
-              role="status" aria-live="polite">{{ navigation.message }}</p>
+              role="status" aria-live="polite">{{ navigationAlertText }}</p>
           }
           <div class="rastrox-live-navigation__metrics" aria-label="Métricas de actividad">
             <div><span>Distancia</span><strong>{{ navigationDistanceCoveredText }}</strong></div>

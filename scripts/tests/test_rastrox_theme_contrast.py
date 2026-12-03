@@ -360,6 +360,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("navigationCueText", self.shell_html)
         self.assertIn("navigationGpsStatusText", self.shell_html)
         self.assertIn("navigationSpeedText", self.shell_html)
+        self.assertIn("navigationAlertText", self.shell_html)
+        self.assertIn("navigationAlertText", self.shell_ts)
         self.assertIn("navigationDistanceCoveredText", self.shell_html)
         self.assertIn("navigationMovingTimeText", self.shell_html)
         for state in ("waiting-route-start", "gps-disabled", "gps-low-accuracy", "arrived"):
@@ -370,6 +372,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("rastrox-live-navigation__cue", self.shell_scss)
         self.assertIn("rastrox-live-navigation__metrics", self.shell_scss)
         self.assertIn("orientation: landscape", self.shell_scss)
+        self.assertIn("orientation: portrait", self.shell_scss)
+        self.assertIn("prefers-reduced-motion", self.shell_scss)
         self.assertIn("prefers-reduced-motion", self.theme_source)
 
 

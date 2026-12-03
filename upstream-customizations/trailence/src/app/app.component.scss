@@ -313,8 +313,12 @@ ion-menu {
   .rastrox-live-navigation__metrics > div { min-height: 40px; }
 }
 
-@media (max-height: 480px) {
+@media (max-height: 480px) and (orientation: portrait) {
   .rastrox-live-navigation {
     max-height: 42vh;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rastrox-live-navigation__progress span { transition: none; }
+  .rastrox-live-navigation__actions button { transition: none; }
 }

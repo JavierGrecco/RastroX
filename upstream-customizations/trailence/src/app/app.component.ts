@@ -241,8 +241,10 @@ export class AppComponent {
   public get navigationCueText(): string {
     const status = this.navigationStatus;
     if (!status) return 'Esperando señal GPS…';
-    const contextual = status.offRoute || status.arrived ||
-      status.status === 'waiting-route-start' ||
+    if (status.offRoute || status.arrived) {
+      return status.instruction || status.message || 'Seguí las indicaciones con precaución.';
+    }
+    const contextual = status.status === 'waiting-route-start' ||
       status.status === 'gps-disabled' ||
       status.status === 'gps-low-accuracy' ||
       status.status === 'gps-waiting' ||
@@ -250,6 +252,13 @@ export class AppComponent {
       status.paused;
     return (contextual ? status.message : status.instruction) ||
       status.instruction || status.message || 'Esperando señal GPS…';
+  }
+
+  public get navigationAlertText(): string {
+    const status = this.navigationStatus;
+    if (!status) return '';
+    if (status.arrived) return status.instruction || status.message;
+    return status.message || status.instruction;
   }
 
   public get navigationDistanceCoveredText(): string {

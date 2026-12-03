@@ -63,3 +63,6 @@ El panel global ahora prioriza la última indicación de giro sobre el resumen d
 La franja de estado distingue la pausa del seguimiento y muestra la precisión del último fix aceptado cuando Android la informa. Las métricas visibles usan las unidades propias de cada actividad: ritmo min/km para caminata, km/h para bicicleta/conducción y nudos para kayak; distancia recorrida y tiempo en movimiento provienen del servicio local.
 
 El panel no interpreta la mera disponibilidad de la voz como prueba de que el audio sea audible: el sonido, la recepción GPS en movimiento, la pantalla apagada y el comportamiento de batería siguen necesitando validación física en el teléfono.
+
+
+En estados de desvío o llegada, la indicación hablada más reciente se conserva como mensaje principal y el resumen de distancia/estado se muestra por separado. La tarjeta adapta su altura en horizontal de poca altura sin heredar el límite más restrictivo de la disposición vertical, y las transiciones respetan la preferencia del sistema por movimiento reducido.
