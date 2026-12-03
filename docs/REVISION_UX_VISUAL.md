@@ -141,3 +141,14 @@ No se modificaron umbrales GPS, geometría de rutas, detección de desvíos ni r
 - La disposición se adapta a móviles compactos y a horizontal de poca altura. El modo ruta conserva la jerarquía de indicaciones y progreso.
 
 Se utilizaron métricas ya presentes en el estado local de Android; no se modificaron la captura GPS, los filtros de posiciones, el cálculo de distancia ni las reglas de grabación. No se ejecutaron pruebas, compilación, CI ni APK. Debe validarse en teléfonos Android la lectura del panel en movimiento, durante pausas y al finalizar una salida.
+
+
+## Novena pasada visual: resumen al guardar una salida GPS — 3 de diciembre de 2026
+
+- Después de un guardado exitoso de la grabadora GPX, el shell muestra una tarjeta superior con distancia total, duración total, tiempo en movimiento estimado y velocidad media estimada.
+- La acción principal abre la ficha del objeto **Trail** que devolvió el guardado, usando su propietario y UUID reales; no construye identificadores ni redirige a un recorrido distinto.
+- La tarjeta se puede cerrar y desaparece al comenzar una grabación nueva. No se presenta si el guardado devuelve un resultado vacío o falla.
+- La duración total incluye las pausas. El tiempo y la velocidad en movimiento son estimaciones calculadas con intervalos de puntos GPX, con exclusión de pausas largas y deriva casi estacionaria.
+- La tarjeta respeta los temas, el área segura, objetivos táctiles y layouts de móviles compactos y orientación horizontal.
+
+No se modificó la sesión de navegación en vivo, el servicio Android de GPS, los filtros de posiciones ni la escritura GPX. No se ejecutaron pruebas, compilación, CI ni APK. Debe verificarse el guardado y el enlace final en Android real, además de la legibilidad de la tarjeta con pantalla compacta, teclado y orientación horizontal.

@@ -838,6 +838,81 @@ def install_android_plugin() -> None:
     )
 
 
+def install_trace_completion_summary() -> None:
+    """Expose a summary only after the recorder has persisted a non-empty Trail."""
+    relative_path = "src/app/services/trace-recorder/trace-recorder.service.ts"
+    replace_once(
+        relative_path,
+        "import { BehaviorSubject, EMPTY, Observable, Subscription, catchError, combineLatest, concat, defaultIfEmpty, first, firstValueFrom, from, map, of, skip, switchMap, takeLast, tap, throwError, timeout, timer } from 'rxjs';",
+        "import { BehaviorSubject, EMPTY, Observable, Subject, Subscription, catchError, combineLatest, concat, defaultIfEmpty, first, firstValueFrom, from, map, of, skip, switchMap, takeLast, tap, throwError, timeout, timer } from 'rxjs';",
+    )
+    replace_once(
+        relative_path,
+        """const logger = getLogger('trace-recorder.service');
+
+type TableEntry =""",
+        """const logger = getLogger('trace-recorder.service');
+
+export interface RastroxSavedTraceSummary {
+  trail: Trail;
+  distanceMeters: number;
+  durationSeconds: number;
+  movingTimeSeconds: number;
+}
+
+// Moving time is estimated from recorded point intervals. Long gaps and
+// near-stationary GPS drift are excluded; this is not a sensor measurement.
+function rastroxMovingTimeSeconds(track: Track): number {
+  let movingMilliseconds = 0;
+  for (const segment of track.segments) {
+    const points = segment.points;
+    for (let index = 1; index < points.length; index++) {
+      const previous = points[index - 1];
+      const point = points[index];
+      if (previous.time === undefined || point.time === undefined) continue;
+      const elapsedMilliseconds = point.time - previous.time;
+      const distanceMeters = point.distanceFromPreviousPoint;
+      if (!Number.isFinite(elapsedMilliseconds) || elapsedMilliseconds <= 0 || elapsedMilliseconds > 30000) continue;
+      if (!Number.isFinite(distanceMeters)) continue;
+      const speedMetersPerSecond = distanceMeters / (elapsedMilliseconds / 1000);
+      if (speedMetersPerSecond >= 0.6 && speedMetersPerSecond <= 55) movingMilliseconds += elapsedMilliseconds;
+    }
+  }
+  return movingMilliseconds / 1000;
+}
+
+type TableEntry =""",
+    )
+    replace_once(
+        relative_path,
+        "  private _rotateMode?: RotateMode;\n",
+        "  private _rotateMode?: RotateMode;\n  public readonly rastroxLastSaved$ = new Subject<RastroxSavedTraceSummary>();\n",
+    )
+    replace_once(
+        relative_path,
+        "    this.stopRecording(recording);\n    logger.info('Recording stopped');",
+        "    this.stopRecording(recording);\n    const stoppedAt = Date.now();\n    logger.info('Recording stopped');",
+    )
+    replace_once(
+        relative_path,
+        "      tap(() => this.clearTable()),",
+        """      tap(savedTrail => {
+        if (savedTrail) {
+          const startDate = recording.trail.date ?? recording.track.metadata.startDate;
+          const durationSeconds = typeof startDate === 'number' && Number.isFinite(startDate)
+            ? Math.max(0, (stoppedAt - startDate) / 1000)
+            : Math.max(0, (recording.track.metadata.duration ?? 0) / 1000);
+          this.rastroxLastSaved$.next({
+            trail: savedTrail,
+            distanceMeters: Math.max(0, recording.track.metadata.distance),
+            durationSeconds,
+            movingTimeSeconds: rastroxMovingTimeSeconds(recording.track),
+          });
+        }
+      }),
+      tap(() => this.clearTable()),""",
+    )
+
 def install_brouter_hint_adapter() -> None:
     source = ROOT / "upstream-customizations" / "brouter" / "brouter-core" / "src" / "main" / "java" / "btools" / "router" / "RastroxVoiceHintAdapter.java"
     target = ROOT / "upstream" / "brouter" / "brouter-core" / "src" / "main" / "java" / "btools" / "router" / "RastroxVoiceHintAdapter.java"
@@ -860,6 +935,7 @@ def main() -> None:
     install_rastrox_privacy_notice()
     install_android_security_baseline()
     install_android_plugin()
+    install_trace_completion_summary()
     install_brouter_hint_adapter()
 
 

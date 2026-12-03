@@ -103,6 +103,39 @@
         </section>
       }
     </ion-app>
+    @if (savedTraceSummary; as summary) {
+      <section class="rastrox-saved-trace-summary" role="region" aria-label="Resumen de salida guardada">
+        <header class="rastrox-saved-trace-summary__heading">
+          <div>
+            <span class="rastrox-saved-trace-summary__eyebrow">SALIDA GUARDADA</span>
+            <strong>{{ summary.trail.name }}</strong>
+          </div>
+          <button type="button" (click)="dismissSavedTraceSummary()" aria-label="Cerrar resumen">Cerrar</button>
+        </header>
+        <div class="rastrox-saved-trace-summary__stats">
+          <div class="rastrox-saved-trace-summary__distance">
+            <span>Distancia total</span>
+            <strong>{{ savedTraceDistanceText }}</strong>
+          </div>
+          <div>
+            <span>Duración total</span>
+            <strong>{{ savedTraceDurationText }}</strong>
+          </div>
+          <div>
+            <span>Tiempo en movimiento estimado</span>
+            <strong>{{ savedTraceMovingTimeText }}</strong>
+          </div>
+          <div>
+            <span>Velocidad media estimada</span>
+            <strong>{{ savedTraceAverageSpeedText }}</strong>
+          </div>
+        </div>
+        <a class="rastrox-saved-trace-summary__open"
+          [routerLink]="['/trail', summary.trail.owner, summary.trail.uuid]">
+          Abrir recorrido guardado
+        </a>
+      </section>
+    }
     @if (waitingForGps) {
       <div class="waiting-for-gps" role="status" aria-live="polite">
         <div>{{ waitingForGpsText }}</div>

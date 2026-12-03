@@ -16,6 +16,13 @@ import { getLogger } from './utils/console';
 
 const logger = getLogger('STARTUP');
 
+interface RastroxSavedTraceSummary {
+  trail: { owner: string; uuid: string; name: string };
+  distanceMeters: number;
+  durationSeconds: number;
+  movingTimeSeconds: number;
+}
+
 logger.info('App loading: main component loaded ', Date.now() - ((globalThis as any)._trailenceStart || 0));
 
 @Component({
@@ -39,6 +46,7 @@ export class AppComponent {
   waitingForGps = false;
   traceInProgress?: string;
   navigationStatus?: RastroxNavigationStatus;
+  savedTraceSummary?: RastroxSavedTraceSummary;
 
   i18nLoaded = false;
   waitingForGpsText = '';
@@ -74,6 +82,19 @@ export class AppComponent {
       }
     });
     void navigation.refreshStatus();
+
+    // Listen only for completed, successfully saved GPX tracks.
+    this._ready$.pipe(
+      filter(loaded => loaded),
+      first(),
+      switchMap(() => from(import('./services/trace-recorder/trace-recorder.service')
+        .then(s => this.injector.get(s.TraceRecorderService)))),
+    ).subscribe(traceRecorder => {
+      traceRecorder.rastroxLastSaved$.subscribe(summary => {
+        this.savedTraceSummary = summary;
+        this.injector.get(ChangeDetectorRef).detectChanges();
+      });
+    });
 
     combineLatest([
       injector.get(Router).events.pipe(
@@ -150,6 +171,7 @@ export class AppComponent {
         switchMap(t => t.current$)
       ),
     ]).subscribe(([url, trace]) => {
+      if (trace) this.savedTraceSummary = undefined;
       const newValue = trace ?
         (trace.followingTrailUuid ?
           (url.startsWith('/trail/' + trace.followingTrailOwner! + '/' + trace.followingTrailUuid) ? undefined : '/trail/' + trace.followingTrailOwner! + '/' + trace.followingTrailUuid)
@@ -180,6 +202,43 @@ export class AppComponent {
 
   public stopLiveNavigation(): void {
     void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).stop());
+  }
+
+  public dismissSavedTraceSummary(): void {
+    this.savedTraceSummary = undefined;
+  }
+
+  public get savedTraceDistanceText(): string {
+    const meters = Math.max(0, this.savedTraceSummary?.distanceMeters ?? 0);
+    return meters < 1000
+      ? Math.round(meters) + ' m'
+      : (meters / 1000).toFixed(2).replace('.', ',') + ' km';
+  }
+
+  public get savedTraceDurationText(): string {
+    return this.formatSavedTraceDuration(this.savedTraceSummary?.durationSeconds ?? 0);
+  }
+
+  public get savedTraceMovingTimeText(): string {
+    return this.formatSavedTraceDuration(this.savedTraceSummary?.movingTimeSeconds ?? 0);
+  }
+
+  public get savedTraceAverageSpeedText(): string {
+    const summary = this.savedTraceSummary;
+    if (!summary || summary.distanceMeters <= 0 || summary.movingTimeSeconds <= 0) return '—';
+    return (summary.distanceMeters / summary.movingTimeSeconds * 3.6).toFixed(1).replace('.', ',') + ' km/h';
+  }
+
+  private formatSavedTraceDuration(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) return '—';
+    const total = Math.round(value);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const two = (part: number) => String(part).padStart(2, '0');
+    return hours > 0
+      ? hours + ':' + two(minutes) + ':' + two(seconds)
+      : two(minutes) + ':' + two(seconds);
   }
 
   public get navigationProgressPercent(): number {

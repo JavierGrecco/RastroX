@@ -393,5 +393,24 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn('orientation: landscape', self.shell_scss)
 
 
+    def test_saved_trace_completion_shows_a_summary_and_direct_route_link(self) -> None:
+        self.assertIn("rastrox-saved-trace-summary", self.shell_html)
+        self.assertIn("Abrir recorrido guardado", self.shell_html)
+        for metric in (
+            "savedTraceDistanceText",
+            "savedTraceDurationText",
+            "savedTraceMovingTimeText",
+            "savedTraceAverageSpeedText",
+        ):
+            self.assertIn(metric, self.shell_html + self.shell_ts)
+        self.assertIn("rastroxLastSaved$", self.shell_ts)
+        self.assertIn("install_trace_completion_summary", self.customizer)
+        self.assertIn("rastroxMovingTimeSeconds", self.customizer)
+        self.assertIn("Tiempo en movimiento estimado", self.shell_html)
+        self.assertIn("Velocidad media estimada", self.shell_html)
+        self.assertIn("rastrox-saved-trace-summary__stats", self.shell_scss)
+
+
+
 if __name__ == "__main__":
     unittest.main()
