@@ -32,7 +32,8 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertLess(source.index("      - name: Enable KVM group permissions"), source.index("      - name: Install and launch APK on Android emulator"))
         self.assertIn("emulator-boot-timeout: 600", source)
         self.assertIn("api-level: 35", source)
-        self.assertIn("target: aosp_atd", source)
+        self.assertIn("target: google_apis", source)
+        self.assertNotIn("target: aosp_atd", source)
         self.assertIn("cores: 4", source)
         self.assertIn('sdkmanager "platforms;android-36" "build-tools;36.0.0"', source)
         self.assertIn("-gpu swiftshader", source)
@@ -78,6 +79,12 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn('APP_PID="$(get_app_main_pid)"', smoke_source)
         self.assertIn('adb install --no-streaming "$APK"', smoke_source)
         self.assertIn('adb shell am start -n org.rastrox.app/org.trailence.MainActivity', smoke_source)
+        self.assertIn("wake_emulator_display() {", smoke_source)
+        self.assertIn("adb shell input keyevent KEYCODE_WAKEUP", smoke_source)
+        self.assertLess(
+            smoke_source.index("wake_emulator_display", smoke_source.index("WebView DevTools ready")),
+            smoke_source.index('capture_screen "/data/local/tmp/rastrox-emulator-startup.png"'),
+        )
         self.assertNotIn('adb shell am start -W', smoke_source)
         self.assertIn('timeout 120s adb shell screencap -p', smoke_source)
         self.assertIn('/data/local/tmp/rastrox-emulator-startup.png', smoke_source)

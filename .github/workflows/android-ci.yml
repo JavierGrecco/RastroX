@@ -163,7 +163,8 @@ jobs:
           # Build still targets SDK 36; run Android 15 AOSP ATD with hardware acceleration.
           api-level: 35
           arch: x86_64
-          target: aosp_atd
+          # Full UI image: ATD images disable hardware rendering and don't support screenshot tests.
+          target: google_apis
           cores: 4
           profile: pixel_2
           disable-animations: true

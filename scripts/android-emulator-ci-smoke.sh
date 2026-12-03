@@ -58,6 +58,11 @@ on_exit() {
 trap on_error ERR
 trap on_exit EXIT
 
+wake_emulator_display() {
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  sleep 2
+}
+
 capture_screen() {
   local remote_path="$1"
   local local_path="$2"
@@ -198,12 +203,14 @@ if [[ "$DEVTOOLS_READY" != true ]]; then
   exit 1
 fi
 echo "WebView DevTools ready for PID $APP_PID via $WEBVIEW_SOCKET"
-# Capture the home screen only after the WebView page target is ready and rendered.
+# Wake the full UI image before capturing the rendered home screen.
+wake_emulator_display
 capture_screen "/data/local/tmp/rastrox-emulator-startup.png" "rastrox-emulator-startup.png"
 
 echo "Running deterministic WebView map fallback test."
 node scripts/android-webview-map-smoke.mjs
 if ! app_is_alive; then echo "RastroX exited during WebView map test."; exit 1; fi
+wake_emulator_display
 capture_screen "/data/local/tmp/rastrox-emulator-map.png" "rastrox-emulator-map.png"
 python3 scripts/validate_emulator_screenshot.py rastrox-emulator-startup.png
 python3 scripts/validate_emulator_screenshot.py rastrox-emulator-map.png
