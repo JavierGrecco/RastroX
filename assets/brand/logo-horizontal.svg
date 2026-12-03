@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="250" viewBox="0 0 1120 250" role="img" aria-labelledby="title desc">
+  <title id="title">RastroX — Exploración, rutas y GPS</title>
+  <desc id="desc">Símbolo de brújula, curvas topográficas y traza de sendero junto al nombre RastroX.</desc>
+  <defs>
+    <linearGradient id="forest" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#244F37"/><stop offset="1" stop-color="#102D22"/>
+    </linearGradient>
+    <linearGradient id="path" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop stop-color="#C9784D"/><stop offset=".6" stop-color="#E8D0AA"/><stop offset="1" stop-color="#F0E0C5"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(16 5) scale(.46)">
+    <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#forest)"/>
+    <g fill="none" stroke="#AFC3AF" stroke-width="3" opacity=".18">
+      <path d="M-12 145c93-92 213-122 331-85 91 28 148 93 215 77"/>
+      <path d="M-12 180c95-84 205-108 309-72 91 32 150 89 230 73"/>
+      <path d="M-8 217c91-70 185-88 275-57 98 34 166 91 263 73"/>
+      <path d="M-12 388c93-104 212-137 325-93 77 30 139 82 211 62"/>
+      <path d="M-6 425c100-91 209-114 303-78 86 33 143 77 230 58"/>
+    </g>
+    <circle cx="256" cy="256" r="173" fill="none" stroke="#D9E2D3" stroke-width="4" opacity=".58"/>
+    <circle cx="256" cy="256" r="148" fill="none" stroke="#D9E2D3" stroke-width="2" stroke-dasharray="3 13" opacity=".58"/>
+    <path d="M256 102 277 220 256 198 235 220Z" fill="#E8D0AA" stroke="#F4E7D0" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M256 410 236 292 256 314 276 292Z" fill="#6F9274"/>
+    <path d="M132 376c42-12 84-38 92-76 9-42-32-65-12-101 17-30 60-25 72-61 8-23-4-43-18-58 40 11 70 42 70 82 0 47-51 62-62 100-10 34 22 59 19 91-3 33-35 61-80 69" fill="none" stroke="#102D22" stroke-width="30" stroke-linecap="round"/>
+    <path d="M132 376c42-12 84-38 92-76 9-42-32-65-12-101 17-30 60-25 72-61 8-23-4-43-18-58 40 11 70 42 70 82 0 47-51 62-62 100-10 34 22 59 19 91-3 33-35 61-80 69" fill="none" stroke="url(#path)" stroke-width="17" stroke-linecap="round"/>
+    <circle cx="132" cy="376" r="18" fill="#C9784D" stroke="#F3E4C9" stroke-width="7"/>
+    <circle cx="346" cy="162" r="18" fill="#E8D0AA" stroke="#183F2C" stroke-width="8"/>
+  </g>
+  <text x="270" y="122" fill="#183F2C" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="92" font-weight="850" letter-spacing="1">Rastro</text>
+  <text x="625" y="122" fill="#C9784D" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="92" font-weight="850">X</text>
+  <path d="M275 152H982" stroke="#D8DCCF" stroke-width="3"/>
+  <text x="278" y="196" fill="#64866A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="750" letter-spacing="5">EXPLORÁ · PLANIFICÁ · REGISTRÁ</text>
+</svg>

@@ -1,20 +1,20 @@
 <div align="center">
-  <h1>🧭 RastroX · Explorá. Planificá. Registrá.</h1>
-  <p><strong>Tu espacio para descubrir lugares, preparar recorridos y guardar cada salida.</strong></p>
-  <p>Una aplicación Android para trekking, senderismo, trail running, ciclismo, kayak y otras actividades outdoor. Reuní tus tracks, destinos, mapas y navegación GPS en una biblioteca local que te acompaña también cuando te alejás de la señal.</p>
+  <img src="assets/brand/logo-horizontal.svg" width="720" alt="RastroX — Exploración, rutas y GPS">
+  <p><strong>Explorá. Planificá. Registrá cada camino.</strong></p>
+  <p>Tu espacio outdoor para descubrir lugares, preparar recorridos y guardar cada salida. Diseñado para acompañarte también cuando te alejás de la señal.</p>
+  <img src="assets/brand/cover.svg" width="100%" alt="Portada RastroX: paisaje topográfico, brújula y una ruta que atraviesa el terreno">
   <p>
     <a href="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml"><img src="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="RastroX Android CI"></a>
-    <img src="https://img.shields.io/badge/Android-aplicaci%C3%B3n-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Aplicación Android">
-    <img src="https://img.shields.io/badge/Local--first-sin%20cuenta-2D6A4F?style=for-the-badge" alt="Datos locales">
-    <img src="https://img.shields.io/badge/GPS-grabaci%C3%B3n%20y%20gu%C3%ADa-345B45?style=for-the-badge" alt="GPS">
-    <img src="https://img.shields.io/badge/Tracks-GPX%20%C2%B7%20TCX%20%C2%B7%20KML%20%C2%B7%20FIT-8A5A36?style=for-the-badge" alt="Formatos de recorridos">
-    <img src="https://img.shields.io/badge/BRouter-ruteo%20regional%20offline-476B54?style=for-the-badge" alt="BRouter offline">
+    <img src="https://img.shields.io/badge/Android-aplicaci%C3%B3n-3D7651?style=for-the-badge&logo=android&logoColor=white" alt="Aplicación Android">
+    <img src="https://img.shields.io/badge/Local--first-datos%20en%20tu%20dispositivo-244B35?style=for-the-badge" alt="Datos locales">
+    <img src="https://img.shields.io/badge/GPS-rutas%20y%20tracks-BB7651?style=for-the-badge" alt="GPS y recorridos">
+    <img src="https://img.shields.io/badge/Offline-recursos%20preparados-718A68?style=for-the-badge" alt="Preparación offline">
   </p>
   <p>
     <a href="#primeros-pasos">Empezar</a> ·
-    <a href="#preparar-una-salida-sin-conexion">Preparar modo offline</a> ·
-    <a href="#ejecutar-desde-el-codigo-fuente">Compilar</a> ·
-    <a href="docs/PRUEBA_PILOTO_ANDROID.md">Guía de prueba</a>
+    <a href="#modulos-del-producto">Conocer los módulos</a> ·
+    <a href="#preparar-una-salida-sin-conexion">Modo offline</a> ·
+    <a href="docs/PRUEBA_PILOTO_ANDROID.md">Prueba de campo</a>
   </p>
 </div>
 
@@ -23,6 +23,7 @@
 ## 📋 Contenido
 
 - [Descargas de prueba](#descargas-de-prueba)
+- [Identidad visual](#identidad-visual)
 - [Qué es RastroX](#que-es-rastrox)
 - [Funciones principales](#funciones-principales)
 - [Preparar una salida sin conexión](#preparar-una-salida-sin-conexion)
@@ -36,6 +37,24 @@
 - [Licencias](#licencias)
 
 ---
+
+<a id="identidad-visual"></a>
+## 🎨 Identidad visual
+
+RastroX tiene una identidad inspirada en la cartografía de campo y en la experiencia de orientarse en un entorno real. El símbolo combina **curvas topográficas, una brújula y una traza de recorrido**: representa el terreno que explorás, la dirección que elegís y el camino que queda guardado.
+
+No es una marca de mapas genérica ni una copia del estilo de otro producto. La paleta combina verde bosque, arena y terracota para transmitir naturaleza, orientación y calidez sin perder legibilidad.
+
+| Color | Valor | Uso |
+|---|---|---|
+| **Bosque profundo** | `#183F2C` | Marca, encabezados y superficies principales |
+| **Verde sendero** | `#64866A` | Estados de navegación y elementos secundarios |
+| **Arena** | `#E8D0AA` | Contraste cálido, ruta y detalles de orientación |
+| **Terracota** | `#C9784D` | Punto de destino y acento de acción |
+| **Papel de mapa** | `#F6F3EB` | Superficies claras y fondos documentales |
+| **Grafito natural** | `#25342B` | Texto principal |
+
+**Recursos de marca:** [logotipo horizontal](assets/brand/logo-horizontal.svg) · [símbolo](assets/brand/mark.svg) · [portada](assets/brand/cover.svg) · [guía de identidad](assets/brand/BRAND.md).
 
 <a id="descargas-de-prueba"></a>
 ## ⬇️ Descargas de prueba
@@ -107,6 +126,89 @@ La guía de voz no convierte a RastroX en un navegador vehicular completo: no of
 - Componentes adaptados a pantallas compactas y grandes.
 - Estados de foco visibles, controles táctiles y compatibilidad con la preferencia de movimiento reducido.
 - Una portada orientada a las tres tareas principales: planificar, descubrir y registrar.
+
+---
+
+<a id="modulos-del-producto"></a>
+## 🧭 Módulos del producto
+
+RastroX se organiza alrededor del ciclo de una salida: **descubrir un destino → preparar el recorrido → salir y navegar → registrar → volver a consultar lo vivido**. Los módulos son áreas funcionales de una misma aplicación Android, no aplicaciones independientes ni microservicios.
+
+### Cómo se conectan
+
+```mermaid
+flowchart TB
+    PERSONA["Persona que explora o realiza una salida"] --> HOME["Inicio RastroX"]
+    HOME --> EXPLORE["Explorar lugares"]
+    HOME --> PLAN["Planificar recorridos"]
+    HOME --> GPS["Registrar y navegar"]
+    HOME --> LIBRARY["Biblioteca personal"]
+
+    EXPLORE --> CATALOG["Catálogo geográfico<br/>categorías y coordenadas"]
+    EXPLORE --> DESTINATIONS["Mis lugares<br/>destinos, notas y favoritos"]
+    CATALOG --> LOCAL["Almacenamiento local"]
+    DESTINATIONS --> LOCAL
+
+    PLAN --> ROUTE["Selección de perfil<br/>Auto · Trekking · Bicicleta · Kayak"]
+    ROUTE --> BROUTER["BRouter local<br/>perfiles y segmentos regionales"]
+    ROUTE -. "consulta online autorizada" .-> PROVIDERS["Proveedores de rutas<br/>ORS / OSRM"]
+    CATALOG -. "geocodificación autorizada" .-> GEOCODE["Photon / datos geográficos"]
+
+    GPS --> ANDROID["Servicio GPS Android"]
+    GPS --> GUIDANCE["Guía sobre el track<br/>alertas e indicaciones"]
+    GUIDANCE --> VOICE["Voz offline<br/>modelo instalado localmente"]
+    ANDROID --> TRACK["Track de actividad"]
+    TRACK --> LOCAL
+    LIBRARY --> TRACK
+    LIBRARY --> DESTINATIONS
+    LIBRARY --> FORMATS["GPX · TCX · KML/KMZ<br/>FIT · GeoJSON"]
+
+    OFFLINE["Preparación sin conexión"] --> TILES["Cartografía visual<br/>teselas XYZ/TMS importadas"]
+    OFFLINE --> SEGMENTS["Datos de ruteo<br/>BRouter .rd5"]
+    OFFLINE --> VOICES["Modelo de voz<br/>descarga previa opt-in"]
+    TILES --> MAP["Vista de mapa"]
+    SEGMENTS --> BROUTER
+    VOICES --> VOICE
+    TRACK --> MAP
+
+    LOCAL --> DEVICE["Datos en el dispositivo"]
+    BROUTER --> DEVICE
+    VOICE --> DEVICE
+    PROVIDERS -. "solo durante la consulta" .-> PLAN
+    GEOCODE -. "resultado confirmado" .-> DESTINATIONS
+
+    classDef local fill:#e8efe7,stroke:#52775a,color:#1c3c29
+    classDef online fill:#f8eee5,stroke:#b9784e,color:#56341f
+    class LOCAL,TRACK,BROUTER,VOICE,TILES,SEGMENTS,VOICES local
+    class PROVIDERS,GEOCODE online
+```
+
+Las líneas continuas representan relaciones dentro del dispositivo. Las líneas punteadas representan consultas de red que requieren una acción iniciada y autorización visible; RastroX no mantiene una sincronización remota permanente.
+
+### Responsabilidad de cada módulo
+
+| Módulo | Qué resuelve | Se relaciona con |
+|---|---|---|
+| **Inicio y navegación** | Punto de entrada a las tareas principales y accesos a la biblioteca | Todos los módulos |
+| **Explorar** | Catálogo geográfico, búsqueda, categorías, lugares cercanos y fichas | Mis lugares, mapa y geocodificación |
+| **Mis lugares** | Destinos personales, coordenadas, notas, clasificación y valoración privada | Explorar, planificador y almacenamiento local |
+| **Planificador** | Origen, destino, perfiles, alternativas y paradas | BRouter, proveedores online y lugares |
+| **GPS y navegación** | Seguimiento, guía sobre un track, alertas, pausas y voz | Servicio Android, biblioteca y TTS |
+| **Mis recorridos** | Tracks grabados o importados, colecciones, métricas y desnivel | GPS, importadores y almacenamiento local |
+| **Mapas sin conexión** | Importación de cartografía visual y datos regionales de ruteo por separado | Renderizador de mapas y BRouter |
+| **Voz offline** | Preparación y uso local de modelos de síntesis de voz | Navegación y almacenamiento privado |
+| **Ajustes y privacidad** | Apariencia, unidades, proveedores opt-in y preferencias | Toda la aplicación |
+
+### Dos recursos offline que no hay que confundir
+
+- **Mapa visual:** teselas raster que permiten ver el terreno. Se importan desde un paquete XYZ/TMS autorizado.
+- **Ruteo BRouter:** segmentos regionales y perfiles que permiten calcular recorridos outdoor. No contiene imágenes de mapa.
+
+La voz offline es un tercer recurso: primero se descarga e instala un modelo compatible; después puede sintetizar indicaciones localmente. El GPS no necesita una conexión de datos para recibir posiciones, aunque depende del hardware y del entorno.
+
+### Límites de las integraciones
+
+La planificación y la geocodificación pueden consultar proveedores de red después de una confirmación. Esas consultas no convierten en online las funciones locales: tracks, biblioteca, GPS, recursos importados y ruteo BRouter preparado permanecen en el dispositivo. No existe sincronización automática de recorridos o destinos con una cuenta remota.
 
 ---
 
@@ -276,6 +378,29 @@ La CI ejecuta además validaciones Python, codegen/type-check/tests de FIT Parse
 
 RastroX reutiliza proyectos completos y versionados; las diferencias propias se mantienen en parches auditables.
 
+### Cómo está construida la aplicación
+
+```mermaid
+flowchart TB
+    USER["Persona usuaria"] --> UI["Interfaz RastroX<br/>Ionic / Angular"]
+    UI --> APP["Servicios y módulos<br/>TypeScript"]
+    APP --> STORE["Persistencia local<br/>Trailence"]
+    APP --> BRIDGE["Puente Capacitor"]
+    BRIDGE --> GPS["GPS y actividad<br/>servicio Android"]
+    BRIDGE --> NAV["Navegación y voz<br/>plugin nativo"]
+    BRIDGE --> ROUTING["BRouter Java<br/>motor offline"]
+    APP --> FIT["FIT Parser<br/>importación FIT"]
+    APP -. "consulta online autorizada" .-> NETWORK["Proveedores externos<br/>rutas / geocodificación"]
+    MAPS["Teselas importadas"] --> UI
+    DATA["Segmentos regionales .rd5"] --> ROUTING
+    VOICE["Modelo de voz instalado"] --> NAV
+    GPS --> STORE
+    ROUTING --> APP
+```
+
+La interfaz, los servicios de producto y los adaptadores nativos conviven en el mismo producto. No hay un backend propio que sincronice la biblioteca en segundo plano. Los recursos externos se incorporan como componentes versionados o como datos locales importados, cada uno con su procedencia y licencia.
+
+
 | Ruta | Contenido |
 |---|---|
 | **upstream/trailence-front/** | Aplicación base Ionic/Angular, Android/Capacitor, GPS, mapas, biblioteca, recursos y pruebas. Trailence v2.3.3 fijado por commit. |
@@ -292,9 +417,9 @@ RastroX reutiliza proyectos completos y versionados; las diferencias propias se 
 - **Trailence v2.3.3** — base completa de la aplicación Ionic/Angular y Android, con licencia Apache-2.0.
 - **FIT Parser** — parser y herramientas FIT de código abierto, fijado como submódulo MIT.
 - **BRouter v1.7.10** — motor de ruteo offline, fijado como submódulo MIT. Su aplicación Android independiente no se incluye en RastroX.
-- **Personalizaciones RastroX** — identidad, modo anónimo local, destinos, importación FIT, navegación y puentes nativos opt-in.
+- **Personalizaciones RastroX** — identidad visual outdoor, inicio, catálogo y destinos, planificación, GPX/GPS, importación FIT, navegación, preparación offline y puentes nativos opt-in.
 
-El criterio de integración y actualización está explicado en [Estrategia de reutilización](docs/ESTRATEGIA_REUTILIZACION.md).
+El criterio de integración y actualización está explicado en [Estrategia de reutilización](docs/ESTRATEGIA_REUTILIZACION.md). La responsabilidad de los módulos de producto y sus relaciones se describe arriba; las reglas de integración de código se detallan en este apartado.
 
 ---
 
