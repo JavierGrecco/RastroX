@@ -11,6 +11,9 @@ CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
 BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
 LAUNCH_BASELINE = ROOT / "scripts/validate_android_launch_baseline.py"
 BUILD_SCRIPT = ROOT / "scripts/rastrox.sh"
+HUB_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox/rastrox.page.html"
+HUB_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox/rastrox.page.scss"
+HUB_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox/rastrox.page.ts"
 SETTINGS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.html"
 SETTINGS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.scss"
 SETTINGS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.ts"
@@ -70,6 +73,9 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.branding_customizer = BRANDING_CUSTOMIZER.read_text(encoding="utf-8")
         cls.launch_baseline = LAUNCH_BASELINE.read_text(encoding="utf-8")
         cls.build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
+        cls.hub_html = HUB_HTML.read_text(encoding="utf-8")
+        cls.hub_scss = HUB_SCSS.read_text(encoding="utf-8")
+        cls.hub_ts = HUB_TS.read_text(encoding="utf-8")
         cls.settings_html = SETTINGS_HTML.read_text(encoding="utf-8")
         cls.settings_scss = SETTINGS_SCSS.read_text(encoding="utf-8")
         cls.settings_ts = SETTINGS_TS.read_text(encoding="utf-8")
@@ -458,6 +464,27 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("this.stopRecordingWithConfirmation()", self.branding_customizer)
         self.assertIn(".setTextColor('danger')", self.branding_customizer)
 
+
+
+    def test_main_hub_is_outdoor_first_and_keeps_all_core_destinations(self) -> None:
+        self.assertIn("Tu próxima aventura", self.hub_html)
+        for route in (
+            "/rastrox-trips",
+            "/rastrox-destinations",
+            "/trails/collection/my_trails",
+            "/rastrox-destinations?view=saved",
+        ):
+            self.assertIn(route, self.hub_html)
+        for section in ("Armá tu recorrido", "Encontrá nuevos lugares", "Guardá el camino", "Tu biblioteca"):
+            self.assertIn(section, self.hub_html)
+        for offline_item in ("Mapa visual", "Ruteo BRouter", "GPS y voz offline"):
+            self.assertIn(offline_item, self.hub_html)
+        self.assertIn("BRouter calcula rutas, pero no contiene cartografía visual", self.hub_html)
+        self.assertIn('aria-label="Acciones principales"', self.hub_html)
+        self.assertIn("home-hero", self.hub_scss)
+        self.assertIn("@media (max-width: 600px)", self.hub_scss)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", self.hub_scss)
+        self.assertIn("IonContent, IonIcon", self.hub_ts)
 
 
 if __name__ == "__main__":
