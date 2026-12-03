@@ -429,6 +429,13 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("button.is-save", self.shell_scss)
 
 
+    def test_global_recording_stop_requires_confirmation(self) -> None:
+        self.assertIn("Every visible stop action must confirm", self.customizer)
+        self.assertIn("this.stopRecordingWithoutConfirmation()", self.customizer)
+        self.assertIn("this.stopRecordingWithConfirmation()", self.customizer)
+        self.assertIn(".setTextColor('danger')", self.customizer)
+
+
 
 if __name__ == "__main__":
     unittest.main()

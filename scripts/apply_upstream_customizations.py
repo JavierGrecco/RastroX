@@ -2367,6 +2367,17 @@ import android.webkit.WebView;
         "      this._recording$.next(null);\n      void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance after closing recorder DB', error));\n      this._db.close();",
     )
 
+    # Every visible stop action must confirm before it finalizes and saves a GPX.
+    replace_once(
+        "src/app/components/trail/trail.component.ts",
+        """    new MenuItem().setIcon('stop-circle').setI18nLabel('trace_recorder.stop')
+      .setVisible(() => !!this.recording)
+      .setAction(() => this.stopRecordingWithoutConfirmation()),""",
+        """    new MenuItem().setIcon('stop-circle').setI18nLabel('trace_recorder.stop').setTextColor('danger')
+      .setVisible(() => !!this.recording)
+      .setAction(() => this.stopRecordingWithConfirmation()),""",
+    )
+
     # The same route preview can start guidance without creating a new recording.
     replace_once(
         "src/app/components/trail/trail.component.ts",

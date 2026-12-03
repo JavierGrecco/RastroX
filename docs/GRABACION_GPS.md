@@ -54,3 +54,5 @@ El tiempo en movimiento se estima sumando intervalos entre puntos consecutivos d
 Si la grabación GPX está activa y el panel de navegación en vivo está visible, **Pausar salida / Reanudar salida** controla en conjunto la grabadora y su guía asociada. **Detener guía** solo apaga la guía por voz/navegación y deja la grabación GPX activa. Para cerrar y guardar el archivo se utiliza **Finalizar y guardar**, que requiere confirmación antes de cerrar el track.
 
 El panel diferencia visualmente grabación GPX activa, grabación pausada y seguimiento GPS sin grabación. Iniciar únicamente **Navegación GPS / Actividad** desde la herramienta del mapa no genera un GPX; la interfaz lo informa para evitar confundir seguimiento con grabación.
+
+El comando **Detener** del menú general del recorrido y el botón de parada del mapa utilizan el mismo diálogo de confirmación. Cancelar cierra el diálogo y mantiene activa la grabación; solo confirmar inicia el guardado y finaliza la sesión.

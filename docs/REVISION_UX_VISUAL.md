@@ -163,3 +163,13 @@ No se modificó la sesión de navegación en vivo, el servicio Android de GPS, l
 - La nueva distribución mantiene objetivos táctiles, adapta el botón de guardado a una fila completa en móviles y usa los tokens visuales de RastroX.
 
 No se modificó el motor Android, la captura GPS, los filtros de puntos ni el formato GPX. Se agregó una prueba estática; no se ejecutaron tests, compilación, CI ni APK. Deben probarse en Android real los escenarios de navegación sin GPX, grabación libre, grabación siguiendo una ruta, pausa/reanudación, detener solo la guía y finalizar/guardar.
+
+
+## Undécima pasada: protección frente a la detención accidental de una grabación — 3 de diciembre de 2026
+
+- El comando **Detener** del menú general del recorrido ahora pide confirmación antes de cerrar y guardar el GPX, igual que el botón de parada del mapa.
+- La acción destructiva se marca visualmente como peligrosa.
+- Cancelar conserva la grabación activa; confirmar utiliza el flujo de guardado existente y su navegación al recorrido guardado.
+- Se añadió una comprobación estática para impedir que el menú general vuelva a invocar el cierre sin confirmación.
+
+No se modificó la captura GPS, la geometría ni el formato GPX. No se ejecutaron tests, compilación, CI ni APK; la cancelación y confirmación deben verificarse en Android físico durante una grabación real.
