@@ -47,3 +47,10 @@ El panel es un resumen en vivo, no un registro de sensores avanzados: no muestra
 Cuando la grabadora termina de guardar correctamente un recorrido con puntos válidos, RastroX muestra una tarjeta de confirmación con la distancia total y un acceso directo a la ficha recién creada en **Mis recorridos**. También presenta la duración total desde el inicio hasta el cierre (incluidas las pausas), el tiempo en movimiento estimado y la velocidad media estimada en km/h.
 
 El tiempo en movimiento se estima sumando intervalos entre puntos consecutivos del mismo segmento que superan un umbral mínimo de movimiento y no contienen huecos GPS largos ni velocidades implausibles. No equivale a una medición de reloj deportivo ni utiliza frecuencia cardíaca, cadencia o sensores externos. Si no se guarda un recorrido válido, no se muestra una tarjeta de salida guardada. Iniciar una nueva grabación descarta el resumen anterior.
+
+
+## Controles desde el panel global
+
+Si la grabación GPX está activa y el panel de navegación en vivo está visible, **Pausar salida / Reanudar salida** controla en conjunto la grabadora y su guía asociada. **Detener guía** solo apaga la guía por voz/navegación y deja la grabación GPX activa. Para cerrar y guardar el archivo se utiliza **Finalizar y guardar**, que requiere confirmación antes de cerrar el track.
+
+El panel diferencia visualmente grabación GPX activa, grabación pausada y seguimiento GPS sin grabación. Iniciar únicamente **Navegación GPS / Actividad** desde la herramienta del mapa no genera un GPX; la interfaz lo informa para evitar confundir seguimiento con grabación.

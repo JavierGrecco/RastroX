@@ -230,11 +230,32 @@
 .rastrox-live-navigation__voice.is-unavailable {
   color: var(--rastrox-state-warning-text, var(--ion-color-warning));
 }
+.rastrox-live-navigation__recording-note {
+  padding: 7px 9px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 10px;
+  color: var(--rastrox-theme-muted-text, var(--ion-color-medium));
+  background: rgba(var(--ion-text-color-rgb), .035);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.3;
+}
 .rastrox-live-navigation__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
+.rastrox-live-navigation__actions button.is-save {
+  flex-basis: 100%;
+  border-color: var(--ion-color-primary);
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+.rastrox-live-navigation__actions button:disabled {
+  opacity: .55;
+  cursor: progress;
+}
+
 .rastrox-live-navigation__actions button {
   flex: 1 1 0;
   min-width: 0;
@@ -291,6 +312,7 @@ ion-menu {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
+  .rastrox-live-navigation__actions button.is-save { grid-column: 1 / -1; }
   .rastrox-live-navigation__cue p { font-size: 15px; }
   .rastrox-live-navigation__metrics > div { padding: 6px 7px; }
 }

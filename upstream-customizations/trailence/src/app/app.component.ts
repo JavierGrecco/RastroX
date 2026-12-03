@@ -1,8 +1,8 @@
 import { ChangeDetectorRef, Component, Injector, ChangeDetectionStrategy } from '@angular/core';
-import { IonApp, IonRouterOutlet, IonContent, IonMenu } from '@ionic/angular';
+import { AlertController, IonApp, IonRouterOutlet, IonContent, IonMenu } from '@ionic/angular';
 import { MenuComponent } from './components/menus/global-menu/menu.component';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, catchError, combineLatest, filter, first, from, map, of, switchMap, tap, timeout } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, filter, first, firstValueFrom, from, map, of, switchMap, tap, timeout } from 'rxjs';
 import { filterDefined } from './utils/rxjs/filter-defined';
 import { NetworkService } from './services/network/network.service';
 import { I18nService } from './services/i18n/i18n.service';
@@ -46,6 +46,9 @@ export class AppComponent {
   waitingForGps = false;
   traceInProgress?: string;
   navigationStatus?: RastroxNavigationStatus;
+  traceRecordingActive = false;
+  traceRecordingPaused = false;
+  traceFinalizing = false;
   savedTraceSummary?: RastroxSavedTraceSummary;
 
   i18nLoaded = false;
@@ -171,13 +174,19 @@ export class AppComponent {
         switchMap(t => t.current$)
       ),
     ]).subscribe(([url, trace]) => {
+      const wasRecording = this.traceRecordingActive;
+      const wasRecordingPaused = this.traceRecordingPaused;
+      this.traceRecordingActive = !!trace;
+      this.traceRecordingPaused = !!trace?.paused;
       if (trace) this.savedTraceSummary = undefined;
       const newValue = trace ?
         (trace.followingTrailUuid ?
           (url.startsWith('/trail/' + trace.followingTrailOwner! + '/' + trace.followingTrailUuid) ? undefined : '/trail/' + trace.followingTrailOwner! + '/' + trace.followingTrailUuid)
           : (url === '/trail' ? undefined : '/trail')
         ) : undefined;
-      if (newValue !== this.traceInProgress) {
+      if (newValue !== this.traceInProgress ||
+          wasRecording !== this.traceRecordingActive ||
+          wasRecordingPaused !== this.traceRecordingPaused) {
         this.traceInProgress = newValue;
         this.injector.get(ChangeDetectorRef).detectChanges();
       }
@@ -185,11 +194,29 @@ export class AppComponent {
   }
 
   public pauseLiveNavigation(): void {
-    void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).pause());
+    void this.runNavigationAction(async () => {
+      const module = await import('./services/trace-recorder/trace-recorder.service');
+      const recorder = this.injector.get(module.TraceRecorderService);
+      if (recorder.current && !recorder.current.paused) {
+        // Pausing the GPX recorder also pauses its paired voice/navigation service.
+        recorder.pause();
+      } else {
+        await this.injector.get(RastroxNavigationService).pause();
+      }
+    });
   }
 
   public resumeLiveNavigation(): void {
-    void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).resume());
+    void this.runNavigationAction(async () => {
+      const module = await import('./services/trace-recorder/trace-recorder.service');
+      const recorder = this.injector.get(module.TraceRecorderService);
+      if (recorder.current?.paused) {
+        // Resuming the GPX recorder restarts its paired voice/navigation service.
+        await recorder.resume();
+      } else {
+        await this.injector.get(RastroxNavigationService).resume();
+      }
+    });
   }
 
   public repeatLiveInstruction(): void {
@@ -201,7 +228,40 @@ export class AppComponent {
   }
 
   public stopLiveNavigation(): void {
+    // This action intentionally stops only route/voice guidance. The GPX
+    // recorder remains active until the separate, explicit save action is used.
     void this.runNavigationAction(() => this.injector.get(RastroxNavigationService).stop());
+  }
+
+  public finishLiveRecording(): void {
+    void this.runNavigationAction(async () => {
+      const module = await import('./services/trace-recorder/trace-recorder.service');
+      const recorder = this.injector.get(module.TraceRecorderService);
+      if (!recorder.current || this.traceFinalizing) return;
+
+      const texts = this.injector.get(I18nService).texts;
+      const alert = await this.injector.get(AlertController).create({
+        header: texts.trace_recorder.stop,
+        message: texts.trace_recorder.confirm_popup.stop_message,
+        buttons: [
+          {text: texts.buttons.cancel, role: 'cancel'},
+          {text: texts.buttons.confirm, role: 'confirm'},
+        ],
+      });
+      await alert.present();
+      const dismissal = await alert.onDidDismiss();
+      if (dismissal.role !== 'confirm' || !recorder.current) return;
+
+      this.traceFinalizing = true;
+      this.injector.get(ChangeDetectorRef).detectChanges();
+      try {
+        // TraceRecorderService emits the saved Trail used by the post-save summary.
+        await firstValueFrom(recorder.stop(true));
+      } finally {
+        this.traceFinalizing = false;
+        this.injector.get(ChangeDetectorRef).detectChanges();
+      }
+    });
   }
 
   public dismissSavedTraceSummary(): void {

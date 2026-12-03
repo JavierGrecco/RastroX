@@ -383,8 +383,9 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn('navigationAverageSpeedText', self.shell_html)
         self.assertIn('navigationCurrentMetricLabel', self.shell_html)
         self.assertIn('navigationAverageMetricLabel', self.shell_html)
-        self.assertIn('Finalizar salida', self.shell_html)
-        self.assertIn('Pausar actividad GPS', self.shell_html)
+        self.assertIn('Detener seguimiento', self.shell_html)
+        self.assertIn('Pausar salida', self.shell_html)
+        self.assertIn('Finalizar y guardar', self.shell_html)
         self.assertIn('formatActivitySpeed', self.shell_ts)
         self.assertIn('Ritmo promedio', self.shell_ts)
         self.assertIn('Velocidad promedio', self.shell_ts)
@@ -409,6 +410,23 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("Tiempo en movimiento estimado", self.shell_html)
         self.assertIn("Velocidad media estimada", self.shell_html)
         self.assertIn("rastrox-saved-trace-summary__stats", self.shell_scss)
+
+
+
+    def test_live_panel_separates_navigation_from_gpx_recording_controls(self) -> None:
+        self.assertIn("traceRecordingActive", self.shell_ts)
+        self.assertIn("traceRecordingPaused", self.shell_ts)
+        self.assertIn("traceFinalizing", self.shell_ts)
+        self.assertIn("recorder.pause()", self.shell_ts)
+        self.assertIn("recorder.resume()", self.shell_ts)
+        self.assertIn("finishLiveRecording", self.shell_ts)
+        self.assertIn("recorder.stop(true)", self.shell_ts)
+        self.assertIn("AlertController", self.shell_ts)
+        self.assertIn("Finalizar y guardar", self.shell_html)
+        self.assertIn("Detener guía", self.shell_html)
+        self.assertIn("sin grabación GPX", self.shell_html)
+        self.assertIn("rastrox-live-navigation__recording-note", self.shell_scss)
+        self.assertIn("button.is-save", self.shell_scss)
 
 
 

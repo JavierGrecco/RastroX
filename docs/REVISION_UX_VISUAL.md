@@ -152,3 +152,14 @@ Se utilizaron métricas ya presentes en el estado local de Android; no se modifi
 - La tarjeta respeta los temas, el área segura, objetivos táctiles y layouts de móviles compactos y orientación horizontal.
 
 No se modificó la sesión de navegación en vivo, el servicio Android de GPS, los filtros de posiciones ni la escritura GPX. No se ejecutaron pruebas, compilación, CI ni APK. Debe verificarse el guardado y el enlace final en Android real, además de la legibilidad de la tarjeta con pantalla compacta, teclado y orientación horizontal.
+
+
+## Décima pasada funcional/visual: controles coordinados de navegación y grabación — 3 de diciembre de 2026
+
+- El panel global distingue un seguimiento GPS que no guarda GPX de una grabación GPX real. Ya no presenta el seguimiento independiente como si fuera un recorrido guardado.
+- Cuando existe una grabación GPX, **Pausar salida / Reanudar salida** controla la grabadora y la guía asociada.
+- **Detener guía** detiene solamente la navegación/voz y deja la grabación intacta; **Finalizar y guardar** muestra confirmación y cierra el GPX local.
+- Mientras se guarda, el panel indica el estado y evita dobles acciones. El resumen posterior aparece solo cuando Trailence devuelve un recorrido guardado correctamente.
+- La nueva distribución mantiene objetivos táctiles, adapta el botón de guardado a una fila completa en móviles y usa los tokens visuales de RastroX.
+
+No se modificó el motor Android, la captura GPS, los filtros de puntos ni el formato GPX. Se agregó una prueba estática; no se ejecutaron tests, compilación, CI ni APK. Deben probarse en Android real los escenarios de navegación sin GPX, grabación libre, grabación siguiendo una ruta, pausa/reanudación, detener solo la guía y finalizar/guardar.

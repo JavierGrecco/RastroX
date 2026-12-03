@@ -18,7 +18,7 @@
           [class.is-paused]="navigation.paused"
           role="region" aria-label="Controles de navegación GPS en vivo">
           <div class="rastrox-live-navigation__heading">
-            <strong>{{ navigation.mode === 'activity' ? 'RastroX · Actividad GPS' : 'RastroX · Navegación GPS' }}</strong>
+            <strong>{{ navigation.mode === 'activity' && !traceRecordingActive ? 'RastroX · Seguimiento GPS' : navigation.mode === 'activity' ? 'RastroX · Actividad GPS' : 'RastroX · Navegación GPS' }}</strong>
             <span class="rastrox-live-navigation__state"
               [class.is-warning]="navigation.offRoute || navigationGpsNeedsAttention"
               [class.is-success]="navigation.arrived || (!navigation.offRoute && !navigation.paused && !navigationGpsNeedsAttention)"
@@ -35,6 +35,15 @@
               [class.is-warning]="navigationGpsNeedsAttention"
               role="status" aria-live="polite">{{ navigationGpsStatusText }}</span>
             <span class="rastrox-live-navigation__activity">{{ navigation.activityType === 'walking' ? 'Caminata' : navigation.activityType === 'cycling' ? 'Bicicleta' : navigation.activityType === 'kayak' ? 'Kayak' : 'Auto' }}</span>
+          </div>
+          <div class="rastrox-live-navigation__recording-note" role="status" aria-live="polite">
+            @if (traceFinalizing) {
+              Guardando el GPX en este dispositivo…
+            } @else if (traceRecordingActive) {
+              Grabación GPX {{ traceRecordingPaused ? 'en pausa' : 'activa' }} · se guardará al finalizarla
+            } @else {
+              Seguimiento GPS sin grabación GPX · no se creará un recorrido guardado
+            }
           </div>
           @if (navigation.mode === 'route') {
             <div class="rastrox-live-navigation__progress" role="progressbar"
@@ -91,14 +100,29 @@
               : 'GPS activo · Falta una voz offline es-419 en Android' }}
           </div>
           <div class="rastrox-live-navigation__actions">
-            @if (navigation.paused) {
-              <button type="button" (click)="resumeLiveNavigation()" [attr.aria-label]="navigation.mode === 'activity' ? 'Reanudar actividad GPS' : 'Reanudar navegación GPS'">Reanudar</button>
+            @if (navigation.paused || traceRecordingPaused) {
+              <button type="button" (click)="resumeLiveNavigation()" [disabled]="traceFinalizing"
+                [attr.aria-label]="traceRecordingActive && traceRecordingPaused ? 'Reanudar grabación GPS' : 'Reanudar guía GPS'">
+                {{ traceRecordingActive && traceRecordingPaused ? 'Reanudar salida' : 'Reanudar guía' }}
+              </button>
             } @else {
-              <button type="button" (click)="pauseLiveNavigation()" [attr.aria-label]="navigation.mode === 'activity' ? 'Pausar actividad GPS' : 'Pausar navegación GPS'">Pausar</button>
+              <button type="button" (click)="pauseLiveNavigation()" [disabled]="traceFinalizing"
+                [attr.aria-label]="traceRecordingActive ? 'Pausar grabación GPS y guía' : 'Pausar guía GPS'">
+                {{ traceRecordingActive ? 'Pausar salida' : 'Pausar guía' }}
+              </button>
             }
-            <button type="button" (click)="repeatLiveInstruction()" [attr.aria-label]="navigation.mode === 'activity' ? 'Repetir último aviso de actividad' : 'Repetir última indicación'">Repetir aviso</button>
-            <button type="button" (click)="openLiveVoiceSettings()" aria-label="Ajustes de voz">Voz</button>
-            <button type="button" class="is-stop" (click)="stopLiveNavigation()" [attr.aria-label]="navigation.mode === 'activity' ? 'Finalizar actividad GPS' : 'Finalizar navegación GPS'">{{ navigation.mode === 'activity' ? 'Finalizar salida' : 'Finalizar' }}</button>
+            <button type="button" (click)="repeatLiveInstruction()" [disabled]="traceFinalizing"
+              [attr.aria-label]="navigation.mode === 'activity' ? 'Repetir último aviso de actividad' : 'Repetir última indicación'">Repetir aviso</button>
+            <button type="button" (click)="openLiveVoiceSettings()" [disabled]="traceFinalizing" aria-label="Ajustes de voz">Voz</button>
+            <button type="button" class="is-stop" (click)="stopLiveNavigation()" [disabled]="traceFinalizing"
+              [attr.aria-label]="traceRecordingActive ? 'Detener solo la guía; continuar grabando GPX' : 'Detener seguimiento GPS sin guardar un GPX'">
+              {{ traceRecordingActive ? 'Detener guía' : navigation.mode === 'activity' ? 'Detener seguimiento' : 'Finalizar navegación' }}</button>
+            @if (traceRecordingActive || traceFinalizing) {
+              <button type="button" class="is-save" (click)="finishLiveRecording()" [disabled]="traceFinalizing"
+                aria-label="Finalizar y guardar grabación GPX">
+                {{ traceFinalizing ? 'Guardando GPX…' : 'Finalizar y guardar' }}
+              </button>
+            }
           </div>
         </section>
       }
