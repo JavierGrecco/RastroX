@@ -407,6 +407,8 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("rastroxLastSaved$", self.shell_ts)
         self.assertIn("install_trace_completion_summary", self.customizer)
         self.assertIn("rastroxMovingTimeSeconds", self.customizer)
+        self.assertIn("Could not stop voice guidance", self.customizer)
+        self.assertIn("const stoppedAt = Date.now()", self.customizer)
         self.assertIn("Tiempo en movimiento estimado", self.shell_html)
         self.assertIn("Velocidad media estimada", self.shell_html)
         self.assertIn("rastrox-saved-trace-summary__stats", self.shell_scss)

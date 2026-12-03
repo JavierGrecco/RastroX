@@ -890,8 +890,8 @@ type TableEntry =""",
     )
     replace_once(
         relative_path,
-        "    this.stopRecording(recording);\n    logger.info('Recording stopped');",
-        "    this.stopRecording(recording);\n    const stoppedAt = Date.now();\n    logger.info('Recording stopped');",
+        "    this.stopRecording(recording);\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));\n    logger.info('Recording stopped');",
+        "    this.stopRecording(recording);\n    void this.rastroxNavigation.stop().catch(error => logger.warn('Could not stop voice guidance', error));\n    const stoppedAt = Date.now();\n    logger.info('Recording stopped');",
     )
     replace_once(
         relative_path,
