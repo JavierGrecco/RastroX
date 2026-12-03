@@ -161,6 +161,7 @@
               @if (place.website) { <a [href]="place.website" target="_blank" rel="noopener noreferrer">Sitio web del lugar</a> }
               <a [href]="googleMapsUrl(place)" target="_blank" rel="noopener noreferrer">Consultar ficha y reseñas actuales en Google Maps</a>
               <div class="place-actions">
+                <ion-button size="small" fill="outline" (click)="navigateToPlace(place)" [disabled]="loading"><ion-icon name="navigate" slot="start"></ion-icon>Navegar hasta aquí</ion-button>
                 <ion-button size="small" fill="outline" (click)="calculateDetour(place)" [disabled]="loading">Calcular desvío real</ion-button>
                 <ion-button size="small" fill="clear" (click)="savePlace(place)">Guardar destino</ion-button>
               </div>

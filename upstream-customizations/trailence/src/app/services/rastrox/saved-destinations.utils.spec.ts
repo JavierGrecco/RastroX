@@ -99,6 +99,19 @@ describe('RastroX saved destinations utilities', () => {
     expect(imported[0].id).not.toBe('old-id');
   });
 
+  it('round-trips geocoding accuracy and coordinate provenance through GeoJSON', () => {
+    const destination: SavedDestination = {
+      id: 'catalog-iguazu', name: 'Cataratas del Iguazú', description: 'Atractivo turístico',
+      latitude: -25.69, longitude: -54.44, createdAt: 1700000000000, updatedAt: 1700000001000,
+      source: 'catalog', catalogPlaceId: 'iguazu-cataratas', coordinateAccuracy: 'approximate',
+      coordinateSource: 'Photon · OpenStreetMap · Puerto Iguazú, Misiones, Argentina',
+    };
+    const restored = parseDestinationsGeoJson(serializeDestinationsGeoJson([destination]));
+    expect(restored[0].coordinateAccuracy).toBe('approximate');
+    expect(restored[0].coordinateSource).toContain('Photon');
+    expect(restored[0].catalogPlaceId).toBe('iguazu-cataratas');
+  });
+
   it('round-trips fishing spot category and visit notes through GeoJSON', () => {
     const destination: SavedDestination = {
       id: 'fishing-spot',

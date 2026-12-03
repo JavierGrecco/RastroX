@@ -265,6 +265,26 @@ export function getCatalogActivities(): string[] {
   return [...new Set(MISIONES_PLACE_CATALOG.flatMap(place => place.activities))].sort();
 }
 
+export function withSavedCatalogCoordinates(
+  place: CatalogPlace,
+  saved?: {
+    catalogPlaceId?: string;
+    latitude: number;
+    longitude: number;
+    coordinateAccuracy?: 'site' | 'approximate';
+    coordinateSource?: string;
+  },
+): CatalogPlace {
+  if (!saved || saved.catalogPlaceId !== place.id) return place;
+  return {
+    ...place,
+    latitude: saved.latitude,
+    longitude: saved.longitude,
+    coordinateAccuracy: saved.coordinateAccuracy ?? 'approximate',
+    coordinateSource: saved.coordinateSource ?? 'Ubicación guardada en Mis destinos',
+  };
+}
+
 export function isCatalogPlaceMappable(place: CatalogPlace): boolean {
   return typeof place.latitude === 'number' && Number.isFinite(place.latitude) &&
     typeof place.longitude === 'number' && Number.isFinite(place.longitude) &&

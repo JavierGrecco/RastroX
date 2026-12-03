@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, ViewChild } from '@angula
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import {
-  IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle,
+  AlertController, IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle,
   IonCheckbox, IonContent, IonInput, IonItem, IonLabel, IonList, IonIcon, IonSelect, IonSelectOption, IonSpinner,
   IonTextarea, IonText,
 } from '@ionic/angular';
@@ -19,6 +19,7 @@ import { firstValueFrom } from 'rxjs';
 import { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-navigation.service';
 import { RastroxOfflineReadinessReport, RastroxOfflineReadinessService } from '@trailence/services/rastrox/rastrox-offline-readiness.service';
 import { RastroxRouteCoordinate } from '@trailence/services/rastrox/rastrox-offline-readiness.utils';
+import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
 
 class TripRouteMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -95,6 +96,8 @@ export class RastroxTripsPage {
     private readonly injector: Injector,
     private readonly navigation: RastroxNavigationService,
     private readonly offlineReadinessService: RastroxOfflineReadinessService,
+    private readonly geolocation: GeolocationService,
+    private readonly alerts: AlertController,
   ) {}
 
   get selectedRoute(): RastroxTripRoute | undefined {
@@ -201,6 +204,38 @@ export class RastroxTripsPage {
     this.savedRouteId = '';
     this.offlineReadiness = undefined;
     this.refreshMap();
+  }
+
+  async navigateToPlace(place: RastroxTripPlace): Promise<void> {
+    const consent = await this.alerts.create({
+      header: 'Navegar hasta ' + place.name,
+      message: 'Para calcular una ruta de conducción se enviará tu posición GPS actual y las coordenadas de este lugar al motor online de rutas (OpenRouteService si está configurado, o OSRM). La navegación y la voz seguirán en el teléfono una vez cargada la ruta.',
+      buttons: [{text: 'Cancelar', role: 'cancel'}, {text: 'Compartir GPS y comenzar', role: 'confirm'}],
+    });
+    await consent.present();
+    if ((await consent.onDidDismiss()).role !== 'confirm') return;
+    this.loading = true;
+    this.error = '';
+    this.statusText = 'Obteniendo GPS y calculando ruta hasta ' + place.name + '…';
+    try {
+      const current = await this.geolocation.getCurrentPosition();
+      if (!Number.isFinite(current.l) || !Number.isFinite(current.n)) throw new Error('No se pudo obtener una posición GPS válida.');
+      const routes = await this.planning.calculateDrivingRoutes(
+        {latitude: current.l, longitude: current.n}, {latitude: place.latitude, longitude: place.longitude}, 1,
+      );
+      const route = routes[0];
+      if (!route || route.geometry.coordinates.length < 2) throw new Error('El motor de rutas no devolvió una geometría válida hasta este lugar.');
+      const points = route.geometry.coordinates.map(([longitude, latitude]) => ({lat: Number(latitude), lng: Number(longitude)}));
+      await this.navigation.startRoute('Hacia ' + place.name, [points], route.turnHints ?? []);
+      this.statusText = 'Navegación guiada iniciada hacia ' + place.name + '. ' +
+        (route.turnHints?.length ? route.turnHints.length + ' indicaciones de giro cargadas.' :
+          'El navegador complementará la ruta detectando los cambios de dirección de la geometría.');
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : String(error);
+      this.statusText = '';
+    } finally {
+      this.loading = false;
+    }
   }
 
   async calculateDetour(place: RastroxTripPlace): Promise<void> {
@@ -320,8 +355,11 @@ export class RastroxTripsPage {
           lat: Number(latitude),
           lng: Number(longitude),
         }))],
+        route.turnHints ?? [],
       );
-      this.statusText = 'Navegación en vivo iniciada. Seguirá funcionando con la pantalla apagada y sin conexión.';
+      this.statusText = 'Navegación en vivo iniciada. ' +
+        (route.turnHints?.length ? route.turnHints.length + ' indicaciones de giro del motor de rutas cargadas. ' : 'El navegador también detecta cambios de dirección sobre la geometría. ') +
+        'Seguirá funcionando con la pantalla apagada y sin conexión.';
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error);
       this.statusText = '';

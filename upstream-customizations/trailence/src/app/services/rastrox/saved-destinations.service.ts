@@ -47,6 +47,9 @@ export interface SavedDestination {
   description: string;
   latitude: number;
   longitude: number;
+  /** Provenance of the stored coordinate, independent of the place's source record. */
+  coordinateAccuracy?: 'site' | 'approximate';
+  coordinateSource?: string;
   createdAt: number;
   updatedAt: number;
   source: 'map' | 'gps' | 'shared-link' | 'manual' | 'catalog' | 'import';

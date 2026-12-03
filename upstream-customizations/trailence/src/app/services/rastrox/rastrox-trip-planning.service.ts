@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { isNearestPublicStreet, isStreetOnlyReroute, mapOpenRouteServiceTurnType, RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
+import { buildOpenRouteServiceTurnHints, buildOsrmTurnHints } from './rastrox-trip-guidance.utils';
+import type { RastroxTripTurnHint } from './rastrox-trip-guidance.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
 
@@ -54,6 +56,11 @@ export interface RastroxGeoPoint {
   longitude: number;
 }
 
+export interface RastroxPlaceGeocodingCandidate extends RastroxGeoPoint {
+  label: string; name?: string; city?: string; state?: string; country?: string;
+  osmType?: string; osmId?: number; osmKey?: string; osmValue?: string;
+}
+
 export interface RastroxTripPlace {
   id: string;
   name: string;
@@ -78,6 +85,8 @@ export interface RastroxTripRoute {
   distanceMeters: number;
   durationSeconds: number;
   geometry: GeoJSON.LineString;
+  /** Turn instructions returned by the routing engine, snapped to this geometry. */
+  turnHints?: RastroxTripTurnHint[];
   summary?: string;
   source: string;
 }
@@ -234,6 +243,38 @@ export class RastroxTripPlanningService {
     };
   }
 
+  public async searchPlaceLocations(query: string, limit = 5): Promise<RastroxPlaceGeocodingCandidate[]> {
+    const value = query.trim();
+    if (!value) throw new Error('Ingresá el nombre y la localidad del lugar para ubicarlo.');
+    const safeLimit = Math.max(1, Math.min(8, Math.round(limit)));
+    const response = await this.request('photon', '/api/?q=' + encodeURIComponent(value) + '&limit=' + safeLimit, 'GET');
+    this.assertSuccess('Photon', response);
+    const data = JSON.parse(response.body) as {
+      features?: {properties?: {
+        name?: string; city?: string; district?: string; county?: string; state?: string; country?: string;
+        osm_type?: string; osm_id?: number; osm_key?: string; osm_value?: string;
+      }; geometry?: {coordinates?: number[]}}[];
+    };
+    return (data.features ?? []).flatMap(feature => {
+      const coords = feature.geometry?.coordinates;
+      if (!coords || coords.length < 2) return [];
+      const longitude = Number(coords[0]), latitude = Number(coords[1]);
+      if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+          !Number.isFinite(longitude) || Math.abs(longitude) > 180) return [];
+      const properties = feature.properties ?? {};
+      const name = properties.name?.trim();
+      const city = properties.city?.trim() || properties.district?.trim() || properties.county?.trim();
+      const label = [name, city, properties.state?.trim(), properties.country?.trim()].filter(Boolean).join(', ') || value;
+      const rawType = properties.osm_type?.toUpperCase();
+      const osmType = rawType === 'N' ? 'node' : rawType === 'W' ? 'way' : rawType === 'R' ? 'relation' : properties.osm_type;
+      return [{
+        latitude, longitude, label, name, city, state: properties.state?.trim(), country: properties.country?.trim(),
+        osmType, osmId: Number.isFinite(Number(properties.osm_id)) ? Number(properties.osm_id) : undefined,
+        osmKey: properties.osm_key, osmValue: properties.osm_value,
+      }];
+    });
+  }
+
   public async calculateDrivingRoutes(
     origin: RastroxGeoPoint,
     destination: RastroxGeoPoint,
@@ -259,7 +300,7 @@ export class RastroxTripPlanningService {
         const data = JSON.parse(response.body) as {
           features?: {
             geometry?: {type: string; coordinates?: number[][]};
-            properties?: {summary?: {distance?: number; duration?: number}; segments?: unknown[]; extras?: unknown};
+            properties?: {summary?: {distance?: number; duration?: number}; segments?: {steps?: unknown[]}[]; extras?: unknown};
           }[];
         };
         const routes: RastroxTripRoute[] = (data.features ?? []).flatMap((feature, index) => {
@@ -272,6 +313,7 @@ export class RastroxTripPlanningService {
             distanceMeters: Number(summary?.distance ?? 0),
             durationSeconds: Number(summary?.duration ?? 0),
             geometry: {type: 'LineString', coordinates: coords},
+            turnHints: buildOpenRouteServiceTurnHints(feature.properties?.segments, coords),
             summary: 'Calculada por HeiGIT con datos de OpenStreetMap',
             source: 'HeiGIT openrouteservice · OpenStreetMap',
           }];
@@ -293,7 +335,7 @@ export class RastroxTripPlanningService {
     this.assertSuccess('OSRM public demo', response);
     const data = JSON.parse(response.body) as {
       code?: string;
-      routes?: {distance?: number; duration?: number; geometry?: {type: string; coordinates?: number[][]}}[];
+      routes?: {distance?: number; duration?: number; geometry?: {type: string; coordinates?: number[][]}; legs?: unknown[]}[];
     };
     const routes: RastroxTripRoute[] = (data.routes ?? []).flatMap((route, index) => {
       const coords = route.geometry?.coordinates;
@@ -304,6 +346,7 @@ export class RastroxTripPlanningService {
         distanceMeters: Number(route.distance ?? 0),
         durationSeconds: Number(route.duration ?? 0),
         geometry: {type: 'LineString', coordinates: coords},
+        turnHints: buildOsrmTurnHints(route.legs),
         summary: 'Ruta de demostración; comprobar antes de viajar',
         source: 'OSRM demo · OpenStreetMap',
       }];
@@ -331,7 +374,7 @@ export class RastroxTripPlanningService {
         }));
         this.assertSuccess('HeiGIT / openrouteservice', response);
         const data = JSON.parse(response.body) as {
-          features?: {geometry?: {coordinates?: number[][]}; properties?: {summary?: {distance?: number; duration?: number}}}[];
+          features?: {geometry?: {coordinates?: number[][]}; properties?: {summary?: {distance?: number; duration?: number}; segments?: {steps?: unknown[]}[]}}[];
         };
         const feature = data.features?.[0];
         const coordinates = feature?.geometry?.coordinates;
@@ -342,6 +385,7 @@ export class RastroxTripPlanningService {
             distanceMeters: Number(feature?.properties?.summary?.distance ?? 0),
             durationSeconds: Number(feature?.properties?.summary?.duration ?? 0),
             geometry: {type: 'LineString', coordinates},
+            turnHints: buildOpenRouteServiceTurnHints(feature?.properties?.segments, coordinates),
             source: 'HeiGIT openrouteservice · OpenStreetMap',
           };
         }
@@ -355,7 +399,7 @@ export class RastroxTripPlanningService {
     const response = await this.request('osrm', path, 'GET');
     this.assertSuccess('OSRM public demo', response);
     const data = JSON.parse(response.body) as {
-      routes?: {distance?: number; duration?: number; geometry?: {coordinates?: number[][]}}[];
+      routes?: {distance?: number; duration?: number; geometry?: {coordinates?: number[][]}; legs?: unknown[]}[];
     };
     const route = data.routes?.[0];
     const geometry = route?.geometry?.coordinates;
@@ -368,6 +412,7 @@ export class RastroxTripPlanningService {
       distanceMeters: Number(route.distance ?? 0),
       durationSeconds: Number(route.duration ?? 0),
       geometry: {type: 'LineString', coordinates: geometry},
+      turnHints: buildOsrmTurnHints(route.legs),
       source: 'OSRM demo · OpenStreetMap',
     };
   }

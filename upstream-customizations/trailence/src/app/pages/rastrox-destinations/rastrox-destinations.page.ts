@@ -11,7 +11,9 @@ import { GeolocationService } from '@trailence/services/geolocation/geolocation.
 import { I18nService } from '@trailence/services/i18n/i18n.service';
 import { FileService } from '@trailence/services/file/file.service';
 import { DestinationAccess, FishingSpotVisit, SavedDestination, SavedDestinationCategory, SavedDestinationsService } from '@trailence/services/rastrox/saved-destinations.service';
-import { CatalogPlace, MISIONES_PLACE_CATALOG, isCatalogPlaceMappable } from '@trailence/services/rastrox/rastrox-place-catalog';
+import { CatalogPlace, MISIONES_PLACE_CATALOG, isCatalogPlaceMappable, withSavedCatalogCoordinates } from '@trailence/services/rastrox/rastrox-place-catalog';
+import { RastroxTripPlanningService } from '@trailence/services/rastrox/rastrox-trip-planning.service';
+import type { RastroxPlaceGeocodingCandidate } from '@trailence/services/rastrox/rastrox-trip-planning.service';
 import {
   isValidCoordinates,
   parseDestinationsGeoJson,
@@ -102,6 +104,7 @@ export class RastroxDestinationsPage {
   public catalogLocalityFilter = '';
   public catalogKindFilter = '';
   public catalogActivityFilter = '';
+  public catalogLocationBusyId = '';
 
   public sharedLocation = '';
   public editorOpen = false;
@@ -166,14 +169,15 @@ export class RastroxDestinationsPage {
     private readonly route: ActivatedRoute,
     private readonly brouter: RastroxBRouterService,
     private readonly navigation: RastroxNavigationService,
+    private readonly tripPlanning: RastroxTripPlanningService,
   ) {
     this.setDestinationView(this.route.snapshot.queryParamMap.get('view') ?? 'explore');
     this.destinations$ = destinations.destinations$;
     this.mapElements$ = combineLatest([this.destinations$, this.destinationViewSubject]).pipe(
       map(([items, view]) => view === 'saved'
         ? items.map(item => new SavedDestinationMapElement(item))
-        : MISIONES_PLACE_CATALOG
-          .filter(item => isCatalogPlaceMappable(item) && !items.some(saved => saved.catalogPlaceId === item.id))
+        : this.catalogPlacesWithSavedCoordinates(items)
+          .filter(isCatalogPlaceMappable)
           .map(item => new CatalogPlaceMapElement(item)),
       ),
     );
@@ -237,6 +241,12 @@ export class RastroxDestinationsPage {
     this.formError = '';
   }
 
+  private catalogPlacesWithSavedCoordinates(saved: SavedDestination[]): CatalogPlace[] {
+    return MISIONES_PLACE_CATALOG.map(place =>
+      withSavedCatalogCoordinates(place, saved.find(item => item.catalogPlaceId === place.id)),
+    );
+  }
+
   saveDestination(): void {
     const cleanName = this.name.trim();
     const latitude = Number(this.latitude);
@@ -257,6 +267,10 @@ export class RastroxDestinationsPage {
       description: this.description.trim(),
       latitude,
       longitude,
+      coordinateAccuracy: this.editing && (this.editing.latitude !== latitude || this.editing.longitude !== longitude)
+        ? 'site' : this.editing?.coordinateAccuracy,
+      coordinateSource: this.editing && (this.editing.latitude !== latitude || this.editing.longitude !== longitude)
+        ? 'Coordenada ajustada manualmente por el usuario' : this.editing?.coordinateSource,
       createdAt: this.editing?.createdAt ?? now,
       updatedAt: now,
       source: this.source,
@@ -346,16 +360,7 @@ export class RastroxDestinationsPage {
 
   filteredCatalogPlaces(saved: SavedDestination[] = []): CatalogPlace[] {
     const term = this.catalogSearch.trim().toLocaleLowerCase('es');
-    return MISIONES_PLACE_CATALOG.map(place => {
-      const local = saved.find(item => item.catalogPlaceId === place.id);
-      return local ? {
-        ...place,
-        latitude: local.latitude,
-        longitude: local.longitude,
-        coordinateAccuracy: 'site' as const,
-        coordinateSource: 'Ubicación corregida por el usuario de RastroX',
-      } : place;
-    }).filter(place => {
+    return this.catalogPlacesWithSavedCoordinates(saved).filter(place => {
       if (term && ![place.name, place.summary, place.geography.localityName, place.geography.tourismRegion, ...(place.aliases ?? [])]
         .some(value => value?.toLocaleLowerCase('es').includes(term))) return false;
       if (this.catalogLocalityFilter && place.geography.localityName !== this.catalogLocalityFilter) return false;
@@ -444,6 +449,97 @@ export class RastroxDestinationsPage {
       'birding-site': 'birding-site', recreation: 'recreation', cave: 'geological-site',
     };
     return mapping[kind] ?? 'general';
+  }
+
+  async locateCatalogPlace(place: CatalogPlace): Promise<void> {
+    if (this.catalogLocationBusyId) return;
+    const consent = await this.alerts.create({
+      header: 'Buscar ubicación del atractivo',
+      message: 'Se enviarán el nombre del lugar y su localidad a Photon / OpenStreetMap para encontrar coordenadas. La posición resultante se mostrará como aproximada y podrás revisarla antes de navegar.',
+      buttons: [{text: 'Cancelar', role: 'cancel'}, {text: 'Buscar ubicación', role: 'confirm'}],
+    });
+    await consent.present();
+    if ((await consent.onDidDismiss()).role !== 'confirm') return;
+    this.catalogLocationBusyId = place.id;
+    this.navigationStatusText = 'Buscando coordenadas para ' + place.name + '…';
+    try {
+      const query = [place.name, place.geography.localityName, place.geography.provinceName, place.geography.countryName]
+        .filter(Boolean).join(', ');
+      const found = await this.tripPlanning.searchPlaceLocations(query, 5);
+      const candidates = found.filter(candidate =>
+        (!candidate.country || /argentina/i.test(candidate.country)) &&
+        (!candidate.state || !place.geography.provinceName ||
+          candidate.state.toLocaleLowerCase('es').includes(place.geography.provinceName.toLocaleLowerCase('es')) ||
+          place.geography.provinceName.toLocaleLowerCase('es').includes(candidate.state.toLocaleLowerCase('es'))),
+      ).slice(0, 5);
+      if (candidates.length === 0) {
+        throw new Error('No se encontró un resultado geográfico en la provincia esperada. No asigné una coordenada por aproximación de localidad.');
+      }
+      const picker = await this.alerts.create({
+        header: 'Confirmar ubicación · ' + place.name,
+        message: 'Elegí el resultado que corresponde al atractivo. No selecciones solo la localidad o el centro urbano si no representa el lugar que buscás.',
+        buttons: [
+          {text: 'Cancelar', role: 'cancel'},
+          ...candidates.map((candidate, index) => ({
+            text: (candidate.label || 'Resultado ' + (index + 1)).slice(0, 110),
+            handler: () => { void this.saveGeocodedCatalogPlace(place, candidate); },
+          })),
+        ],
+      });
+      await picker.present();
+    } catch (error) {
+      this.navigationStatusText = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.catalogLocationBusyId = '';
+    }
+  }
+
+  private async saveGeocodedCatalogPlace(place: CatalogPlace, candidate: RastroxPlaceGeocodingCandidate): Promise<void> {
+    this.catalogLocationBusyId = place.id;
+    this.navigationStatusText = 'Guardando la ubicación aproximada de ' + place.name + '…';
+    try {
+      const all = await this.destinations.getAll();
+      const existing = all.find(item => item.catalogPlaceId === place.id);
+      const now = Date.now();
+      const destination: SavedDestination = {
+        ...(existing ?? {}),
+        id: existing?.id ?? 'catalog-' + place.id,
+        name: place.name, description: place.summary,
+        latitude: candidate.latitude, longitude: candidate.longitude,
+        coordinateAccuracy: 'approximate',
+        coordinateSource: ('Photon · OpenStreetMap · ' + candidate.label).slice(0, 300),
+        createdAt: existing?.createdAt ?? now, updatedAt: now,
+        source: existing?.source ?? 'catalog',
+        category: this.catalogKindToDestinationCategory(place.kind),
+        geography: {
+          countryCode: place.geography.countryCode, countryName: place.geography.countryName,
+          provinceCode: place.geography.provinceCode, provinceName: place.geography.provinceName,
+          departmentName: place.geography.departmentName, localityName: place.geography.localityName,
+          regionName: place.geography.tourismRegion,
+        },
+        activities: [...place.activities],
+        sourceUrl: existing?.sourceUrl ?? place.sources[0]?.url,
+        catalogPlaceId: place.id, access: existing?.access ?? place.access,
+        verification: existing?.verification ?? 'needs-review',
+        personalRating: existing?.personalRating, personalReview: existing?.personalReview,
+        fishingDetails: existing?.fishingDetails, fishingVisits: existing?.fishingVisits,
+      };
+      await firstValueFrom(this.destinations.save(destination));
+      this.navigationStatusText = 'Ubicación aproximada guardada para ' + place.name + '. Revisá el marcador en el mapa antes de salir.';
+      this.map?.goTo(candidate.latitude, candidate.longitude, 16);
+    } catch (error) {
+      this.navigationStatusText = error instanceof Error ? error.message : String(error);
+    } finally {
+      this.catalogLocationBusyId = '';
+    }
+  }
+
+  goToCatalogPlace(place: CatalogPlace): void {
+    if (!isCatalogPlaceMappable(place)) {
+      this.navigationStatusText = 'Este atractivo todavía no tiene coordenadas. Usá Buscar ubicación primero.';
+      return;
+    }
+    this.map?.goTo(place.latitude!, place.longitude!, 16);
   }
 
   async useCurrentLocation(): Promise<void> {
@@ -631,7 +727,46 @@ export class RastroxDestinationsPage {
     longitude: number,
     activities: string[] = [],
   ): Promise<void> {
-    this.navigationStatusText = 'Obteniendo ubicación GPS y comprobando la cobertura offline…';
+    const alert = await this.alerts.create({
+      header: 'Cómo querés llegar a ' + name + '?',
+      message: 'Conducción por calles: se enviarán tu posición GPS y el destino al motor online de rutas (OpenRouteService si está configurado, o OSRM). Trekking / bicicleta: usa exclusivamente los segmentos y perfiles BRouter instalados en el teléfono, sin enviar tu posición a un servicio de ruteo externo.',
+      buttons: [
+        {text: 'Cancelar', role: 'cancel'},
+        {text: 'Conducir por calles · online', handler: () => { void this.navigateOnlineToCoordinates(name, latitude, longitude); }},
+        {text: 'Trekking / bicicleta · BRouter offline', handler: () => { void this.navigateOfflineToCoordinates(name, latitude, longitude, activities); }},
+      ],
+    });
+    await alert.present();
+  }
+
+  private async navigateOnlineToCoordinates(name: string, latitude: number, longitude: number): Promise<void> {
+    this.navigationStatusText = 'Obteniendo GPS y calculando ruta de calles online…';
+    try {
+      const current = await this.geolocation.getCurrentPosition();
+      if (!Number.isFinite(current.l) || !Number.isFinite(current.n)) throw new Error('No se pudo obtener una posición GPS válida.');
+      const routes = await this.tripPlanning.calculateDrivingRoutes(
+        {latitude: current.l, longitude: current.n}, {latitude, longitude}, 1,
+      );
+      const route = routes[0];
+      if (!route || route.geometry.coordinates.length < 2) throw new Error('El motor online no devolvió una ruta navegable hasta el destino.');
+      const points = route.geometry.coordinates.map(([longitudeValue, latitudeValue]) => ({
+        lat: Number(latitudeValue), lng: Number(longitudeValue),
+      }));
+      await this.navigation.startRoute('Hacia ' + name, [points], route.turnHints ?? []);
+      this.navigationStatusText = 'Navegación por calles iniciada hacia ' + name + '. ' +
+        (route.turnHints?.length ? route.turnHints.length + ' indicaciones de giro cargadas.' : 'El navegador usará las curvas detectadas en la geometría.');
+    } catch (error) {
+      this.navigationStatusText = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  private async navigateOfflineToCoordinates(
+    name: string,
+    latitude: number,
+    longitude: number,
+    activities: string[],
+  ): Promise<void> {
+    this.navigationStatusText = 'Obteniendo ubicación GPS y comprobando la cobertura BRouter offline…';
     try {
       if (!this.brouter.isSupported()) {
         throw new Error('La navegación offline a destinos está disponible en Android.');

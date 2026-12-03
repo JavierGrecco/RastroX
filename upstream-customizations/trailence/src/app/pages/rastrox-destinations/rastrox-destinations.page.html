@@ -235,7 +235,7 @@
                   }
                   <p class="source-url">Fuente: {{place.sources[0]?.name}} · {{place.sources[0]?.url}}</p>
                   @if (place.latitude !== undefined && place.longitude !== undefined) {
-                    <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}})</p>
+                    <p>Coordenadas {{place.latitude}}, {{place.longitude}} ({{place.coordinateAccuracy}} · {{place.coordinateSource}})</p>
                   }
                 </div>
               </details>
@@ -245,9 +245,10 @@
                 <ion-icon name="star"></ion-icon>
               </ion-button>
               @if (place.latitude !== undefined && place.longitude !== undefined) {
-                <ion-button fill="clear" (click)="navigateToCoordinates(place.name, place.latitude, place.longitude, place.activities)" aria-label="Navegar a este lugar con GPS y voz offline">
-                  <ion-icon name="navigate-circle"></ion-icon>
-                </ion-button>
+                <ion-button fill="clear" (click)="goToCatalogPlace(place)" aria-label="Mostrar este lugar en el mapa"><ion-icon name="locate"></ion-icon></ion-button>
+                <ion-button fill="clear" (click)="navigateToCoordinates(place.name, place.latitude, place.longitude, place.activities)" aria-label="Iniciar navegación guiada a este lugar"><ion-icon name="navigate-circle"></ion-icon></ion-button>
+              } @else {
+                <ion-button fill="clear" [disabled]="!!catalogLocationBusyId" (click)="locateCatalogPlace(place)" aria-label="Buscar coordenadas del lugar"><ion-icon name="search"></ion-icon></ion-button>
               }
               <ion-button fill="clear" (click)="addCatalogPlace(place)" aria-label="Incorporar a mis destinos">
                 <ion-icon name="bookmark"></ion-icon>
@@ -256,7 +257,7 @@
           </ion-item>
         }
       </ion-list>
-      <p class="catalog-disclaimer">El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma. Las coordenadas que cargues se guardan en tu copia personal de esta ficha y se muestran en adelante, sin crear duplicados.</p>
+      <p class="catalog-disclaimer">Los atractivos sin coordenadas muestran la acción Buscar ubicación; el resultado se consulta en Photon / OpenStreetMap y requiere tu confirmación antes de guardarse como aproximado. El acceso, los horarios, los senderos y los servicios pueden cambiar por clima, crecidas, mantenimiento o permisos privados. Confirmá antes de viajar. RastroX no presenta un lugar como abierto si la fuente no lo confirma. Las coordenadas que cargues se guardan en tu copia personal de esta ficha y se muestran en adelante, sin crear duplicados.</p>
       }
     </section>
     }
