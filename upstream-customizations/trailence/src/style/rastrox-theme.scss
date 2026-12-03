@@ -8,6 +8,7 @@
   --rastrox-theme-muted-text: #505a52;
   --rastrox-theme-surface: #ffffff;
   --rastrox-theme-surface-text: #1c211d;
+  --rastrox-theme-outline: #dbe4dc;
   --rastrox-theme-primary: #176a38;
   --rastrox-theme-primary-contrast: #ffffff;
   --rastrox-state-success-text: #166534;
@@ -73,6 +74,7 @@
   --rastrox-theme-muted-text: #c3c7c4;
   --rastrox-theme-surface: #202020;
   --rastrox-theme-surface-text: #ffffff;
+  --rastrox-theme-outline: #35443b;
   --rastrox-theme-primary: #72d7c5;
   --rastrox-theme-primary-contrast: #10211b;
   --rastrox-state-success-text: #7ee2a1;
@@ -136,6 +138,7 @@
   --rastrox-theme-muted-text: #55594f;
   --rastrox-theme-surface: #f4efe3;
   --rastrox-theme-surface-text: #262820;
+  --rastrox-theme-outline: #d4ccbd;
   --rastrox-theme-primary: #245f3b;
   --rastrox-theme-primary-contrast: #ffffff;
   --rastrox-state-success-text: #1e6739;
@@ -341,4 +344,97 @@ ion-button::part(native):focus-visible {
   ion-button::part(native):focus-visible {
     outline: 2px solid Highlight;
   }
+}
+
+
+/* Shared RastroX surfaces: quiet elevation and consistent map controls. */
+.rastrox-settings-page,
+.rastrox-trips-page {
+  color: var(--rastrox-theme-foreground, var(--ion-text-color));
+}
+
+.rastrox-settings-page .settings-section,
+.rastrox-trips-page ion-card {
+  border: 1px solid var(--rastrox-theme-outline, rgba(var(--ion-text-color-rgb), 0.14));
+  box-shadow: 0 6px 22px rgba(18, 36, 24, 0.06);
+}
+
+body.dark-theme .rastrox-settings-page .settings-section,
+body.dark-theme .rastrox-trips-page ion-card {
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.2);
+}
+
+body:not(.dark-map) app-map app-toolbar,
+body:not(.dark-map) div.map-full-screen app-toolbar {
+  background: var(--rastrox-theme-surface, var(--ion-card-background)) !important;
+  color: var(--rastrox-theme-surface-text, var(--ion-text-color));
+  border: 1px solid var(--rastrox-theme-outline, rgba(var(--ion-text-color-rgb), 0.18)) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 26px rgba(14, 28, 19, 0.18);
+  backdrop-filter: blur(14px) saturate(1.12);
+}
+
+app-map .map-left-controls-container app-toolbar .toolbar-item,
+app-map .map-right-controls-container app-toolbar .toolbar-item,
+div.map-full-screen .map-left-controls-container app-toolbar .toolbar-item,
+div.map-full-screen .map-right-controls-container app-toolbar .toolbar-item {
+  box-sizing: border-box;
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+  min-height: 48px;
+  padding: 6px 4px !important;
+  border-radius: 12px;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+app-map .map-left-controls-container app-toolbar .toolbar-item:active,
+app-map .map-right-controls-container app-toolbar .toolbar-item:active,
+div.map-full-screen .map-left-controls-container app-toolbar .toolbar-item:active,
+div.map-full-screen .map-right-controls-container app-toolbar .toolbar-item:active {
+  transform: scale(0.96);
+}
+
+app-map div.leaflet-control-container div.leaflet-control.leaflet-control-button,
+div.map-full-screen div.leaflet-control-container div.leaflet-control.leaflet-control-button {
+  border: 1px solid var(--rastrox-theme-outline, rgba(0, 0, 0, 0.18));
+  border-radius: 13px;
+  box-shadow: 0 5px 18px rgba(14, 28, 19, 0.16);
+  overflow: hidden;
+}
+
+app-map div.leaflet-control-container div.leaflet-control.leaflet-control-button:hover,
+div.map-full-screen div.leaflet-control-container div.leaflet-control.leaflet-control-button:hover {
+  border-color: var(--ion-color-primary);
+}
+
+ion-modal app-map-layer-selection .layer.as-button {
+  border-radius: 14px !important;
+  padding: 7px !important;
+  background: var(--rastrox-theme-surface, var(--ion-card-background));
+  border: 1px solid var(--rastrox-theme-outline, rgba(var(--ion-text-color-rgb), 0.16)) !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+ion-modal app-map-layer-selection .layer.as-button.selected {
+  border: 2px solid var(--ion-color-primary) !important;
+  background: rgba(var(--ion-color-primary-rgb), 0.09) !important;
+}
+
+ion-action-sheet.rastrox-navigation-sheet {
+  --background: var(--rastrox-theme-surface, var(--ion-card-background));
+  --backdrop-opacity: 0.38;
+  --button-background: var(--rastrox-theme-surface, var(--ion-card-background));
+  --button-background-activated: rgba(var(--ion-color-primary-rgb), 0.1);
+  --button-color: var(--rastrox-theme-foreground, var(--ion-text-color));
+  --button-font-size: 16px;
+  --button-font-weight: 600;
+  --button-height: 56px;
+  --border-radius: 20px;
+}
+
+ion-alert.rastrox-profile-alert {
+  --backdrop-opacity: 0.38;
+  --background: var(--rastrox-theme-surface, var(--ion-card-background));
+  --max-width: min(92vw, 460px);
 }

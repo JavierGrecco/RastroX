@@ -10,6 +10,10 @@ CUSTOMIZER = ROOT / "scripts/apply_tts_customizations.py"
 BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
 LAUNCH_BASELINE = ROOT / "scripts/validate_android_launch_baseline.py"
 BUILD_SCRIPT = ROOT / "scripts/rastrox.sh"
+SETTINGS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.html"
+SETTINGS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.ts"
+TRIPS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.html"
+NAVIGATION_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/map/tools/rastrox-navigation-tool.ts"
 
 
 def _hex_rgb(value: str) -> tuple[float, float, float]:
@@ -51,6 +55,10 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.branding_customizer = BRANDING_CUSTOMIZER.read_text(encoding="utf-8")
         cls.launch_baseline = LAUNCH_BASELINE.read_text(encoding="utf-8")
         cls.build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
+        cls.settings_html = SETTINGS_HTML.read_text(encoding="utf-8")
+        cls.settings_ts = SETTINGS_TS.read_text(encoding="utf-8")
+        cls.trips_html = TRIPS_HTML.read_text(encoding="utf-8")
+        cls.navigation_tool = NAVIGATION_TOOL.read_text(encoding="utf-8")
 
     def test_all_three_manual_palettes_meet_wcag_aa_for_text_and_controls(self) -> None:
         required = {
@@ -175,6 +183,33 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("targetSdkVersion", self.launch_baseline)
         self.assertIn("targetSdkVersion:'36'", self.build_script)
 
+
+
+    def test_rastrox_settings_exposes_the_shared_four_mode_theme_preference(self) -> None:
+        self.assertIn("appearance.preferences.theme", self.settings_html)
+        for theme in ("LIGHT", "INTERMEDIATE", "DARK", "SYSTEM"):
+            self.assertIn(f'value="{theme}"', self.settings_html)
+        self.assertIn("this.appearance.setTheme", self.settings_ts)
+        self.assertIn("PreferencesService", self.settings_ts)
+
+    def test_map_controls_use_theme_surfaces_and_accessible_touch_targets(self) -> None:
+        self.assertIn("min-width: 48px", self.theme_source)
+        self.assertIn("min-height: 48px", self.theme_source)
+        self.assertIn("var(--rastrox-theme-surface", self.theme_source)
+        self.assertIn("backdrop-filter: blur", self.theme_source)
+        self.assertIn("leaflet-control-button", self.theme_source)
+
+    def test_trip_transport_modes_are_descriptive_and_accessible(self) -> None:
+        self.assertIn("travel-mode-option", self.trips_html)
+        self.assertIn('[attr.aria-pressed]', self.trips_html)
+        for mode in ("driving-car", "cycling-regular", "foot-walking", "kayak"):
+            self.assertIn(f"selectTravelMode('{mode}')", self.trips_html)
+
+    def test_navigation_choices_use_themable_action_sheets(self) -> None:
+        self.assertIn("ActionSheetController", self.navigation_tool)
+        self.assertIn("rastrox-navigation-sheet", self.navigation_tool)
+        self.assertIn("Comenzar actividad GPS", self.navigation_tool)
+        self.assertIn("Navegación en vivo", self.navigation_tool)
 
 if __name__ == "__main__":
     unittest.main()

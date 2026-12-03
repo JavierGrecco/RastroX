@@ -43,3 +43,17 @@ La inspección visual final debe hacerse al menos en:
 Comprobar especialmente que no haya textos truncados, etiquetas ocultas, controles debajo del panel de navegación, botones pequeños, fondos que desaparecen sobre la cartografía, diálogos con texto ilegible ni pantallas que mezclen colores de temas.
 
 **No se declara aprobada la inspección visual de todas las pantallas hasta completar este recorrido en los dispositivos objetivo.** La CI valida los tokens, el contraste de las parejas declaradas y que la app compile; el comportamiento de cada pantalla, dispositivo y modo de mapa requiere esta revisión manual.
+
+
+## Actualización de experiencia visual — 3 de diciembre de 2026
+
+La revisión visual agregó una primera capa de coherencia entre Ajustes, mapa, planificador y navegación GPS:
+
+- El selector de apariencia está también visible desde Ajustes de RastroX y utiliza la misma preferencia global de Trailence; no crea una segunda configuración. Incluye Claro, Intermedio, Oscuro y Sistema.
+- Las tres paletas existentes se mantienen y ganan tokens compartidos de borde y superficie elevada. La cartografía conserva su modo claro/oscuro independiente del tema de la aplicación.
+- Los controles verticales del mapa ganan objetivos táctiles de 48 px, superficies con borde y sombra suaves; los controles Leaflet y las fichas de capas adoptan los tokens del tema.
+- El selector de transporte del Planificador pasa a cuatro tarjetas descriptivas seleccionables: Auto, Bicicleta, A pie y Kayak.
+- Los menús para iniciar actividad y controlar la navegación pasan a hojas de acciones con iconos y jerarquía visual; el panel GPS flotante mejora separación, lectura y botones de 48 px.
+- Se amplían las verificaciones estáticas para que el selector use PreferencesService, que los cuatro perfiles sigan disponibles y que las superficies del mapa respeten los tokens de tema.
+
+Esta actualización no certifica que todas las pantallas hayan quedado visualmente aprobadas. No se ejecutaron las pruebas ni se generó APK en este cambio. Queda pendiente revisar manualmente mapas, pantallas completas y controles con texto ampliado, orientación horizontal y los cuatro modos de apariencia en teléfonos Android reales.

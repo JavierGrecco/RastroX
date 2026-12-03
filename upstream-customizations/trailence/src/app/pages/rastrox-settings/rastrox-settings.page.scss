@@ -1,6 +1,116 @@
-.rastrox-settings-page { max-width: 850px; margin: 0 auto; padding: 20px 14px 40px; }
-h1 { font-size: 28px; margin-bottom: 6px; }
-p { color: var(--ion-color-medium); line-height: 1.45; font-size: 13px; }
-.settings-section { margin-top: 24px; padding-top: 8px; border-top: 1px solid var(--ion-color-step-150); }
-.settings-section h2 { font-size: 18px; }
-.settings-actions { display: grid; gap: 8px; margin-top: 24px; }
+.rastrox-settings-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 18px 14px 44px;
+}
+
+.rastrox-settings-page > h1 {
+  font-size: clamp(25px, 5.5vw, 32px);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  margin: 5px 0 8px;
+}
+
+.rastrox-settings-page > p {
+  max-width: 720px;
+  margin: 0 0 18px;
+}
+
+.rastrox-settings-page p {
+  color: var(--ion-color-medium);
+  line-height: 1.5;
+  font-size: 13px;
+}
+
+.settings-section {
+  margin-top: 18px;
+  padding: 18px 14px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 18px;
+  background: var(--rastrox-theme-surface, var(--ion-card-background));
+  box-shadow: 0 6px 22px rgba(18, 36, 24, 0.06);
+}
+
+.settings-section h2 {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  margin: 4px 0 8px;
+}
+
+.section-kicker {
+  color: var(--ion-color-primary);
+  font-size: 10px;
+  letter-spacing: .14em;
+  font-weight: 750;
+}
+
+.appearance-settings ion-segment {
+  margin-top: 14px;
+  padding: 4px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 16px;
+  background: var(--ion-background-color);
+}
+
+.appearance-settings ion-segment-button {
+  min-width: 74px;
+  min-height: 68px;
+  border-radius: 12px;
+  --indicator-color: var(--ion-color-primary);
+  --color-checked: var(--ion-color-primary-contrast);
+  --color: var(--ion-color-medium);
+}
+
+.appearance-settings ion-segment-button ion-icon {
+  font-size: 19px;
+  margin-bottom: 3px;
+}
+
+.appearance-settings ion-segment-button ion-label {
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.appearance-note {
+  margin: 12px 2px 0;
+  font-size: 12px !important;
+}
+
+.settings-section > ion-item {
+  --background: transparent;
+  --border-color: var(--rastrox-theme-outline, var(--ion-color-step-150));
+  --inner-padding-end: 4px;
+}
+
+.settings-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.settings-actions ion-button {
+  --border-radius: 14px;
+  min-height: 48px;
+  font-weight: 650;
+}
+
+@media (min-width: 680px) {
+  .rastrox-settings-page {
+    padding-inline: 24px;
+  }
+
+  .settings-section {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .appearance-settings ion-segment-button {
+    min-width: 62px;
+    min-height: 64px;
+  }
+
+  .appearance-settings ion-segment-button ion-label {
+    font-size: 10px;
+  }
+}

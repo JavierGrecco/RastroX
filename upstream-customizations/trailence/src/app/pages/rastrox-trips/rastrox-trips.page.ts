@@ -211,6 +211,10 @@ export class RastroxTripsPage {
     );
   }
 
+  selectTravelMode(mode: 'driving-car' | 'cycling-regular' | 'foot-walking' | 'kayak'): void {
+    this.travelMode = mode;
+  }
+
   selectRoute(route: RastroxTripRoute): void {
     this.selectedRouteId = route.id;
     this.selectedDetour = undefined;

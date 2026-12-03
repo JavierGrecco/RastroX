@@ -18,15 +18,46 @@
           <ion-label position="stacked">Destino</ion-label>
           <ion-input [(ngModel)]="destinationText" placeholder="Ej. Bombinhas, Santa Catarina, Brasil"></ion-input>
         </ion-item>
-        <ion-item>
-          <ion-label position="stacked">Medio de transporte / actividad</ion-label>
-          <ion-select [(ngModel)]="travelMode" interface="popover">
-            <ion-select-option value="driving-car">Auto · sentidos de circulación</ion-select-option>
-            <ion-select-option value="cycling-regular">Bicicleta · calles y ciclovías</ion-select-option>
-            <ion-select-option value="foot-walking">Caminando · senderos y calles peatonales</ion-select-option>
-            <ion-select-option value="kayak">Kayak · usar track fluvial / GPS libre</ion-select-option>
-          </ion-select>
-        </ion-item>
+        <section class="travel-mode-picker" aria-labelledby="travel-mode-title">
+          <div class="travel-mode-heading">
+            <h3 id="travel-mode-title">¿Cómo vas a viajar?</h3>
+            <p>El perfil adapta el cálculo y las mediciones a tu actividad.</p>
+          </div>
+          <div class="travel-mode-options" role="group" aria-label="Medio de transporte">
+            <button type="button" class="travel-mode-option"
+              [class.selected]="travelMode === 'driving-car'"
+              [attr.aria-pressed]="travelMode === 'driving-car'"
+              (click)="selectTravelMode('driving-car')">
+              <span class="travel-mode-icon"><ion-icon name="car"></ion-icon></span>
+              <span class="travel-mode-copy"><strong>Auto</strong><small>Calles y carreteras</small></span>
+              @if (travelMode === 'driving-car') { <ion-icon class="travel-mode-check" name="checkmark-circle"></ion-icon> }
+            </button>
+            <button type="button" class="travel-mode-option"
+              [class.selected]="travelMode === 'cycling-regular'"
+              [attr.aria-pressed]="travelMode === 'cycling-regular'"
+              (click)="selectTravelMode('cycling-regular')">
+              <span class="travel-mode-icon"><ion-icon name="bicycle"></ion-icon></span>
+              <span class="travel-mode-copy"><strong>Bicicleta</strong><small>Calles y ciclovías</small></span>
+              @if (travelMode === 'cycling-regular') { <ion-icon class="travel-mode-check" name="checkmark-circle"></ion-icon> }
+            </button>
+            <button type="button" class="travel-mode-option"
+              [class.selected]="travelMode === 'foot-walking'"
+              [attr.aria-pressed]="travelMode === 'foot-walking'"
+              (click)="selectTravelMode('foot-walking')">
+              <span class="travel-mode-icon"><ion-icon name="walk"></ion-icon></span>
+              <span class="travel-mode-copy"><strong>A pie</strong><small>Senderos y calles peatonales</small></span>
+              @if (travelMode === 'foot-walking') { <ion-icon class="travel-mode-check" name="checkmark-circle"></ion-icon> }
+            </button>
+            <button type="button" class="travel-mode-option"
+              [class.selected]="travelMode === 'kayak'"
+              [attr.aria-pressed]="travelMode === 'kayak'"
+              (click)="selectTravelMode('kayak')">
+              <span class="travel-mode-icon"><ion-icon name="boat-outline"></ion-icon></span>
+              <span class="travel-mode-copy"><strong>Kayak</strong><small>Track fluvial o GPS libre</small></span>
+              @if (travelMode === 'kayak') { <ion-icon class="travel-mode-check" name="checkmark-circle"></ion-icon> }
+            </button>
+          </div>
+        </section>
         <ion-item lines="none">
           <ion-label class="ion-text-wrap">
             <h3>Consultas externas</h3>

@@ -4,6 +4,34 @@
     <h1>Servicios, IA y privacidad</h1>
     <p>Configura varios proveedores para que RastroX pueda cambiar de uno a otro cuando haya límites, fallos o saldo agotado. Las claves no se guardan en Git ni en localStorage: se cifran en Android Keystore.</p>
 
+    <section class="settings-section appearance-settings">
+      <div class="section-kicker">PERSONALIZACIÓN</div>
+      <h2>Apariencia de RastroX</h2>
+      <p>Elegí el estilo visual de la aplicación. El cambio se aplica al instante y se guarda con tus preferencias.</p>
+      <ion-segment aria-label="Tema visual de RastroX" mode="ios"
+        [value]="appearance.preferences.theme"
+        (ionChange)="setTheme($event.detail.value)"
+        [scrollable]="true">
+        <ion-segment-button value="LIGHT" layout="icon-top">
+          <ion-icon name="sunny"></ion-icon>
+          <ion-label>Claro</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="INTERMEDIATE" layout="icon-top">
+          <ion-icon name="partly-sunny"></ion-icon>
+          <ion-label>Intermedio</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="DARK" layout="icon-top">
+          <ion-icon name="moon"></ion-icon>
+          <ion-label>Oscuro</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="SYSTEM" layout="icon-top">
+          <ion-icon name="phone-portrait"></ion-icon>
+          <ion-label>Sistema</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+      <p class="appearance-note">Sistema sigue el aspecto configurado en Android. El estilo claro u oscuro de la cartografía se controla aparte desde el propio mapa.</p>
+    </section>
+
     <section class="settings-section">
       <h2>Prioridad de proveedores IA</h2>
       <p>Orden recomendado: alternativas gratuitas primero y opciones pagas al final. Podés cambiarlo.</p>
