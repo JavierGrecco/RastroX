@@ -133,9 +133,10 @@ export function mapOpenRouteServiceTurnType(value: unknown): string | undefined 
     3: 'TSHR',
     4: 'TSLL',
     5: 'TSLR',
-    6: 'C',
+    // ORS type 6 is a straight continuation, not a turn cue.
+    // Type 7 enters the roundabout and carries its exit number. Type 8 exits
+    // the same roundabout, so emitting RNDB again would announce that exit twice.
     7: 'RNDB',
-    8: 'RNDB',
     9: 'TU',
     12: 'KL',
     13: 'KR',
