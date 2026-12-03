@@ -78,6 +78,12 @@ public class RastroxNavigationService extends Service {
   static final String KEY_CURRENT_LON = "current_lon";
   static final String KEY_CURRENT_ACCURACY = "current_accuracy";
   static final String KEY_CURRENT_FIX_TIME = "current_fix_time";
+  static final String KEY_ACTIVITY_TYPE = "activity_type";
+  static final String KEY_DISTANCE_COVERED = "distance_covered";
+  static final String KEY_CURRENT_SPEED = "current_speed_mps";
+  static final String KEY_AVERAGE_SPEED = "average_speed_mps";
+  static final String KEY_MOVING_TIME = "moving_time_seconds";
+  static final String KEY_ROUTE_MEASURED_DISTANCE = "route_measured_distance";
 
   private static final String CHANNEL_ID = "rastrox-live-navigation";
   private static final int NOTIFICATION_ID = 48321;
@@ -90,7 +96,6 @@ public class RastroxNavigationService extends Service {
   private static final double TURN_NOW_METERS = 45.0;
   private static final double TURN_PASSED_GRACE_METERS = 50.0;
   private static final double ARRIVAL_METERS = 22.0;
-  private static final double ACTIVITY_SPLIT_METERS = 1000.0;
 
   private final Set<String> preannouncedCues = new HashSet<>();
   private final Set<String> completedCues = new HashSet<>();
@@ -99,6 +104,7 @@ public class RastroxNavigationService extends Service {
   private TextToSpeech textToSpeech;
   private RastroxNavigationEngine.Route route;
   private String mode = "route";
+  private RastroxActivityMetrics.Type activityType = RastroxActivityMetrics.Type.WALKING;
   private String sessionName = "Recorrido";
   private String pendingSpeech;
   private String lastInstruction = "Seguí el recorrido marcado.";
@@ -118,6 +124,12 @@ public class RastroxNavigationService extends Service {
   private double activityDistanceMeters;
   private double nextActivitySplitMeters = ACTIVITY_SPLIT_METERS;
   private long lastNotificationAt;
+  private double activityMovingTimeSeconds;
+  private double activityCurrentSpeedMetersPerSecond;
+  private double activitySmoothedSpeedMetersPerSecond;
+  private double routeMovingTimeSeconds;
+  private double routeCurrentSpeedMetersPerSecond;
+  private double routeMeasuredDistanceMeters;
 
   private android.content.SharedPreferences preferences() {
     return getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -170,6 +182,11 @@ public class RastroxNavigationService extends Service {
       );
       sessionName = safeName(intent.getStringExtra("name"));
       mode = "activity".equals(intent.getStringExtra("mode")) ? "activity" : "route";
+      String requestedActivityType = intent.getStringExtra(KEY_ACTIVITY_TYPE);
+      if (requestedActivityType == null || requestedActivityType.trim().isEmpty()) {
+        requestedActivityType = "activity".equals(mode) ? "walking" : "driving";
+      }
+      activityType = RastroxActivityMetrics.from(requestedActivityType);
       speechLanguage = "es-419";
       String segmentsJson = intent.getStringExtra(KEY_SEGMENTS);
       if (segmentsJson == null) segmentsJson = "[]";
@@ -190,13 +207,25 @@ public class RastroxNavigationService extends Service {
       completedCues.clear();
       lastActivityLocation = null;
       activityDistanceMeters = 0;
-      nextActivitySplitMeters = ACTIVITY_SPLIT_METERS;
+      nextActivitySplitMeters = activityType.splitDistanceMeters;
+      activityMovingTimeSeconds = 0;
+      activityCurrentSpeedMetersPerSecond = 0;
+      activitySmoothedSpeedMetersPerSecond = 0;
+      routeMovingTimeSeconds = 0;
+      routeCurrentSpeedMetersPerSecond = 0;
+      routeMeasuredDistanceMeters = 0;
       lastInstruction = "Seguí el recorrido marcado.";
       preferences().edit()
         .putBoolean(KEY_ACTIVE, true)
         .putBoolean(KEY_PAUSED, false)
         .putString(KEY_NAME, sessionName)
         .putString(KEY_MODE, mode)
+        .putString(KEY_ACTIVITY_TYPE, activityType.id)
+        .putFloat(KEY_DISTANCE_COVERED, 0f)
+        .putFloat(KEY_CURRENT_SPEED, 0f)
+        .putFloat(KEY_AVERAGE_SPEED, 0f)
+        .putFloat(KEY_MOVING_TIME, 0f)
+        .putFloat(KEY_ROUTE_MEASURED_DISTANCE, 0f)
         .putString(KEY_LANGUAGE, speechLanguage)
         .putString(KEY_SEGMENTS, segmentsJson)
         .putString(KEY_TURN_HINTS, turnHintsJson)
@@ -231,6 +260,18 @@ public class RastroxNavigationService extends Service {
       );
       sessionName = safeName(preferences().getString(KEY_NAME, "Recorrido"));
       mode = "activity".equals(preferences().getString(KEY_MODE, "route")) ? "activity" : "route";
+      String savedActivityType = preferences().getString(KEY_ACTIVITY_TYPE, null);
+      if (savedActivityType == null || savedActivityType.trim().isEmpty()) {
+        savedActivityType = "activity".equals(mode) ? "walking" : "driving";
+      }
+      activityType = RastroxActivityMetrics.from(savedActivityType);
+      activityDistanceMeters = Math.max(0, preferences().getFloat(KEY_DISTANCE_COVERED, 0f));
+      activityCurrentSpeedMetersPerSecond = Math.max(0, preferences().getFloat(KEY_CURRENT_SPEED, 0f));
+      activityMovingTimeSeconds = Math.max(0, preferences().getFloat(KEY_MOVING_TIME, 0f));
+      activitySmoothedSpeedMetersPerSecond = activityCurrentSpeedMetersPerSecond;
+      routeMovingTimeSeconds = activityMovingTimeSeconds;
+      routeMeasuredDistanceMeters = Math.max(0, preferences().getFloat(KEY_ROUTE_MEASURED_DISTANCE, 0f));
+      nextActivitySplitMeters = (Math.floor(activityDistanceMeters / activityType.splitDistanceMeters) + 1) * activityType.splitDistanceMeters;
       speechLanguage = "es-419";
       paused = preferences().getBoolean(KEY_PAUSED, false);
       lastDistanceAlongMeters = Math.max(0.0, preferences().getFloat(KEY_DISTANCE_ALONG, 0f));
@@ -462,9 +503,13 @@ public class RastroxNavigationService extends Service {
       return;
     }
     long fixTimeMs = location.getTime();
-    double maximumForwardMeters = maximumPlausibleAdvanceMeters(location);
-    double previousAlongMeters = lastAcceptedLocationTimeMs > 0L
-      ? lastDistanceAlongMeters : Double.NaN;
+    boolean firstRouteFix = lastAcceptedLocationTimeMs <= 0L;
+    double maximumForwardMeters = firstRouteFix
+      ? 300.0
+      : maximumPlausibleAdvanceMeters(location);
+    double previousAlongMeters = firstRouteFix ? 0.0 : lastDistanceAlongMeters;
+    double previousAcceptedAlongMeters = lastDistanceAlongMeters;
+    long previousAcceptedFixTimeMs = lastAcceptedLocationTimeMs;
     RastroxNavigationEngine.Guidance guidance = RastroxNavigationEngine.evaluate(
       route,
       new RastroxNavigationEngine.Point(location.getLatitude(), location.getLongitude()),
@@ -475,6 +520,8 @@ public class RastroxNavigationService extends Service {
     if (guidance.progressWindowMatched && guidance.distanceFromRouteMeters <= OFF_ROUTE_ENTER_METERS) {
       lastAcceptedLocationTimeMs = fixTimeMs > 0L ? fixTimeMs : System.currentTimeMillis();
       lastDistanceAlongMeters = Math.max(lastDistanceAlongMeters, guidance.distanceAlongRouteMeters);
+      updateRouteMetrics(lastDistanceAlongMeters, lastAcceptedLocationTimeMs,
+        previousAcceptedAlongMeters, previousAcceptedFixTimeMs, location.getAccuracy());
     }
 
     if (guidance.distanceFromRouteMeters > OFF_ROUTE_ENTER_METERS) {
@@ -510,13 +557,26 @@ public class RastroxNavigationService extends Service {
     preferences().edit()
       .putBoolean(KEY_OFF_ROUTE, offRoute)
       .putFloat(KEY_DISTANCE_REMAINING, (float) guidance.distanceRemainingMeters)
+      .putFloat(KEY_DISTANCE_COVERED, (float) lastDistanceAlongMeters)
+      .putFloat(KEY_CURRENT_SPEED, (float) routeCurrentSpeedMetersPerSecond)
+      .putFloat(KEY_AVERAGE_SPEED, (float) averageRouteSpeed())
+      .putFloat(KEY_MOVING_TIME, (float) routeMovingTimeSeconds)
+      .putFloat(KEY_ROUTE_MEASURED_DISTANCE, (float) routeMeasuredDistanceMeters)
       .putFloat(KEY_PROGRESS, (float) guidance.progress)
       .putFloat(KEY_DISTANCE_ALONG, (float) lastDistanceAlongMeters)
       .putLong(KEY_LAST_GPS_TIME, lastAcceptedLocationTimeMs)
       .apply();
-    publishCurrent(offRoute ? "off-route" : "on-route",
-      offRoute ? "Posible desvío · " + formatMeters(guidance.distanceFromRouteMeters) + " fuera del trazado" :
-        "En recorrido · " + formatMeters(guidance.distanceRemainingMeters) + " restantes");
+    boolean waitingForRouteStart = firstRouteFix && !guidance.progressWindowMatched &&
+      guidance.distanceFromRouteMeters <= OFF_ROUTE_ENTER_METERS;
+    String routeSummary = waitingForRouteStart
+      ? "Estás cerca del trazado, pero no del punto de inicio. Acercate al comienzo para seguir el recorrido en sentido inicio → fin."
+      : offRoute
+        ? "Posible desvío · " + formatMeters(guidance.distanceFromRouteMeters) + " fuera del trazado"
+        : "En recorrido · " + formatMeters(guidance.distanceRemainingMeters) + " restantes · " +
+          RastroxActivityMetrics.label(activityType) + " · " +
+          RastroxActivityMetrics.measurement(activityType, routeCurrentSpeedMetersPerSecond) +
+          " · promedio " + RastroxActivityMetrics.measurement(activityType, averageRouteSpeed());
+    publishCurrent(waitingForRouteStart ? "waiting-route-start" : (offRoute ? "off-route" : "on-route"), routeSummary);
     if (System.currentTimeMillis() - lastNotificationAt > 15000L) {
       lastNotificationAt = System.currentTimeMillis();
       updateNotification(offRoute ? "Posible desvío · " + formatMeters(guidance.distanceFromRouteMeters) :
@@ -530,9 +590,10 @@ public class RastroxNavigationService extends Service {
     if (elapsedMs <= 0L) return 80.0;
     double elapsedSeconds = Math.min(300.0, elapsedMs / 1000.0);
     double accuracy = location.hasAccuracy() ? Math.min(60.0, location.getAccuracy()) : 30.0;
-    // 25 m/s accommodates fast cycling while bounding impossible jumps at
-    // crossings. Accuracy contributes a small margin without controlling cues.
-    return Math.min(7500.0, Math.max(80.0, elapsedSeconds * 25.0 + accuracy * 1.5 + 20.0));
+    // The maximum plausible advance follows the selected activity profile.
+    // Accuracy contributes a small margin without controlling turn cues.
+    return Math.min(7500.0, Math.max(80.0,
+      elapsedSeconds * activityType.maximumSpeedMetersPerSecond + accuracy * 1.5 + 20.0));
   }
 
   private void announceNextTurn(double distanceAlongMeters) {
@@ -561,26 +622,79 @@ public class RastroxNavigationService extends Service {
   private void processActivityLocation(Location location) {
     if (lastActivityLocation != null) {
       double distance = lastActivityLocation.distanceTo(location);
-      long elapsed = location.getTime() - lastActivityLocation.getTime();
-      if (distance >= 2.0 && distance <= 150.0 && elapsed > 0 && elapsed <= 30000L) {
+      long elapsedMs = location.getTime() - lastActivityLocation.getTime();
+      double elapsedSeconds = elapsedMs / 1000.0;
+      double accuracy = location.hasAccuracy() ? location.getAccuracy() : 30.0;
+      if (RastroxActivityMetrics.isPlausibleInterval(activityType, distance, elapsedSeconds, accuracy)) {
+        double segmentSpeed = distance / elapsedSeconds;
+        if (location.hasSpeed() && Float.isFinite(location.getSpeed()) &&
+            location.getSpeed() >= 0 && location.getSpeed() <= activityType.maximumSpeedMetersPerSecond) {
+          segmentSpeed = (segmentSpeed * 0.7) + (location.getSpeed() * 0.3);
+        }
         activityDistanceMeters += distance;
+        activityMovingTimeSeconds += elapsedSeconds;
+        activitySmoothedSpeedMetersPerSecond = activitySmoothedSpeedMetersPerSecond <= 0
+          ? segmentSpeed : activitySmoothedSpeedMetersPerSecond * 0.65 + segmentSpeed * 0.35;
+        activityCurrentSpeedMetersPerSecond = activitySmoothedSpeedMetersPerSecond;
+      } else if (elapsedMs > 10000L || elapsedMs <= 0L) {
+        activityCurrentSpeedMetersPerSecond = 0;
+        activitySmoothedSpeedMetersPerSecond = 0;
       }
     }
+    // Always re-anchor after a rejected fix; never bridge a GPS gap with a straight line.
     lastActivityLocation = new Location(location);
-    if (activityDistanceMeters >= nextActivitySplitMeters) {
-      speak("Llevás " + formatKilometers(activityDistanceMeters) + " kilómetros.");
-      nextActivitySplitMeters = (Math.floor(activityDistanceMeters / ACTIVITY_SPLIT_METERS) + 1) *
-        ACTIVITY_SPLIT_METERS;
+    while (activityDistanceMeters >= nextActivitySplitMeters) {
+      speak(activitySplitAnnouncement());
+      nextActivitySplitMeters += activityType.splitDistanceMeters;
     }
+    double averageSpeed = activityMovingTimeSeconds > 0
+      ? activityDistanceMeters / activityMovingTimeSeconds : 0;
     preferences().edit()
       .putFloat(KEY_DISTANCE_REMAINING, 0f)
       .putFloat(KEY_PROGRESS, 0f)
+      .putFloat(KEY_DISTANCE_COVERED, (float) activityDistanceMeters)
+      .putFloat(KEY_CURRENT_SPEED, (float) activityCurrentSpeedMetersPerSecond)
+      .putFloat(KEY_AVERAGE_SPEED, (float) averageSpeed)
+      .putFloat(KEY_MOVING_TIME, (float) activityMovingTimeSeconds)
       .apply();
-    publishCurrent("activity", "Actividad GPS activa · " + formatKilometers(activityDistanceMeters) + " km");
+    String summary = activitySummary(activityDistanceMeters, activityCurrentSpeedMetersPerSecond, averageSpeed);
+    publishCurrent("activity", summary);
     if (System.currentTimeMillis() - lastNotificationAt > 15000L) {
       lastNotificationAt = System.currentTimeMillis();
-      updateNotification(formatKilometers(activityDistanceMeters) + " km registrados");
+      updateNotification(summary);
     }
+  }
+
+  private void updateRouteMetrics(double distanceAlongMeters, long fixTimeMs,
+                                  double previousDistanceMeters, long previousFixTimeMs,
+                                  float accuracyMeters) {
+    if (previousFixTimeMs > 0 && fixTimeMs > previousFixTimeMs) {
+      double elapsedSeconds = (fixTimeMs - previousFixTimeMs) / 1000.0;
+      double deltaMeters = Math.max(0, distanceAlongMeters - previousDistanceMeters);
+      if (RastroxActivityMetrics.isPlausibleInterval(activityType, deltaMeters, elapsedSeconds, accuracyMeters)) {
+        routeMovingTimeSeconds += elapsedSeconds;
+        routeMeasuredDistanceMeters += deltaMeters;
+        routeCurrentSpeedMetersPerSecond = deltaMeters / elapsedSeconds;
+      } else if (elapsedSeconds > 10 || elapsedSeconds <= 0) {
+        routeCurrentSpeedMetersPerSecond = 0;
+      }
+    }
+  }
+
+  private double averageRouteSpeed() {
+    return routeMovingTimeSeconds > 0 ? routeMeasuredDistanceMeters / routeMovingTimeSeconds : 0;
+  }
+
+  private String activitySplitAnnouncement() {
+    return "Llevás " + formatKilometers(activityDistanceMeters) + " kilómetros. " +
+      RastroxActivityMetrics.measurement(activityType, activityCurrentSpeedMetersPerSecond) + ".";
+  }
+
+  private String activitySummary(double distanceMeters, double currentSpeed, double averageSpeed) {
+    return "Actividad GPS · " + RastroxActivityMetrics.label(activityType) + " · " +
+      formatKilometers(distanceMeters) + " km · " +
+      RastroxActivityMetrics.measurement(activityType, currentSpeed) + " · promedio " +
+      RastroxActivityMetrics.measurement(activityType, averageSpeed);
   }
 
   private RastroxNavigationEngine.Route parseRoute(String json, String hintsJson) throws JSONException {
@@ -705,10 +819,20 @@ public class RastroxNavigationService extends Service {
       .putBoolean(KEY_OFF_ROUTE, false)
       .putBoolean(KEY_ARRIVED, false)
       .putFloat(KEY_DISTANCE_ALONG, 0f)
+      .putFloat(KEY_DISTANCE_COVERED, 0f)
+      .putFloat(KEY_CURRENT_SPEED, 0f)
+      .putFloat(KEY_AVERAGE_SPEED, 0f)
+      .putFloat(KEY_MOVING_TIME, 0f)
+      .putFloat(KEY_ROUTE_MEASURED_DISTANCE, 0f)
       .putLong(KEY_LAST_GPS_TIME, 0L)
       .apply();
     lastDistanceAlongMeters = 0.0;
     lastAcceptedLocationTimeMs = 0L;
+    activityDistanceMeters = 0;
+    activityMovingTimeSeconds = 0;
+    activityCurrentSpeedMetersPerSecond = 0;
+    routeMovingTimeSeconds = 0;
+    routeCurrentSpeedMetersPerSecond = 0;
     publish("stopped", "Navegación finalizada.");
     stopForeground(STOP_FOREGROUND_REMOVE);
     stopSelf();
@@ -783,6 +907,11 @@ public class RastroxNavigationService extends Service {
     result.put("progress", preferences().getFloat(KEY_PROGRESS, 0f));
     result.put("offRoute", offRoute);
     result.put("arrived", arrived);
+    result.put("activityType", activityType.id);
+    result.put("distanceCoveredMeters", preferences().getFloat(KEY_DISTANCE_COVERED, 0f));
+    result.put("currentSpeedMetersPerSecond", preferences().getFloat(KEY_CURRENT_SPEED, 0f));
+    result.put("averageSpeedMetersPerSecond", preferences().getFloat(KEY_AVERAGE_SPEED, 0f));
+    result.put("movingTimeSeconds", preferences().getFloat(KEY_MOVING_TIME, 0f));
     if (preferences().contains(KEY_CURRENT_FIX_TIME)) {
       result.put("currentLatitude", preferences().getFloat(KEY_CURRENT_LAT, 0f));
       result.put("currentLongitude", preferences().getFloat(KEY_CURRENT_LON, 0f));

@@ -7,8 +7,8 @@ export class RastroxNavigationTool extends MapTool {
   constructor() {
     super();
     this.icon = 'location';
-    this.label = 'Navegación GPS';
-    this.visible = (ctx: MapToolContext) => ctx.injector.get(RastroxNavigationService).active;
+    this.label = 'Navegación GPS / Actividad';
+    this.visible = (ctx: MapToolContext) => ctx.injector.get(RastroxNavigationService).supported;
     this.execute = (ctx: MapToolContext): Observable<boolean> =>
       from(this.openControls(ctx));
   }
@@ -67,14 +67,53 @@ export class RastroxNavigationTool extends MapTool {
   private async openControls(ctx: MapToolContext): Promise<boolean> {
     const navigation = ctx.injector.get(RastroxNavigationService);
     const status = await navigation.refreshStatus();
-    if (!status.active) return true;
+    if (!status.active) {
+      const alert = await ctx.injector.get(AlertController).create({
+        header: 'Iniciar GPS por actividad',
+        message: 'Elegí el tipo de actividad. RastroX aplicará filtros de velocidad y mediciones acordes, sin convertir una grabación libre en una ruta por calles.',
+        inputs: [
+          {type: 'radio', label: 'Caminando · ritmo min/km', value: 'walking', checked: true},
+          {type: 'radio', label: 'Bicicleta · velocidad km/h', value: 'cycling'},
+          {type: 'radio', label: 'Kayak · velocidad en nudos', value: 'kayak'},
+          {type: 'radio', label: 'Auto · velocidad km/h', value: 'driving'},
+        ],
+        buttons: [
+          {text: 'Cancelar', role: 'cancel'},
+          {
+            text: 'Iniciar GPS',
+            handler: async (value: 'walking' | 'cycling' | 'kayak' | 'driving') => {
+              try {
+                const labels = {walking: 'Caminata', cycling: 'Bicicleta', kayak: 'Kayak', driving: 'Auto'};
+                await navigation.startActivity('Actividad GPS · ' + labels[value], value);
+                const toast = await ctx.injector.get(ToastController).create({
+                  message: 'GPS iniciado · ' + labels[value] + '. Las mediciones usarán las unidades de esa actividad.', duration: 4500,
+                });
+                await toast.present();
+                return true;
+              } catch (error) {
+                const toast = await ctx.injector.get(ToastController).create({
+                  message: error instanceof Error ? error.message : String(error), color: 'danger', duration: 5000,
+                });
+                await toast.present();
+                return false;
+              }
+            },
+          },
+        ],
+      });
+      await alert.present();
+      return true;
+    }
 
     const alert = await ctx.injector.get(AlertController).create({
       header: 'Navegación en vivo',
       message: [
         status.name,
         status.paused ? 'Seguimiento pausado.' : 'GPS activo.',
-        status.instruction || status.message,
+        status.message || status.instruction,
+        status.distanceCoveredMeters > 0
+          ? 'Distancia ' + (status.distanceCoveredMeters / 1000).toFixed(2) + ' km.'
+          : '',
         status.voiceAvailable
           ? 'Voz offline en español latinoamericano disponible.'
           : 'Falta instalar una voz offline de español latinoamericano en Android.',

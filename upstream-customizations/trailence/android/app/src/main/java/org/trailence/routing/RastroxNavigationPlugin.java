@@ -50,6 +50,11 @@ public class RastroxNavigationPlugin extends Plugin {
       }
 
       String mode = "activity".equals(call.getString("mode")) ? "activity" : "route";
+      String activityType = call.getString("activityType");
+      if (activityType == null || activityType.trim().isEmpty()) {
+        activityType = "activity".equals(mode) ? "walking" : "driving";
+      }
+      activityType = RastroxActivityMetrics.from(activityType).id;
       String name = call.getString("name");
       if (name == null || name.trim().isEmpty()) name = "Recorrido";
       JSONArray segments = call.getData().optJSONArray("segments");
@@ -77,6 +82,7 @@ public class RastroxNavigationPlugin extends Plugin {
       service.setAction(RastroxNavigationService.ACTION_START);
       service.putExtra("name", name == null ? "Recorrido" : name);
       service.putExtra("mode", mode);
+      service.putExtra(RastroxNavigationService.KEY_ACTIVITY_TYPE, activityType);
       service.putExtra(RastroxNavigationService.KEY_SEGMENTS, segmentsJson);
       service.putExtra(RastroxNavigationService.KEY_TURN_HINTS, turnHintsJson);
       ContextCompat.startForegroundService(getContext(), service);
@@ -192,7 +198,8 @@ public class RastroxNavigationPlugin extends Plugin {
     result.put("active", prefs.getBoolean(RastroxNavigationService.KEY_ACTIVE, false));
     result.put("paused", prefs.getBoolean(RastroxNavigationService.KEY_PAUSED, false));
     result.put("name", prefs.getString(RastroxNavigationService.KEY_NAME, ""));
-    result.put("mode", prefs.getString(RastroxNavigationService.KEY_MODE, "route"));
+    String mode = prefs.getString(RastroxNavigationService.KEY_MODE, "route");
+    result.put("mode", mode);
     result.put("language", "es-419");
     result.put("voiceAvailable", prefs.getBoolean(RastroxNavigationService.KEY_VOICE_AVAILABLE, false));
     result.put("instruction", prefs.getString(RastroxNavigationService.KEY_INSTRUCTION, ""));
@@ -200,6 +207,11 @@ public class RastroxNavigationPlugin extends Plugin {
     result.put("progress", prefs.getFloat(RastroxNavigationService.KEY_PROGRESS, 0f));
     result.put("offRoute", prefs.getBoolean(RastroxNavigationService.KEY_OFF_ROUTE, false));
     result.put("arrived", prefs.getBoolean(RastroxNavigationService.KEY_ARRIVED, false));
+    result.put("activityType", prefs.getString(RastroxNavigationService.KEY_ACTIVITY_TYPE, "activity".equals(mode) ? "walking" : "driving"));
+    result.put("distanceCoveredMeters", prefs.getFloat(RastroxNavigationService.KEY_DISTANCE_COVERED, 0f));
+    result.put("currentSpeedMetersPerSecond", prefs.getFloat(RastroxNavigationService.KEY_CURRENT_SPEED, 0f));
+    result.put("averageSpeedMetersPerSecond", prefs.getFloat(RastroxNavigationService.KEY_AVERAGE_SPEED, 0f));
+    result.put("movingTimeSeconds", prefs.getFloat(RastroxNavigationService.KEY_MOVING_TIME, 0f));
     if (prefs.contains(RastroxNavigationService.KEY_CURRENT_FIX_TIME)) {
       result.put("currentLatitude", prefs.getFloat(RastroxNavigationService.KEY_CURRENT_LAT, 0f));
       result.put("currentLongitude", prefs.getFloat(RastroxNavigationService.KEY_CURRENT_LON, 0f));

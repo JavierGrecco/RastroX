@@ -6,6 +6,8 @@ import { ScreenLockService } from '@trailence/services/screen-lock/screen-lock.s
 import { RastroxTripPlanningService } from '@trailence/services/rastrox/rastrox-trip-planning.service';
 import { RastroxStreetRerouteProfile } from './rastrox-road-reroute.utils';
 
+export type RastroxActivityType = 'walking' | 'cycling' | 'kayak' | 'driving';
+
 export interface RastroxNavigationTurnHint {
   latitude: number;
   longitude: number;
@@ -35,6 +37,11 @@ export interface RastroxNavigationStatus {
   currentLongitude?: number;
   gpsAccuracyMeters?: number;
   currentFixTimestampMs?: number;
+  activityType: RastroxActivityType;
+  distanceCoveredMeters: number;
+  currentSpeedMetersPerSecond: number;
+  averageSpeedMetersPerSecond: number;
+  movingTimeSeconds: number;
 }
 
 interface NativeNavigationPlugin {
@@ -44,6 +51,7 @@ interface NativeNavigationPlugin {
     language: 'es-419';
     segments: number[][][];
     turnHints?: RastroxNavigationTurnHint[];
+    activityType: RastroxActivityType;
   }): Promise<{started: boolean; mode: 'route' | 'activity'; language: 'es-419'; turnHints?: number}>;
   pauseNavigation(): Promise<{accepted: boolean}>;
   resumeNavigation(): Promise<{accepted: boolean}>;
@@ -66,6 +74,11 @@ const INACTIVE_STATUS: RastroxNavigationStatus = {
   status: 'stopped',
   message: '',
   name: '',
+  activityType: 'walking',
+  distanceCoveredMeters: 0,
+  currentSpeedMetersPerSecond: 0,
+  averageSpeedMetersPerSecond: 0,
+  movingTimeSeconds: 0,
   mode: 'route',
   language: 'es-419',
   voiceAvailable: false,
@@ -120,7 +133,7 @@ export class RastroxNavigationService {
     name: string,
     sourceSegments: Array<Array<{lat: number; lng: number}>>,
     sourceHints: RastroxNavigationTurnHint[] = [],
-    rerouteOptions: {enabled?: boolean; profile?: RastroxStreetRerouteProfile} = {},
+    rerouteOptions: {enabled?: boolean; profile?: RastroxStreetRerouteProfile; activityType?: RastroxActivityType} = {},
   ): Promise<RastroxNavigationStatus> {
     this.assertSupported();
     const segments = this.toNativeSegments(sourceSegments);
@@ -145,6 +158,7 @@ export class RastroxNavigationService {
       mode: 'route',
       language: 'es-419',
       segments,
+      activityType: rerouteOptions.activityType ?? 'driving',
       turnHints: sourceHints.filter(hint =>
         Number.isFinite(hint.latitude) && Number.isFinite(hint.longitude) &&
         Math.abs(hint.latitude) <= 90 && Math.abs(hint.longitude) <= 180
@@ -157,6 +171,11 @@ export class RastroxNavigationService {
       message: 'Iniciando navegación con GPS y voz en español latinoamericano.',
       name: name || 'Recorrido',
       mode: 'route',
+      activityType: rerouteOptions.activityType ?? 'driving',
+      distanceCoveredMeters: 0,
+      currentSpeedMetersPerSecond: 0,
+      averageSpeedMetersPerSecond: 0,
+      movingTimeSeconds: 0,
       language: 'es-419',
     });
     void this.refreshStatus();
@@ -167,7 +186,7 @@ export class RastroxNavigationService {
    * Activity recording without a preloaded route still gets background GPS
    * voice feedback and distance milestones. Turn-by-turn cues require a route.
    */
-  public async startActivity(name: string): Promise<RastroxNavigationStatus> {
+  public async startActivity(name: string, activityType: RastroxActivityType = 'walking'): Promise<RastroxNavigationStatus> {
     this.assertSupported();
     this.routeContext = undefined;
     await this.geolocation.needsPermission();
@@ -175,6 +194,7 @@ export class RastroxNavigationService {
     await nativeNavigation.startNavigation({
       name: name || 'Actividad GPS',
       mode: 'activity',
+      activityType,
       language: 'es-419',
       segments: [],
     });
@@ -184,6 +204,11 @@ export class RastroxNavigationService {
       status: 'starting',
       message: 'Actividad GPS iniciada. Voz configurada en español latinoamericano.',
       name: name || 'Actividad GPS',
+      activityType,
+      distanceCoveredMeters: 0,
+      currentSpeedMetersPerSecond: 0,
+      averageSpeedMetersPerSecond: 0,
+      movingTimeSeconds: 0,
       mode: 'activity',
       language: 'es-419',
     });

@@ -18,6 +18,15 @@
           <ion-label position="stacked">Destino</ion-label>
           <ion-input [(ngModel)]="destinationText" placeholder="Ej. Bombinhas, Santa Catarina, Brasil"></ion-input>
         </ion-item>
+        <ion-item>
+          <ion-label position="stacked">Medio de transporte / actividad</ion-label>
+          <ion-select [(ngModel)]="travelMode" interface="popover">
+            <ion-select-option value="driving-car">Auto · sentidos de circulación</ion-select-option>
+            <ion-select-option value="cycling-regular">Bicicleta · calles y ciclovías</ion-select-option>
+            <ion-select-option value="foot-walking">Caminando · senderos y calles peatonales</ion-select-option>
+            <ion-select-option value="kayak">Kayak · usar track fluvial / GPS libre</ion-select-option>
+          </ion-select>
+        </ion-item>
         <ion-item lines="none">
           <ion-label class="ion-text-wrap">
             <h3>Consultas externas</h3>
@@ -40,7 +49,7 @@
     @if (routes.length > 0) {
       <section class="trip-section">
         <h2>2 · Caminos posibles</h2>
-        <p>Elegí la alternativa que mejor se adapte al viaje. Se muestran kilómetros y tiempos del motor, no estimaciones de IA.</p>
+        <p>Elegí la alternativa que mejor se adapte al viaje. Auto, bicicleta y caminata usan perfiles específicos que consideran restricciones y sentidos de las vías. Para kayak, usá un track fluvial o GPS libre, nunca una ruta por calles.</p>
         @for (route of routes; track route.id; let i = $index) {
           <ion-card [class.selected-route]="route.id === selectedRouteId" button (click)="selectRoute(route)">
             <ion-card-content>
@@ -162,7 +171,9 @@
               <a [href]="googleMapsUrl(place)" target="_blank" rel="noopener noreferrer">Consultar ficha y reseñas actuales en Google Maps</a>
               <div class="place-actions">
                 <ion-button size="small" fill="outline" (click)="navigateToPlace(place)" [disabled]="loading"><ion-icon name="navigate" slot="start"></ion-icon>Navegar hasta aquí</ion-button>
-                <ion-button size="small" fill="outline" (click)="calculateDetour(place)" [disabled]="loading">Calcular desvío real</ion-button>
+                @if (travelMode === 'driving-car') {
+                  <ion-button size="small" fill="outline" (click)="calculateDetour(place)" [disabled]="loading">Calcular desvío real</ion-button>
+                }
                 <ion-button size="small" fill="clear" (click)="savePlace(place)">Guardar destino</ion-button>
               </div>
               @if (detourPlace?.id === place.id && selectedDetour) {

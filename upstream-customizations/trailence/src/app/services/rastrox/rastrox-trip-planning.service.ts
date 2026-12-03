@@ -5,6 +5,7 @@ import { buildOpenRouteServiceTurnHints, buildOsrmTurnHints } from './rastrox-tr
 import type { RastroxTripTurnHint } from './rastrox-trip-guidance.utils';
 
 export type RastroxAiProvider = 'openrouter' | 'gemini' | 'groq' | 'cerebras' | 'deepseek' | 'openai';
+export type RastroxTripRoutingProfile = 'driving-car' | 'cycling-regular' | 'foot-walking';
 
 export interface RastroxTripCredentialStatus {
   openRouterConfigured: boolean;
@@ -280,21 +281,32 @@ export class RastroxTripPlanningService {
     destination: RastroxGeoPoint,
     alternatives = 3,
   ): Promise<RastroxTripRoute[]> {
+    return this.calculateRoutes(origin, destination, 'driving-car', alternatives);
+  }
+
+  public async calculateRoutes(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    profile: RastroxTripRoutingProfile,
+    alternatives = 3,
+  ): Promise<RastroxTripRoute[]> {
     const status = await this.credentialStatus();
     if (status.openRouteServiceConfigured) {
       try {
-        const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+        const response = await this.request('ors', '/openrouteservice/v2/directions/' + profile + '/geojson', 'POST', JSON.stringify({
           coordinates: [
             [origin.longitude, origin.latitude],
             [destination.longitude, destination.latitude],
           ],
           instructions: true,
           elevation: false,
-          alternative_routes: {
-            target_count: Math.max(1, Math.min(3, alternatives)),
-            share_factor: 0.6,
-            weight_factor: 1.4,
-          },
+          ...(profile === 'driving-car' ? {
+            alternative_routes: {
+              target_count: Math.max(1, Math.min(3, alternatives)),
+              share_factor: 0.6,
+              weight_factor: 1.4,
+            },
+          } : {}),
         }));
         this.assertSuccess('HeiGIT / openrouteservice', response);
         const data = JSON.parse(response.body) as {
@@ -319,9 +331,14 @@ export class RastroxTripPlanningService {
           }];
         });
         if (routes.length > 0) return routes;
-      } catch {
-        // Continue to the independent public OSRM demonstration endpoint.
+      } catch (error) {
+        if (profile !== 'driving-car') {
+          throw new Error('No se pudo calcular con OpenRouteService para el perfil ' + profile + '. Para caminar o bicicleta configurá OpenRouteService o calculá offline con BRouter. ' + (error instanceof Error ? error.message : String(error)));
+        }
+        // Driving continues to the independent public OSRM demonstration endpoint.
       }
+    } else if (profile !== 'driving-car') {
+      throw new Error('El ruteo a pie o en bicicleta requiere OpenRouteService o una ruta offline BRouter. OSRM público solo se usa para conducción.');
     }
 
     // OSRM public demo fallback: useful for personal low-volume planning,
@@ -359,11 +376,12 @@ export class RastroxTripPlanningService {
     origin: RastroxGeoPoint,
     destination: RastroxGeoPoint,
     waypoint: RastroxGeoPoint,
+    profile: RastroxTripRoutingProfile = 'driving-car',
   ): Promise<RastroxTripRoute> {
     const status = await this.credentialStatus();
     if (status.openRouteServiceConfigured) {
       try {
-        const response = await this.request('ors', '/openrouteservice/v2/directions/driving-car/geojson', 'POST', JSON.stringify({
+        const response = await this.request('ors', '/openrouteservice/v2/directions/' + profile + '/geojson', 'POST', JSON.stringify({
           coordinates: [
             [origin.longitude, origin.latitude],
             [waypoint.longitude, waypoint.latitude],
@@ -389,9 +407,14 @@ export class RastroxTripPlanningService {
             source: 'HeiGIT openrouteservice · OpenStreetMap',
           };
         }
-      } catch {
-        // Try OSRM without requiring a key.
+      } catch (error) {
+        if (profile !== 'driving-car') {
+          throw new Error('No se pudo calcular el desvío para el perfil ' + profile + '. ' + (error instanceof Error ? error.message : String(error)));
+        }
+        // Try OSRM without requiring a key for driving only.
       }
+    } else if (profile !== 'driving-car') {
+      throw new Error('El cálculo de desvíos a pie o en bicicleta requiere OpenRouteService.');
     }
     const coordinates = [origin, waypoint, destination]
       .map(point => point.longitude + ',' + point.latitude).join(';');

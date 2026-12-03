@@ -160,6 +160,27 @@ public class RastroxNavigationEngineTest {
   }
 
   @Test
+  public void firstGpsFixMustStayNearTheStartOfTheSuppliedCourse() {
+    RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(Collections.singletonList(Arrays.asList(
+      new RastroxNavigationEngine.Point(-27.0, -55.0),
+      new RastroxNavigationEngine.Point(-27.0, -54.999),
+      new RastroxNavigationEngine.Point(-27.0, -54.998),
+      new RastroxNavigationEngine.Point(-27.0, -54.997),
+      new RastroxNavigationEngine.Point(-27.0, -54.996),
+      new RastroxNavigationEngine.Point(-27.0, -54.995)
+    )));
+    RastroxNavigationEngine.Guidance guidance = RastroxNavigationEngine.evaluate(
+      route, new RastroxNavigationEngine.Point(-27.0, -54.997), 0.0, 300.0
+    );
+
+    assertNotNull(guidance);
+    assertTrue("A replay should not jump to a middle section before reaching the start",
+      !guidance.progressWindowMatched);
+    assertTrue("The reported progress remains clamped near the start",
+      guidance.distanceAlongRouteMeters <= 300.1);
+  }
+
+  @Test
   public void detectsAnOffRoutePosition() {
     RastroxNavigationEngine.Route route = RastroxNavigationEngine.create(Collections.singletonList(
       Arrays.asList(

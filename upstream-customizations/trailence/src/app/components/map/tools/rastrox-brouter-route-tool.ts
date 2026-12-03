@@ -85,6 +85,7 @@ export class RastroxBRouterRouteTool extends MapTool {
         'Ruta BRouter · ' + result.regionName,
         segments,
         result.turnHints ?? [],
+        {activityType: profile === 'trekking' ? 'walking' : 'cycling'},
       );
       await this.notify(ctx, 'Navegación iniciada. RastroX seguirá los giros calculados por BRouter y anunciará las maniobras con la voz seleccionada.', 'success', 9000);
     }

@@ -752,7 +752,7 @@ export class RastroxDestinationsPage {
       const points = route.geometry.coordinates.map(([longitudeValue, latitudeValue]) => ({
         lat: Number(latitudeValue), lng: Number(longitudeValue),
       }));
-      await this.navigation.startRoute('Hacia ' + name, [points], route.turnHints ?? []);
+      await this.navigation.startRoute('Hacia ' + name, [points], route.turnHints ?? [], {activityType: 'driving'});
       this.navigationStatusText = 'Navegación por calles iniciada hacia ' + name + '. ' +
         (route.turnHints?.length ? route.turnHints.length + ' indicaciones de giro cargadas.' : 'El navegador usará las curvas detectadas en la geometría.');
     } catch (error) {
@@ -832,7 +832,7 @@ export class RastroxDestinationsPage {
         return [{lat: value[1], lng: value[0]}];
       });
       if (points.length < 2) throw new Error('La ruta offline no tiene suficientes puntos GPS.');
-      await this.navigation.startRoute(name, [points]);
+      await this.navigation.startRoute(name, [points], [], {activityType: profile === 'trekking' ? 'walking' : 'cycling'});
       this.navigationStatusText = 'Navegación en vivo iniciada hacia ' + name +
         '. GPS y voz en español latinoamericano; seguimiento disponible sin Internet.';
     } catch (error) {

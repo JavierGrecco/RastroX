@@ -20,6 +20,7 @@ import { RastroxNavigationService } from '@trailence/services/rastrox/rastrox-na
 import { RastroxOfflineReadinessReport, RastroxOfflineReadinessService } from '@trailence/services/rastrox/rastrox-offline-readiness.service';
 import { RastroxRouteCoordinate } from '@trailence/services/rastrox/rastrox-offline-readiness.utils';
 import { GeolocationService } from '@trailence/services/geolocation/geolocation.service';
+import { RastroxBRouterProfile, RastroxBRouterService } from '@trailence/services/rastrox/rastrox-brouter.service';
 
 class TripRouteMapElement implements MapElement {
   public readonly bounds: L.LatLngBounds;
@@ -66,6 +67,8 @@ export class RastroxTripsPage {
   @ViewChild(MapComponent) private map?: MapComponent;
   public originText = 'Oberá, Misiones, Argentina';
   public destinationText = '';
+  public travelMode: 'driving-car' | 'cycling-regular' | 'foot-walking' | 'kayak' = 'driving-car';
+  private plannedTravelMode?: 'driving-car' | 'cycling-regular' | 'foot-walking';
   public confirmedExternalSearch = false;
   public loading = false;
   public error = '';
@@ -98,6 +101,7 @@ export class RastroxTripsPage {
     private readonly offlineReadinessService: RastroxOfflineReadinessService,
     private readonly geolocation: GeolocationService,
     private readonly alerts: AlertController,
+    private readonly brouter: RastroxBRouterService,
   ) {}
 
   get selectedRoute(): RastroxTripRoute | undefined {
@@ -118,10 +122,15 @@ export class RastroxTripsPage {
       this.error = 'Ingresá un origen y un destino.';
       return;
     }
+    if (this.travelMode === 'kayak') {
+      this.error = 'Para kayak usá Iniciar GPS / Actividad → Kayak o seguí un track fluvial importado. RastroX no calcula recorridos de agua usando calles.';
+      return;
+    }
     this.loading = true;
     this.error = '';
     this.statusText = 'Buscando coordenadas de origen y destino…';
     this.routes = [];
+    this.plannedTravelMode = undefined;
     this.places = [];
     this.filteredPlaces = [];
     this.recommendations = '';
@@ -137,8 +146,13 @@ export class RastroxTripsPage {
       ]);
       this.origin = origin.point;
       this.destination = destination.point;
-      this.statusText = 'Calculando rutas alternativas de conducción…';
-      this.routes = await this.planning.calculateDrivingRoutes(origin.point, destination.point, 3);
+      this.statusText = this.travelMode === 'driving-car'
+        ? 'Calculando rutas de conducción que respetan sentidos y restricciones viales…'
+        : 'Calculando una ruta outdoor según el perfil de la actividad…';
+      this.routes = this.travelMode === 'driving-car'
+        ? await this.planning.calculateDrivingRoutes(origin.point, destination.point, 3)
+        : await this.calculateOutdoorRoutes(origin.point, destination.point, this.travelMode);
+      if (this.routes.length > 0) this.plannedTravelMode = this.travelMode;
       this.selectedRouteId = this.routes[0]?.id ?? '';
       this.statusText = 'Buscando atractivos, parques, playas, patrimonio y restaurantes…';
       try {
@@ -209,7 +223,9 @@ export class RastroxTripsPage {
   async navigateToPlace(place: RastroxTripPlace): Promise<void> {
     const consent = await this.alerts.create({
       header: 'Navegar hasta ' + place.name,
-      message: 'Para calcular una ruta de conducción se enviará tu posición GPS actual y las coordenadas de este lugar al motor online de rutas (OpenRouteService si está configurado, o OSRM). La navegación y la voz seguirán en el teléfono una vez cargada la ruta.',
+      message: this.travelMode === 'driving-car'
+        ? 'Se enviará tu posición GPS actual y el destino al motor de calles online (OpenRouteService u OSRM). Ese motor respeta sentidos de circulación y restricciones viales vigentes. La guía GPS y la voz continúan en el teléfono una vez cargada la ruta.'
+        : 'La ruta se calculará con el perfil ' + this.travelMode + ': primero BRouter offline si hay una región instalada; si no, OpenRouteService. Se enviarán origen y destino al servicio online solo en ese último caso. La guía GPS conserva el orden inicio → fin.',
       buttons: [{text: 'Cancelar', role: 'cancel'}, {text: 'Compartir GPS y comenzar', role: 'confirm'}],
     });
     await consent.present();
@@ -220,13 +236,18 @@ export class RastroxTripsPage {
     try {
       const current = await this.geolocation.getCurrentPosition();
       if (!Number.isFinite(current.l) || !Number.isFinite(current.n)) throw new Error('No se pudo obtener una posición GPS válida.');
-      const routes = await this.planning.calculateDrivingRoutes(
-        {latitude: current.l, longitude: current.n}, {latitude: place.latitude, longitude: place.longitude}, 1,
-      );
+      if (this.travelMode === 'kayak') throw new Error('Para kayak necesitás seguir un track fluvial; no se calcula una ruta por calles.');
+      const routes = this.travelMode === 'driving-car'
+        ? await this.planning.calculateDrivingRoutes(
+            {latitude: current.l, longitude: current.n}, {latitude: place.latitude, longitude: place.longitude}, 1,
+          )
+        : await this.calculateOutdoorRoutes(
+            {latitude: current.l, longitude: current.n}, {latitude: place.latitude, longitude: place.longitude}, this.travelMode, 1,
+          );
       const route = routes[0];
       if (!route || route.geometry.coordinates.length < 2) throw new Error('El motor de rutas no devolvió una geometría válida hasta este lugar.');
       const points = route.geometry.coordinates.map(([longitude, latitude]) => ({lat: Number(latitude), lng: Number(longitude)}));
-      await this.navigation.startRoute('Hacia ' + place.name, [points], route.turnHints ?? []);
+      await this.navigation.startRoute('Hacia ' + place.name, [points], route.turnHints ?? [], {activityType: this.activityTypeForTravelMode()});
       this.statusText = 'Navegación guiada iniciada hacia ' + place.name + '. ' +
         (route.turnHints?.length ? route.turnHints.length + ' indicaciones de giro cargadas.' :
           'El navegador complementará la ruta detectando los cambios de dirección de la geometría.');
@@ -243,8 +264,11 @@ export class RastroxTripsPage {
     this.loading = true;
     this.statusText = 'Calculando el desvío por carretera para ' + place.name + '…';
     try {
+      if (this.travelMode !== 'driving-car') {
+        throw new Error('El cálculo de desvíos por carretera está disponible en el perfil Auto. Para bicicleta o caminata, calculá una variante outdoor con BRouter.');
+      }
       this.selectedDetour = await this.planning.calculateDetour(
-        this.origin, this.destination, {latitude: place.latitude, longitude: place.longitude},
+        this.origin, this.destination, {latitude: place.latitude, longitude: place.longitude}, this.travelMode,
       );
       this.detourPlace = place;
       this.savedRouteId = '';
@@ -342,6 +366,14 @@ export class RastroxTripsPage {
 
   async navigateSelectedRoute(): Promise<void> {
     const route = this.selectedDetour ?? this.selectedRoute;
+    if (this.travelMode === 'kayak') {
+      this.error = 'Kayak no utiliza una ruta vial planificada. Iniciá GPS / Actividad en modo Kayak o abrí un track fluvial.';
+      return;
+    }
+    if (this.plannedTravelMode && this.travelMode !== this.plannedTravelMode) {
+      this.error = 'Cambiaste el perfil de transporte después de calcular la ruta. Volvé a buscar rutas con el nuevo perfil antes de iniciar la navegación.';
+      return;
+    }
     if (!route || route.geometry.coordinates.length < 2) {
       this.error = 'Elegí primero una ruta con geometría GPS.';
       return;
@@ -356,6 +388,7 @@ export class RastroxTripsPage {
           lng: Number(longitude),
         }))],
         route.turnHints ?? [],
+        {activityType: this.activityTypeForTravelMode()},
       );
       this.statusText = 'Navegación en vivo iniciada. ' +
         (route.turnHints?.length ? route.turnHints.length + ' indicaciones de giro del motor de rutas cargadas. ' : 'El navegador también detecta cambios de dirección sobre la geometría. ') +
@@ -366,8 +399,71 @@ export class RastroxTripsPage {
     }
   }
 
+  private activityTypeForTravelMode(): 'walking' | 'cycling' | 'driving' {
+    return this.travelMode === 'foot-walking' ? 'walking'
+      : this.travelMode === 'cycling-regular' ? 'cycling' : 'driving';
+  }
+
+  private async calculateOutdoorRoutes(
+    origin: RastroxGeoPoint,
+    destination: RastroxGeoPoint,
+    profile: 'cycling-regular' | 'foot-walking',
+    alternatives = 1,
+  ): Promise<RastroxTripRoute[]> {
+    const status = await this.brouter.getStatus().catch(() => undefined);
+    const brouterProfile: RastroxBRouterProfile = profile === 'cycling-regular' ? 'fastbike' : 'trekking';
+    const region = status && status.profiles.includes(brouterProfile)
+      ? status.regions.find(candidate =>
+          origin.longitude >= candidate.west && origin.longitude <= candidate.east &&
+          origin.latitude >= candidate.south && origin.latitude <= candidate.north &&
+          destination.longitude >= candidate.west && destination.longitude <= candidate.east &&
+          destination.latitude >= candidate.south && destination.latitude <= candidate.north,
+        )
+      : undefined;
+    if (region) {
+      const result = await this.brouter.calculateRoute({
+        startLat: origin.latitude, startLon: origin.longitude,
+        endLat: destination.latitude, endLon: destination.longitude,
+        regionId: region.id, profile: brouterProfile, timeoutSeconds: 60,
+      });
+      const parsed = JSON.parse(result.geojson) as {
+        features?: Array<{geometry?: {type?: string; coordinates?: number[][]}}>
+      };
+      const geometry = parsed.features?.find(feature =>
+        feature.geometry?.type === 'LineString' && (feature.geometry.coordinates?.length ?? 0) >= 2,
+      )?.geometry?.coordinates;
+      if (!geometry) throw new Error('BRouter no devolvió una geometría outdoor válida.');
+      return [{
+        id: 'brouter-' + brouterProfile + '-' + Date.now(),
+        label: profile === 'cycling-regular' ? 'Ruta para bicicleta · BRouter' : 'Ruta a pie · BRouter',
+        distanceMeters: result.distanceMeters,
+        durationSeconds: this.parseBRouterDuration(result.formattedTime),
+        geometry: {type: 'LineString', coordinates: geometry},
+        turnHints: result.turnHints,
+        summary: 'Calculada offline con perfil ' + brouterProfile + ' y datos regionales OSM',
+        source: 'BRouter offline · ' + result.regionName + ' · datos OSM ' + result.dataDate,
+      }];
+    }
+    const credentials = await this.planning.credentialStatus();
+    if (!credentials.openRouteServiceConfigured) {
+      throw new Error('No hay una región BRouter instalada que cubra origen y destino. Para ruteo outdoor online configurá una clave de OpenRouteService.');
+    }
+    return this.planning.calculateRoutes(origin, destination, profile, alternatives);
+  }
+
+  private parseBRouterDuration(value: string): number {
+    const parts = value.split(':').map(part => Number(part));
+    if (parts.length === 3 && parts.every(Number.isFinite)) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2 && parts.every(Number.isFinite)) return parts[0] * 3600 + parts[1] * 60;
+    return 0;
+  }
+
   async saveSelectedRoute(): Promise<void> {
     const route = this.selectedDetour ?? this.selectedRoute;
+    if (this.plannedTravelMode && this.travelMode !== this.plannedTravelMode) {
+      this.error = 'Cambiaste el perfil después de calcular la ruta. Volvé a buscarla antes de guardarla para conservar su tipo de actividad.';
+      return;
+    }
     if (!route) return;
     const collection = await firstValueFrom(this.collections.getMyTrails$());
     if (!collection) throw new Error('No se encontró la colección local Mis recorridos.');
@@ -375,12 +471,13 @@ export class RastroxTripsPage {
       ? 'Desvío por ' + this.detourPlace.name
       : 'Viaje · ' + this.originText.trim() + ' → ' + this.destinationText.trim();
     const points = route.geometry.coordinates.map(([lon, lat]) => '<trkpt lat="' + lat.toFixed(7) + '" lon="' + lon.toFixed(7) + '"></trkpt>').join('');
+    const gpxActivity = this.travelMode === 'driving-car' ? 'driving' : this.travelMode === 'cycling-regular' ? 'biking' : 'hiking';
     const gpx = '<?xml version="1.0" encoding="UTF-8"?>' +
       '<gpx version="1.1" creator="RastroX" xmlns="http://www.topografix.com/GPX/1/1">' +
       '<metadata><name>' + this.xml(name) + '</name><desc>' +
       this.xml('Distancia: ' + (route.distanceMeters / 1000).toFixed(1) + ' km · ' + route.source) +
       '</desc><link href="https://www.openstreetmap.org/copyright"/></metadata>' +
-      '<trk><name>' + this.xml(name) + '</name><type>driving</type><trkseg>' + points +
+      '<trk><name>' + this.xml(name) + '</name><type>' + gpxActivity + '</type><trkseg>' + points +
       '</trkseg></trk></gpx>';
     // Trailence's importer consumes ArrayBuffer, not a JavaScript string.
     const encodedGpx = new TextEncoder().encode(gpx);
