@@ -42,7 +42,7 @@
 }
 <div class="trails">
   @if (searching) {
-    <div style="display: flex; flex-direction: row; justify-content: center; margin: 10px; position: absolute; top: 0; left: 0; right: 0; height: 25px;">
+    <div class="trail-search-indicator" aria-hidden="true">
       <ion-spinner name="dots"></ion-spinner>
     </div>
   }
@@ -51,18 +51,38 @@
       <div class="empty-list">
         <div>
           <div>{{ i18n.texts.pages.trails.empty_list.launch_search }}</div>
-          <ion-icon name="search-map" color="dark" style="width: 24px; height: 24px;"></ion-icon>
+          <ion-icon class="empty-state-icon" name="search-map" aria-hidden="true"></ion-icon>
         </div>
       </div>
     } @else {
-      <div style="display: flex; flex-direction: row; justify-content: center; margin: 10px;">
-        <ion-spinner name="dots"></ion-spinner>
+      <div class="trail-loading-state">
+        <div class="trail-loading-indicator" aria-hidden="true">
+          <ion-spinner name="dots"></ion-spinner>
+        </div>
+        <div class="trail-skeleton-list" aria-hidden="true">
+          @for (placeholder of [0, 1, 2]; track placeholder) {
+            <div class="trail-skeleton-card">
+              <div class="trail-skeleton-row">
+                <span class="trail-skeleton-block title"></span>
+                <span class="trail-skeleton-block tag"></span>
+              </div>
+              <span class="trail-skeleton-block line"></span>
+              <span class="trail-skeleton-block line short"></span>
+              <div class="trail-skeleton-row footer">
+                <span class="trail-skeleton-block chip"></span>
+                <span class="trail-skeleton-block chip"></span>
+                <span class="trail-skeleton-block chip"></span>
+              </div>
+            </div>
+          }
+        </div>
       </div>
     }
   } @else if (trails$ && trails$.size === 0) {
     <div class="empty-list">
       @switch (listType) {
         @case ('collection') {
+          <ion-icon class="empty-state-icon" name="albums-outline" aria-hidden="true"></ion-icon>
           <div>{{i18n.texts.pages.trails.empty_list.collection}}</div>
           <div>
             <app-toolbar
@@ -71,18 +91,23 @@
           </div>
         }
         @case ('share') {
-        <div>{{i18n.texts.pages.trails.empty_list.share}}</div>
+          <ion-icon class="empty-state-icon" name="share-social-outline" aria-hidden="true"></ion-icon>
+          <div>{{i18n.texts.pages.trails.empty_list.share}}</div>
         }
         @case ('all-collections') {
+          <ion-icon class="empty-state-icon" name="library-outline" aria-hidden="true"></ion-icon>
           <div>{{i18n.texts.pages.trails.empty_list.all_collections}}</div>
         }
         @case ('my-selection') {
+          <ion-icon class="empty-state-icon" name="bookmark-outline" aria-hidden="true"></ion-icon>
           <div>{{i18n.texts.pages.trails.empty_list.my_selection}}</div>
         }
         @case ('search') {
           @if (onlyBubbles) {
+            <ion-icon class="empty-state-icon" name="map-outline" aria-hidden="true"></ion-icon>
             <div>{{i18n.texts.pages.trails.empty_list.only_bubbles}}</div>
           } @else {
+            <ion-icon class="empty-state-icon" name="search-outline" aria-hidden="true"></ion-icon>
             <div>{{i18n.texts.pages.trails.empty_list.search}}</div>
             <ion-button (click)="enlargeSearchArea($event)" fill="clear" size="small" color="secondary">{{i18n.texts.pages.trails.empty_list.filter_search_enlarge_button}}</ion-button>
           }
@@ -92,9 +117,11 @@
   } @else if (listTrails.size === 0) {
     <div class="empty-list">
       @if (listType === 'search') {
+        <ion-icon class="empty-state-icon" name="funnel-outline" aria-hidden="true"></ion-icon>
         <div>{{i18n.texts.pages.trails.empty_list.filter_search}}</div>
         <ion-button (click)="enlargeSearchArea($event)" fill="clear" size="small" color="secondary">{{i18n.texts.pages.trails.empty_list.filter_search_enlarge_button}}</ion-button>
       } @else {
+        <ion-icon class="empty-state-icon" name="options-outline" aria-hidden="true"></ion-icon>
         <div>{{i18n.texts.pages.trails.empty_list.filter}}</div>
       }
     </div>

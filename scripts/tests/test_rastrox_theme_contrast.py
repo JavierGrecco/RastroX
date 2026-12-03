@@ -295,5 +295,21 @@ class RastroxThemeContrastTests(unittest.TestCase):
             self.assertIn(token, self.trails_list_scss)
         self.assertIn(".filter-value", self.trail_filter_scss)
 
+    def test_saved_route_library_loading_and_empty_states_are_contextual(self) -> None:
+        self.assertIn("trail-loading-state", self.trails_list_html)
+        self.assertIn("trail-skeleton-card", self.trails_list_html)
+        self.assertIn("trail-search-indicator", self.trails_list_html)
+        for icon in (
+            "albums-outline", "share-social-outline", "library-outline",
+            "bookmark-outline", "map-outline", "search-outline",
+            "funnel-outline", "options-outline",
+        ):
+            self.assertIn(icon, self.trails_list_html)
+        self.assertIn('(click)="enlargeSearchArea($event)"', self.trails_list_html)
+        self.assertIn("selectAll($event)", self.trails_list_html)
+        self.assertIn("openSelectionMenu($event)", self.trails_list_html)
+        self.assertIn("prefers-reduced-motion", self.trails_list_scss)
+        self.assertIn("@keyframes rastrox-route-skeleton", self.trails_list_scss)
+
 if __name__ == "__main__":
     unittest.main()

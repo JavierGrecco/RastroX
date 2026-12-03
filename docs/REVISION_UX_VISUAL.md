@@ -82,3 +82,14 @@ No se ejecutaron las pruebas ni se generó una compilación. La revisión visual
 - Se añadieron pruebas estáticas para comprobar que no falten campos de formulario ni se pierdan puntos de entrada de la biblioteca.
 
 No se ejecutaron las pruebas, compilación ni APK. La revisión visual física en Android queda pendiente, en particular el desplazamiento de formularios largos y la distribución lista/mapa en orientación vertical y horizontal.
+
+
+## Cuarta pasada visual: estados de la biblioteca de recorridos — 3 de diciembre de 2026
+
+- La espera de **Mis recorridos** ahora muestra tarjetas esqueleto con la estructura aproximada de una ficha, junto al indicador de actividad; evita que el panel parezca vacío mientras llegan los datos.
+- La búsqueda en curso conserva un indicador discreto y separado del contenido.
+- Los estados vacíos distinguen visualmente colección, elementos compartidos, biblioteca, selección, búsqueda sin resultados y filtros demasiado restrictivos con iconografía contextual. Los textos siguen proviniendo de las traducciones existentes.
+- Se mantienen intactos los eventos de ampliar búsqueda, seleccionar todos, selección múltiple, menú de acciones, orden y apertura de recorridos.
+- La animación de carga usa tonos del tema y se desactiva con `prefers-reduced-motion`; los estados vacíos se compactan en pantallas de poca altura.
+
+No se ejecutaron pruebas, compilación, CI ni APK. La validación de estos estados queda pendiente de interacción visual en Android con cargas lentas, biblioteca vacía y búsquedas sin coincidencias.

@@ -164,3 +164,61 @@ app-toolbar {
 @media (prefers-reduced-motion: reduce) {
   .trails .trail, :host ::ng-deep .toolbar-item { transition: none; }
 }
+
+
+/* Distinct, calm route-library loading and empty states. */
+.trails { position: relative; }
+.trail-search-indicator {
+  position: absolute; z-index: 2; top: 4px; left: 0; right: 0;
+  display: flex; justify-content: center; height: 26px; pointer-events: none;
+}
+.trail-search-indicator ion-spinner,
+.trail-loading-indicator ion-spinner {
+  width: 22px; height: 22px; color: var(--ion-color-primary);
+}
+.trail-loading-state { display: grid; gap: 10px; padding: 8px 2px 18px; }
+.trail-loading-indicator { display: flex; justify-content: center; min-height: 24px; }
+.trail-skeleton-list { display: grid; gap: 10px; }
+.trail-skeleton-card {
+  display: grid; gap: 10px; min-width: 0; padding: 13px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 16px; background: var(--rastrox-theme-surface, var(--ion-card-background));
+}
+.trail-skeleton-row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.trail-skeleton-row.footer { justify-content: flex-start; padding-top: 2px; }
+.trail-skeleton-block {
+  display: block; flex: none; height: 11px; border-radius: 999px;
+  background: linear-gradient(100deg,
+    rgba(var(--ion-text-color-rgb), 0.055) 20%,
+    rgba(var(--ion-text-color-rgb), 0.13) 38%,
+    rgba(var(--ion-text-color-rgb), 0.055) 58%);
+  background-size: 220% 100%;
+  animation: rastrox-route-skeleton 1.35s ease-in-out infinite;
+}
+.trail-skeleton-block.title { width: min(48%, 190px); height: 17px; }
+.trail-skeleton-block.tag { width: 66px; height: 21px; margin-left: auto; }
+.trail-skeleton-block.line { width: 83%; }
+.trail-skeleton-block.line.short { width: 56%; }
+.trail-skeleton-block.chip { width: 48px; height: 20px; }
+@keyframes rastrox-route-skeleton {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+.trails .empty-list { gap: 10px; }
+.trails .empty-list > .empty-state-icon {
+  display: block; width: 34px; height: 34px; margin: 0 auto 2px;
+  color: var(--ion-color-primary); opacity: 0.88;
+}
+.trails .empty-list > div {
+  max-width: 390px; color: var(--rastrox-theme-muted-text, var(--ion-color-medium));
+  font-size: 13px; line-height: 1.55; text-align: center;
+}
+.trails .empty-list app-toolbar { width: min(100%, 330px); margin-top: 2px; border: 0; background: transparent; }
+.trails .empty-list ion-button { min-height: 44px; --border-radius: 12px; }
+@media (max-height: 600px) {
+  .trails .empty-list { min-height: 120px; margin-block: 6px; padding: 12px 14px; gap: 6px; }
+  .trails .empty-list > .empty-state-icon { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail-skeleton-block { animation: none; }
+}
