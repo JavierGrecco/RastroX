@@ -11,6 +11,7 @@ BRANDING_CUSTOMIZER = ROOT / "scripts/apply_upstream_customizations.py"
 LAUNCH_BASELINE = ROOT / "scripts/validate_android_launch_baseline.py"
 BUILD_SCRIPT = ROOT / "scripts/rastrox.sh"
 SETTINGS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.html"
+SETTINGS_SCSS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.scss"
 SETTINGS_TS = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-settings/rastrox-settings.page.ts"
 TRIPS_HTML = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox-trips/rastrox-trips.page.html"
 NAVIGATION_TOOL = ROOT / "upstream-customizations/trailence/src/app/components/map/tools/rastrox-navigation-tool.ts"
@@ -64,6 +65,7 @@ class RastroxThemeContrastTests(unittest.TestCase):
         cls.launch_baseline = LAUNCH_BASELINE.read_text(encoding="utf-8")
         cls.build_script = BUILD_SCRIPT.read_text(encoding="utf-8")
         cls.settings_html = SETTINGS_HTML.read_text(encoding="utf-8")
+        cls.settings_scss = SETTINGS_SCSS.read_text(encoding="utf-8")
         cls.settings_ts = SETTINGS_TS.read_text(encoding="utf-8")
         cls.trips_html = TRIPS_HTML.read_text(encoding="utf-8")
         cls.navigation_tool = NAVIGATION_TOOL.read_text(encoding="utf-8")
@@ -310,6 +312,27 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("openSelectionMenu($event)", self.trails_list_html)
         self.assertIn("prefers-reduced-motion", self.trails_list_scss)
         self.assertIn("@keyframes rastrox-route-skeleton", self.trails_list_scss)
+
+    def test_ai_provider_settings_use_collapsible_cards_and_preserve_credentials(self) -> None:
+        self.assertIn('class="provider-card"', self.settings_html)
+        self.assertIn('class="provider-card-summary"', self.settings_html)
+        self.assertIn('class="provider-card-content"', self.settings_html)
+        self.assertIn('configured(provider.id)', self.settings_html)
+        self.assertIn('[(ngModel)]="priority[provider.id]"', self.settings_html)
+        self.assertIn('[(ngModel)]="models[provider.id]"', self.settings_html)
+        for credential in (
+            "openRouterApiKey", "geminiApiKey", "groqApiKey", "cerebrasApiKey",
+            "deepSeekApiKey", "openAiApiKey",
+        ):
+            self.assertIn(f'[(ngModel)]="keys.{credential}"', self.settings_html)
+        self.assertIn('(click)="save()"', self.settings_html)
+        self.assertIn('(click)="clear()"', self.settings_html)
+        self.assertIn('role="status"', self.settings_html)
+        self.assertIn('role="alert"', self.settings_html)
+        self.assertIn("position: sticky", self.settings_scss)
+        self.assertIn(".provider-card-summary:focus-visible", self.settings_scss)
+        self.assertIn("prefers-reduced-motion", self.settings_scss)
+
 
 if __name__ == "__main__":
     unittest.main()

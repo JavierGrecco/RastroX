@@ -93,3 +93,15 @@ No se ejecutaron las pruebas, compilación ni APK. La revisión visual física e
 - La animación de carga usa tonos del tema y se desactiva con `prefers-reduced-motion`; los estados vacíos se compactan en pantallas de poca altura.
 
 No se ejecutaron pruebas, compilación, CI ni APK. La validación de estos estados queda pendiente de interacción visual en Android con cargas lentas, biblioteca vacía y búsquedas sin coincidencias.
+
+
+## Quinta pasada visual: configuración de proveedores y privacidad — 3 de diciembre de 2026
+
+- La configuración de IA deja de mostrar en una columna los seis formularios completos: cada proveedor se presenta como una tarjeta desplegable con nombre, costo/notas y estado de credencial.
+- La prioridad, el modelo y la clave siguen editándose con los mismos controles y enlaces de datos. No se modificó el almacenamiento ni el orden de respaldo.
+- Se conserva el guardado y borrado de credenciales; los mensajes de éxito y error ahora tienen jerarquía visual y roles accesibles de estado/alerta.
+- La barra de acciones queda fija al borde inferior durante el desplazamiento del formulario, con espacio para el área segura de Android.
+- En pantallas anchas las tarjetas se distribuyen en dos columnas; en pantallas compactas se ajustan iconos y etiquetas. Se respeta movimiento reducido.
+- Se añadieron comprobaciones estáticas para asegurar que las seis claves, prioridades, modelos y acciones sigan presentes.
+
+No se ejecutaron pruebas, compilación ni APK. La navegación de los paneles desplegables y el pie fijo requiere verificación visual en Android real, especialmente con teclado abierto, texto ampliado y pantalla compacta.
