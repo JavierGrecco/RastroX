@@ -481,7 +481,7 @@ export class RastroxDestinationsPage {
         buttons: [
           {text: 'Cancelar', role: 'cancel'},
           ...candidates.map((candidate, index) => ({
-            text: (candidate.label || 'Resultado ' + (index + 1)).slice(0, 110),
+            text: ((candidate.label || 'Resultado ' + (index + 1)) + ' · ' + (candidate.osmValue ?? candidate.osmType ?? 'OSM') + ' (' + candidate.latitude.toFixed(5) + ', ' + candidate.longitude.toFixed(5) + ')').slice(0, 150),
             handler: () => { void this.saveGeocodedCatalogPlace(place, candidate); },
           })),
         ],
@@ -507,7 +507,7 @@ export class RastroxDestinationsPage {
         name: place.name, description: place.summary,
         latitude: candidate.latitude, longitude: candidate.longitude,
         coordinateAccuracy: 'approximate',
-        coordinateSource: ('Photon · OpenStreetMap · ' + candidate.label).slice(0, 300),
+        coordinateSource: ('Photon · OpenStreetMap ' + (candidate.osmType && candidate.osmId ? candidate.osmType + '/' + candidate.osmId + ' · ' : '· ') + candidate.label).slice(0, 300),
         createdAt: existing?.createdAt ?? now, updatedAt: now,
         source: existing?.source ?? 'catalog',
         category: this.catalogKindToDestinationCategory(place.kind),
