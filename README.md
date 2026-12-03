@@ -1,149 +1,374 @@
-# RastroX
+<div align="center">
+  <h1>🧭 RastroX · Explorá. Planificá. Registrá.</h1>
+  <p><strong>Tu espacio para descubrir lugares, preparar recorridos y guardar cada salida.</strong></p>
+  <p>Una aplicación Android para trekking, senderismo, trail running, ciclismo, kayak y otras actividades outdoor. Reuní tus tracks, destinos, mapas y navegación GPS en una biblioteca local que te acompaña también cuando te alejás de la señal.</p>
+  <p>
+    <a href="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml"><img src="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="RastroX Android CI"></a>
+    <img src="https://img.shields.io/badge/Android-aplicaci%C3%B3n-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Aplicación Android">
+    <img src="https://img.shields.io/badge/Local--first-sin%20cuenta-2D6A4F?style=for-the-badge" alt="Datos locales">
+    <img src="https://img.shields.io/badge/GPS-grabaci%C3%B3n%20y%20gu%C3%ADa-345B45?style=for-the-badge" alt="GPS">
+    <img src="https://img.shields.io/badge/Tracks-GPX%20%C2%B7%20TCX%20%C2%B7%20KML%20%C2%B7%20FIT-8A5A36?style=for-the-badge" alt="Formatos de recorridos">
+    <img src="https://img.shields.io/badge/BRouter-ruteo%20regional%20offline-476B54?style=for-the-badge" alt="BRouter offline">
+  </p>
+  <p>
+    <a href="#primeros-pasos">Empezar</a> ·
+    <a href="#preparar-una-salida-sin-conexion">Preparar modo offline</a> ·
+    <a href="#ejecutar-desde-el-codigo-fuente">Compilar</a> ·
+    <a href="docs/PRUEBA_PILOTO_ANDROID.md">Guía de prueba</a>
+  </p>
+</div>
 
-Aplicación Android para trekking, senderismo, trail running, ciclismo y actividades outdoor. La base de producto es el proyecto completo Trailence, acompañado por FIT Parser y BRouter como submódulos versionados. Las funciones reutilizadas se ejecutan desde código local y se adaptan mediante personalizaciones determinísticas.
+---
 
-## El proyecto completo está integrado
+## 📋 Contenido
 
-El código fuente íntegro de la aplicación base se encuentra en:
+- [Descargas de prueba](#descargas-de-prueba)
+- [Qué es RastroX](#que-es-rastrox)
+- [Funciones principales](#funciones-principales)
+- [Preparar una salida sin conexión](#preparar-una-salida-sin-conexion)
+- [Primeros pasos](#primeros-pasos)
+- [Recorridos y formatos compatibles](#recorridos-y-formatos-compatibles)
+- [Privacidad y conexiones](#privacidad-y-conexiones)
+- [Ejecutar desde el código fuente](#ejecutar-desde-el-codigo-fuente)
+- [Arquitectura del proyecto](#arquitectura-del-proyecto)
+- [Calidad y estado del piloto](#calidad-y-estado-del-piloto)
+- [Documentación](#documentacion)
+- [Licencias](#licencias)
 
-upstream/trailence-front/
+---
 
-Se fija Trailence v2.3.3, commit ca67c521de2914621f392951598c6a471ecf99e3. No es una referencia a una página ni una biblioteca aislada: contiene la aplicación Ionic/Angular, proyecto Android/Capacitor, código Java nativo, servicios GPS, mapas, recursos, pruebas, scripts y configuración de compilación.
+<a id="descargas-de-prueba"></a>
+## ⬇️ Descargas de prueba
 
-Para descargarlo junto al repositorio:
+**RastroX todavía no publica una versión estable en GitHub Releases.** Los APK que genera GitHub Actions son compilaciones de depuración para pruebas, no paquetes firmados para distribución pública.
+
+Para obtener un APK de prueba:
+
+1. Abrí [GitHub Actions · RastroX Android](https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml).
+2. Elegí una ejecución terminada correctamente que corresponda a la rama y al commit que querés probar.
+3. En **Artifacts**, descargá el archivo cuyo nombre empieza con **RastroX-debug-**.
+4. Instalá ese APK en un dispositivo Android de prueba.
+
+Los artefactos de este workflow se conservan durante **30 días**. Verificá siempre el commit de la ejecución: un APK de otra rama o de una compilación anterior puede no contener los últimos cambios. El APK debug sirve para validación y no debe presentarse como una versión de producción.
+
+---
+
+<a id="que-es-rastrox"></a>
+## 🧭 Qué es RastroX
+
+RastroX reúne en una sola aplicación la preparación de salidas, el descubrimiento de lugares, la grabación GPS y la administración de recorridos. Está pensada para actividades al aire libre y para quienes quieren conservar sus datos en el dispositivo, sin depender de una cuenta ni de una sincronización permanente.
+
+La aplicación inicia un espacio anónimo local. Podés explorar el catálogo, guardar destinos, importar recorridos y registrar actividades sin crear una cuenta.
+
+El proyecto integra la aplicación completa [Trailence](https://github.com/trailence/trailence-front) y suma adaptaciones propias para RastroX: identidad outdoor, biblioteca local de destinos, navegación con voz en español latinoamericano, motor BRouter regional y herramientas de preparación offline.
+
+---
+
+<a id="funciones-principales"></a>
+## ✨ Funciones principales
+
+### 🗺️ Explorar y planificar
+
+- Explorar lugares de interés, naturaleza y actividades: saltos y cascadas, parques, reservas, miradores, campings, pesca, accesos náuticos y patrimonio.
+- Consultar un catálogo geográfico inicial de **122 lugares de Misiones**.
+- Buscar y filtrar destinos por ubicación, actividad y categoría.
+- Preparar viajes, comparar alternativas y organizar paradas. Las consultas a proveedores externos se realizan únicamente cuando el usuario inicia la operación y acepta la confirmación correspondiente.
+- Estimar de forma orientativa la dificultad de recorridos de caminata, trekking, running y ciclismo a partir de distancia, desnivel y pendientes. No es una evaluación de seguridad del terreno.
+
+### 🧭 Registrar y navegar con GPS
+
+- Grabar actividades y seguir recorridos con el GPS del teléfono.
+- Pausar, reanudar y finalizar una grabación; revisar el recorrido guardado y sus estadísticas.
+- Navegar sobre un track con guía giro a giro y voz en español latinoamericano.
+- Usar un servicio Android en primer plano para mantener el seguimiento al cambiar de pantalla o apagar el display, con la notificación persistente del sistema.
+- Consultar distancia, tiempo, velocidad, desnivel y métricas disponibles en el track.
+- Seguir una ruta ya cargada sin conexión: el progreso y las alertas se calculan localmente. La calidad de la recepción GPS depende del dispositivo y del entorno.
+
+La guía de voz no convierte a RastroX en un navegador vehicular completo: no ofrece todavía recálculo automático de alternativas, indicaciones de carriles, semáforos ni nombres de calles que no estén presentes en los datos de ruta.
+
+### 📍 Guardar destinos y lugares
+
+- Guardar una posición desde el mapa, el GPS actual o coordenadas ingresadas manualmente.
+- Pegar coordenadas, URI geo: o enlaces que incluyan coordenadas.
+- Editar, clasificar, valorar y agregar notas privadas a tus destinos.
+- Importar y exportar destinos como GeoJSON para transferirlos entre dispositivos.
+- Mantener la biblioteca de lugares separada de los tracks y waypoints de cada recorrido.
+
+### 🥾 Actividades y biblioteca personal
+
+- Gestionar recorridos de senderismo, trekking, trail running, caminata, ciclismo de ruta, gravel, MTB, kayak y otras modalidades disponibles.
+- Importar tracks y actividades de otros GPS desde archivos exportados por sus aplicaciones.
+- Consultar colecciones, fotografías georreferenciadas, waypoints y perfiles de elevación.
+- Mantener los recorridos, destinos y colecciones en el almacenamiento local.
+
+### 🎨 Interfaz y accesibilidad
+
+- Cuatro modos de apariencia: **Claro**, **Intermedio**, **Oscuro** y **Sistema**.
+- Componentes adaptados a pantallas compactas y grandes.
+- Estados de foco visibles, controles táctiles y compatibilidad con la preferencia de movimiento reducido.
+- Una portada orientada a las tres tareas principales: planificar, descubrir y registrar.
+
+---
+
+<a id="preparar-una-salida-sin-conexion"></a>
+## 📴 Preparar una salida sin conexión
+
+El modo offline de RastroX se prepara con recursos diferentes. **Tener datos de ruteo no significa tener un mapa visual**, y tener un mapa guardado no significa tener datos para calcular rutas.
+
+| Recurso | Qué permite | Qué necesitás preparar |
+|---|---|---|
+| **GPS y tracks** | Grabar una actividad o seguir un recorrido ya cargado | Track disponible en el dispositivo y permisos de ubicación |
+| **Voz de navegación** | Escuchar indicaciones sin Internet | Descargar previamente una voz compatible desde Ajustes → Voz de navegación y probarla |
+| **Ruteo BRouter** | Calcular recorridos outdoor localmente | Importar los datos regionales .rd5 y elegir un perfil compatible |
+| **Mapa visual** | Ver el fondo cartográfico sin conexión | Importar por separado un paquete raster XYZ/TMS legítimo en formato ZIP |
+
+### 🧩 BRouter: datos de ruteo regional
+
+RastroX integra el motor de rutas BRouter dentro del APK Android. Los segmentos regionales se instalan por separado para no aumentar el tamaño de la aplicación.
+
+El repositorio incluye un primer paquete para Misiones y áreas limítrofes:
+
+- [Paquete regional BRouter de Misiones](data/offline/brouter/rastrox-brouter-misiones.zip)
+- [Manifiesto y cobertura](data/offline/brouter/rastrox-brouter-pack.json)
+- [Checksum SHA-256](data/offline/brouter/rastrox-brouter-misiones.zip.sha256)
+
+La cobertura es **parcial** y no representa toda la provincia ni Argentina. Sus límites geográficos son west **-57.5**, south **-28.5**, east **-53.5**, north **-25.5**. El inicio, el destino y el trayecto deben quedar dentro de los segmentos instalados. Los perfiles integrados son trekking, fastbike, gravel y MTB; no son perfiles de navegación automotriz.
+
+Para instalarlo en la app, abrí un mapa → menú de herramientas → **Mapas sin conexión** → **Importar datos de ruteo outdoor**.
+
+### 🗺️ Cartografía visual
+
+El paquete BRouter **no contiene teselas ni imágenes de mapa**. Para ver cartografía sin conexión hay que importar otro ZIP, esta vez con teselas raster XYZ o TMS y su manifiesto RastroX.
+
+Actualmente el repositorio no incluye un paquete raster regional de Misiones listo para instalar. Podés preparar uno desde datos obtenidos legítimamente y con permiso de uso, respetando la licencia y atribución del proveedor. El servidor público estándar de teselas de OpenStreetMap no habilita descargas masivas.
+
+La guía de formato y el generador local están en [Paquetes de mapas offline](docs/PAQUETES_MAPAS_OFFLINE.md). Para importar el ZIP: mapa → menú de herramientas → **Mapas sin conexión** → **Importar cartografía base**.
+
+### 🔊 Voz offline
+
+Los modelos de voz no están incluidos en el APK. Requieren una descarga inicial iniciada por el usuario desde **Ajustes → Voz de navegación**. Después de instalar una voz compatible, la síntesis se ejecuta localmente y puede funcionar en modo avión.
+
+Daniela (Argentina) es la opción recomendada para la primera prueba; Ald (México) es una alternativa. Seleccioná una voz instalada y usá **Probar voz** antes de salir. Una voz Android que requiera conexión no cuenta como voz offline.
+
+**Antes de salir:** abrí la ruta, verificá que el área esté cubierta por los datos que importaste, probá el GPS y la voz, y comprobá el funcionamiento en modo avión. La prueba de campo detallada está en [Guía de prueba piloto Android](docs/PRUEBA_PILOTO_ANDROID.md).
+
+---
+
+<a id="primeros-pasos"></a>
+## 🚀 Primeros pasos
+
+### Para usar la aplicación
+
+1. Instalá el APK de prueba correspondiente al commit que querés validar.
+2. Abrí RastroX. El espacio de trabajo local no requiere registro ni una cuenta remota.
+3. Entrá en **Explorar** para descubrir lugares, o en **Mis lugares** para guardar tus propios destinos.
+4. Desde **Mis recorridos**, importá un track existente o consultá los que ya guardaste.
+5. Para registrar una salida, iniciá una actividad GPS, concedé los permisos solicitados y comprobá que la ubicación sea estable.
+6. Si vas a salir sin señal, prepará previamente cartografía, segmentos BRouter, track y voz offline según corresponda.
+
+### Importar un recorrido
+
+Desde el almacenamiento del teléfono podés seleccionar archivos GPX, TCX, KML, KMZ o FIT. También se admiten archivos FIT dentro de ZIP. La importación se procesa localmente; no se envía el track a un servidor.
+
+### Guardar y transferir destinos
+
+La biblioteca **Mis destinos** admite exportar e importar colecciones de puntos mediante GeoJSON estándar. Este archivo contiene destinos, no una copia completa de tracks, fotografías o cartografía.
+
+---
+
+<a id="recorridos-y-formatos-compatibles"></a>
+## 📂 Recorridos y formatos compatibles
+
+| Formato | Importación | Exportación |
+|---|:---:|:---:|
+| GPX | ✓ | ✓ |
+| TCX | ✓ | — |
+| KML / KMZ | ✓ | — |
+| FIT | ✓ | — |
+| ZIP con archivos FIT | ✓ | — |
+| GeoJSON de destinos | ✓ | ✓ |
+
+La importación FIT aprovecha el parser completo de FIT Parser y conserva, cuando están presentes y pueden asociarse, segmentos por vuelta, puntos de curso, métricas deportivas y campos de desarrollador. La exportación de recorridos se realiza en GPX; no equivale a una exportación FIT nativa.
+
+Los formatos y metadatos disponibles dependen del archivo de origen. RastroX no inventa datos que no estén presentes en el track.
+
+---
+
+<a id="privacidad-y-conexiones"></a>
+## 🔒 Privacidad y conexiones
+
+RastroX está diseñada para trabajar con almacenamiento local:
+
+- Inicia una sesión anónima local; no exige registrarse.
+- Los recorridos, destinos, fotografías y colecciones se procesan y conservan en el dispositivo.
+- No realiza sincronización periódica con un backend ni descarga teselas automáticamente.
+- GPX, TCX, KML, KMZ, FIT y GeoJSON se procesan localmente.
+- Las capas HTTP genéricas del WebView están bloqueadas para evitar tráfico externo no previsto.
+
+Hay dos operaciones de red dedicadas, aisladas y opt-in:
+
+1. **Planificación de viajes:** después de una confirmación visible, el plugin nativo puede consultar proveedores habilitados para rutas, geocodificación, datos OSM o funciones de IA.
+2. **Descarga de voz:** el usuario elige un modelo del catálogo de Ajustes y solicita su descarga. La aplicación valida su integridad y lo guarda en el espacio privado local.
+
+La conexión inicial para descargar una voz y las consultas online del planificador requieren Internet. Una vez instalados los modelos y preparados los datos locales, la grabación GPS, la biblioteca, la lectura de tracks y el seguimiento de una ruta cargada pueden seguir funcionando sin conexión.
+
+**Importante:** exportá tus recorridos y destinos antes de desinstalar la app o cambiar de dispositivo. GeoJSON permite transferir destinos; GPX permite exportar recorridos. No representa una copia completa de todos los datos de la aplicación.
+
+Más detalles: [Validación del modo local](docs/VALIDACION_MODO_LOCAL.md) e [Integraciones externas](docs/INTEGRACIONES_EXTERNAS.md).
+
+---
+
+<a id="ejecutar-desde-el-codigo-fuente"></a>
+## 🛠️ Ejecutar desde el código fuente
+
+### Requisitos
+
+- Git con soporte para submódulos.
+- Node.js **24**.
+- JDK **21**.
+- Android SDK **36** y Build Tools **36.0.0**.
+- Python 3 para los scripts auxiliares.
+
+### Clonar e inicializar
+
+La aplicación base, el parser FIT y BRouter se mantienen como submódulos completos en commits fijados.
 
 ~~~bash
 git clone --recurse-submodules https://github.com/JavierGrecco/RastroX.git
 cd RastroX
+
+# Inicializa/verifica los submódulos y aplica las personalizaciones RastroX.
 ./scripts/rastrox.sh bootstrap
 ~~~
 
-El script inicializa los tres submódulos si clonaste RastroX sin `--recurse-submodules`. FIT Parser se importa desde su fuente TypeScript local. BRouter se incorpora como repositorio completo fijado y sus módulos Java runtime se compilan dentro del APK principal; el plugin Capacitor local expone estado, importación de regiones y cálculo offline. No se incluye la aplicación Android separada de BRouter. El paquete regional de Misiones ya está versionado en `data/offline/brouter/rastrox-brouter-misiones.zip`; importalo desde **Mapas sin conexión** para calcular rutas dentro de su cobertura parcial.
+Si clonaste sin --recurse-submodules, el comando bootstrap inicializa los submódulos recursivamente.
 
-## Ejecutar y modificar
-
-Instalá Node.js 24, JDK 21 y Android SDK 36. Luego:
+### Instalar, probar y compilar
 
 ~~~bash
+# Instalar dependencias del proyecto Android integrado.
 ./scripts/rastrox.sh install
+
+# Ejecutar las pruebas web del upstream.
 ./scripts/rastrox.sh test
+
+# Construir el APK de depuración.
 ./scripts/rastrox.sh build-debug
+
+# Consultar versiones y estado de los submódulos.
+./scripts/rastrox.sh status
 ~~~
 
-El comando `test` ejecuta la validación de perfil, TypeScript y suite unitaria de FIT Parser, las pruebas del motor BRouter y las pruebas de la aplicación. Sus dependencias npm se instalan dentro del submódulo solo para desarrollo/pruebas; RastroX sigue importando el código FIT directamente desde ese submódulo y no incluye el paquete npm como dependencia de ejecución.
+El APK se genera en:
 
-El APK queda en:
-
+~~~text
 upstream/trailence-front/android/app/build/outputs/apk/debug/app-debug.apk
+~~~
 
-## Personalizaciones RastroX
+El script verifica los commits fijados, aplica los parches RastroX, prepara los módulos Java runtime de BRouter, integra el runtime sherpa-onnx y compila el APK Android. Las voces y los paquetes regionales de mapas/ruteo se instalan por separado; no se incrustan todos esos datos en el APK.
 
-Las adaptaciones propias se guardan como parches versionados en patches/trailence/ y se aplican al árbol fuente completo al ejecutar el script. Así el upstream permanece fijado y se pueden revisar, modificar y mantener nuestras diferencias sin volver a implementar las funciones de base.
+La CI ejecuta además validaciones Python, codegen/type-check/tests de FIT Parser, pruebas Gradle de BRouter, suite web y compilación Android. Consultá el [workflow RastroX Android](.github/workflows/android-ci.yml).
 
-Primera adaptación:
-- Identidad Android RastroX y package ID propio.
-- Sesión anónima local como inicio predeterminado en web y Android, sin registro ni autenticación de servidor.
-- Sincronización, comprobaciones automáticas de conectividad y descargas remotas en segundo plano desactivadas. Solo hay dos operaciones de red iniciadas explícitamente por el usuario: Planificación de viajes (consultas mediante el plugin nativo) y descarga puntual de modelos de voz desde el catálogo de Ajustes, con verificación de integridad.
-- Biblioteca local de destinos independientes de los recorridos: guardar desde el mapa, GPS, coordenadas o enlaces compartidos que incluyan coordenadas.
+---
 
-## Motor de rutas BRouter integrado en Android
+<a id="arquitectura-del-proyecto"></a>
+## 🧱 Arquitectura del proyecto
 
-El repositorio completo `abrensch/brouter` está fijado a `v1.7.10`, commit `4d2639af77ea5ed9c30d3e400764eb6f9e8522da` (MIT). El APK compila e incluye los cinco módulos Java runtime y registra el plugin Capacitor `RastroxBRouter`; la aplicación Android independiente de BRouter no se incorpora.
+RastroX reutiliza proyectos completos y versionados; las diferencias propias se mantienen en parches auditables.
 
-El mapa permite importar paquetes regionales `.rd5`, elegir región y perfil, calcular una ruta local y previsualizarla. Se puede guardar en la colección **Mis recorridos** mediante el importador GPX de Trailence, conservando elevación por punto, actividad, perfil, región, fecha OSM y atribución. Los recorridos guardados quedan disponibles para editar y exportar.
+| Ruta | Contenido |
+|---|---|
+| **upstream/trailence-front/** | Aplicación base Ionic/Angular, Android/Capacitor, GPS, mapas, biblioteca, recursos y pruebas. Trailence v2.3.3 fijado por commit. |
+| **upstream/fit-parser/** | Proyecto FIT Parser completo: perfil, decoder, encoder, tipos, ejemplos y pruebas. |
+| **upstream/brouter/** | Motor BRouter completo, módulos Java runtime, perfiles, herramientas y pruebas. |
+| **patches/trailence/** | Parches versionados para adaptar Trailence a RastroX. |
+| **scripts/** | Bootstrap, personalizaciones, validaciones, empaquetado de mapas y compilación. |
+| **data/offline/brouter/** | Paquete regional, manifiesto y checksum de BRouter para Misiones. |
+| **docs/** | Arquitectura, guías de uso, privacidad, mapas, navegación y pruebas de campo. |
+| **app/** | Prototipo nativo Kotlin anterior, conservado como referencia; no es el APK principal actual. |
 
-El motor no recurre a servicios remotos. El paquete versionado se genera desde segmentos oficiales semanales `W60_S30.rd5` y `W55_S30.rd5`, verificando fecha, tamaños y SHA-256. El ZIP, manifiesto y checksum se conservan en `data/offline/brouter/` y también se publican como artefacto de CI. El paquete no se incrusta en el APK: se importa desde **Mapas sin conexión** para mantener liviana la instalación. La cobertura tiene límites `[-57.5, -28.5, -53.5, -25.5]`; es parcial y debe validarse con rutas reales, especialmente en bordes y accesos brasileños.
+### Componentes principales
 
-## Calidad y preparación del piloto
+- **Trailence v2.3.3** — base completa de la aplicación Ionic/Angular y Android, con licencia Apache-2.0.
+- **FIT Parser** — parser y herramientas FIT de código abierto, fijado como submódulo MIT.
+- **BRouter v1.7.10** — motor de ruteo offline, fijado como submódulo MIT. Su aplicación Android independiente no se incluye en RastroX.
+- **Personalizaciones RastroX** — identidad, modo anónimo local, destinos, importación FIT, navegación y puentes nativos opt-in.
 
-La revisión contra Android Core App Quality, Google Play, OWASP MASVS y WCAG 2.2 está documentada en `docs/INDUSTRY_LAUNCH_READINESS.md`, con controles aplicados, decisiones de permisos y una matriz de aceptación para el primer dispositivo.
+El criterio de integración y actualización está explicado en [Estrategia de reutilización](docs/ESTRATEGIA_REUTILIZACION.md).
 
-## Apariencia y accesibilidad
+---
 
-Ajustes ofrece cuatro modos visuales: **Claro**, **Intermedio** (paleta cálida de bajo brillo), **Oscuro** y **Sistema** (sigue cambios del dispositivo). Los componentes propios comparten tokens de color y foco con Ionic; los overlays GPS y el panel de navegación se adaptan al tema. La suite automatizada comprueba contrastes WCAG AA para las paletas y colores semánticos. Ver `docs/REVISION_UX_VISUAL.md`.
+<a id="calidad-y-estado-del-piloto"></a>
+## 🧪 Calidad y estado del piloto
 
-## Navegación GPS y voces offline
+La integración continua comprueba scripts y personalizaciones, parser FIT, motor BRouter, pruebas de la aplicación y compilación del APK Android. Los resultados se publican en [GitHub Actions](https://github.com/JavierGrecco/RastroX/actions).
 
-La guía giro a giro en Android usa GPS en primer plano y voces en español latinoamericano. El APK incluye el runtime sherpa-onnx; los modelos de voz se descargan desde **Ajustes → Voz de navegación** y funcionan offline después de instalarse. Daniela (Argentina) es la voz inicial recomendada. La selección se conecta a las instrucciones de BRouter y a la navegación de tracks. Las voces Android que requieren Internet no se consideran aptas para navegación en modo avión. Ver `docs/VOZ_TTS_OFFLINE.md`, `docs/NAVEGACION_GPS_VOZ.md` y `docs/PRUEBA_PILOTO_ANDROID.md`.
+Una CI verde demuestra que el código pasó esas validaciones automáticas. **No demuestra por sí sola** que el GPS reciba señal correctamente en cada teléfono, que la voz se escuche con claridad, que el servicio continúe con la pantalla apagada o que la batería tenga autonomía suficiente.
 
-## Funciones reutilizadas del upstream
+Antes de considerar validada una experiencia de campo, hay que probar en un dispositivo físico:
 
-- Grabación GPS y seguimiento de tracks.
-- Visualización de mapas guardados en caché e importación de paquetes offline XYZ/TMS desde ZIP. El menú común **Mapas sin conexión** está disponible desde cualquier mapa; separa cartografía base y datos de ruteo regional BRouter. RastroX no descarga mosaicos nuevos.
-- Importación GPX, TCX, KML, KMZ y FIT; exportación GPX. FIT conserva segmentos por vuelta, puntos de curso, métricas deportivas y datos de desarrollador.
-- Waypoints, edición de recorridos y perfiles de elevación.
-- Estadísticas, fotos georreferenciadas, colecciones y búsqueda sobre datos locales.
-- Servicio Android para funciones de geolocalización en segundo plano.
-- Almacenamiento local para el modo anónimo.
-- El APK Android declara `android.permission.INTERNET` para dos operaciones explícitas: consultas del plugin nativo `RastroxTrip` y descarga bajo demanda de modelos del catálogo TTS mediante `RastroXTtsPlugin`. Las voces se verifican con hashes fijados y quedan locales después de la instalación. La capa genérica del WebView (`fetch`/XHR), la sincronización automática y la descarga de teselas siguen bloqueadas. Los paquetes de mapas se preparan offline con `scripts/create-rastrox-map-pack.py` e importan teselas en la caché local.
+- Permisos y precisión GPS al aire libre.
+- Grabación, pausa, reanudación y guardado de una actividad real.
+- Navegación de un track con giros y desvíos.
+- Reproducción de voz en modo avión.
+- Continuidad con pantalla bloqueada y recuperación tras interrupciones.
+- Importación de los datos BRouter y cobertura real de la ruta.
+- Cartografía raster offline, si se necesita visualizar el mapa sin conexión.
+- Consumo de batería, accesibilidad y comportamiento del fabricante Android.
 
-## Destinos guardados
+### Límites conocidos
 
-La sección **Mis destinos** permite guardar puntos en el mapa, usar la posición GPS actual o pegar coordenadas/enlaces que las contengan. Los destinos se pueden listar, editar, borrar y volver a mostrar en el mapa. Se almacenan en una base local separada por perfil anónimo y participan del respaldo local existente. La exportación e importación portable de destinos está disponible mediante archivos GeoJSON estándar. Se pueden transferir entre teléfonos o equipos sin servidor. Los enlaces cortos sin coordenadas embebidas aún deben abrirse para copiar las coordenadas. Ver `docs/DESTINOS_GUARDADOS.md`.
+- La cobertura BRouter disponible en el repositorio es regional y parcial; no cubre toda Misiones ni todo el país.
+- No se distribuye un paquete raster de mapa visual de Misiones listo para instalar.
+- RastroX no descarga teselas ni segmentos automáticamente.
+- La guía GPS depende de la geometría y de los metadatos del recorrido; no es un navegador vehicular completo ni recalcula automáticamente una ruta alternativa.
+- Una ruta o un camino importado no garantiza que el acceso siga abierto, sea transitable o seguro. Verificá las condiciones locales y respetá señalización, cierres y propiedades privadas.
 
-## Ejecución local y consultas online opcionales
+La matriz de preparación y los pasos de aceptación están en [Prueba piloto Android](docs/PRUEBA_PILOTO_ANDROID.md) y [Industry launch readiness](docs/INDUSTRY_LAUNCH_READINESS.md).
 
-RastroX inicia una sesión anónima local tanto en web como en Android. Los recorridos, colecciones, fotos y destinos permanecen en almacenamiento local. Se desactivan las comprobaciones de conectividad, el ping al backend, la sincronización periódica, la importación desde URL, el enriquecimiento remoto automático y la consulta externa de elevaciones.
+---
 
-La capa HTTP genérica, `fetch`/XHR y el cliente HTTP nativo estándar bloquean solicitudes externas; la CSP limita las conexiones del WebView al origen local. Los mapas se muestran desde mosaicos de la caché local y no se descargan automáticamente. GPX/TCX/KML/KMZ/FIT se procesan en el dispositivo.
+<a id="documentacion"></a>
+## 📚 Documentación
 
-Hay dos operaciones de red opt-in, ambas iniciadas por el usuario y aisladas en plugins nativos:
+### Uso y funciones
 
-1. **Planificación de viajes:** tras una confirmación visible, `RastroxTrip` puede consultar rutas, geocodificación, datos OSM e IA. Sus proveedores, hosts y rutas HTTP están permitidos en código, con límites de tamaño/tiempo y sin seguir redirecciones. Las claves se cifran con Android Keystore.
-2. **Instalación de voces offline:** desde Ajustes → Voz de navegación, el usuario puede descargar un modelo concreto del catálogo. `RastroXTtsPlugin` usa URLs definidas en el código, valida los hashes publicados y almacena los archivos en el espacio privado de la app. No recibe URLs arbitrarias ni descarga voces automáticamente al navegar. Una vez instalado el modelo, la síntesis funciona sin Internet.
+- [Grabación GPS](docs/GRABACION_GPS.md)
+- [GPS en vivo](docs/GPS_EN_VIVO.md)
+- [Navegación GPS y voz](docs/NAVEGACION_GPS_VOZ.md)
+- [Voces offline](docs/VOZ_TTS_OFFLINE.md)
+- [Importación de recorridos GPX](docs/IMPORTACION_GPX.md)
+- [Destinos guardados](docs/DESTINOS_GUARDADOS.md)
+- [Biblioteca de destinos](docs/BIBLIOTECA_DESTINOS.md)
+- [Catálogo geográfico y destinos](docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md)
+- [Análisis de dificultad y actividades](docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md)
+- [Planificación de viajes e IA](docs/PLANIFICACION_VIAJES_IA.md)
 
-El permiso Android `INTERNET` habilita esos dos plugins dedicados; no habilita navegación web genérica, sincronización ni descargas automáticas de mapas. La primera instalación o cambio de una voz requiere conexión; en modo avión, la planificación online y las descargas de voz no estarán disponibles, pero los modelos ya instalados, bibliotecas, recorridos y datos regionales guardados continúan funcionando localmente.
+### Mapas, privacidad y desarrollo
 
-La instalación de herramientas de compilación sigue requiriendo preparar el entorno de desarrollo y sus dependencias; esta restricción se refiere a la ejecución de la aplicación y al procesamiento de datos del usuario. La lista de pruebas funcionales en modo avión está en `docs/VALIDACION_MODO_LOCAL.md`.
+- [Mapas offline](docs/MAPAS_OFFLINE.md)
+- [Paquetes de mapas offline](docs/PAQUETES_MAPAS_OFFLINE.md)
+- [Validación del modo local](docs/VALIDACION_MODO_LOCAL.md)
+- [Integraciones externas](docs/INTEGRACIONES_EXTERNAS.md)
+- [Copias de seguridad](docs/COPIAS_DE_SEGURIDAD.md)
+- [Arquitectura y reutilización](docs/ESTRATEGIA_REUTILIZACION.md)
+- [Auditoría de proyectos incorporados](docs/AUDITORIA_PROYECTOS_INCORPORADOS.md)
+- [Revisión UX y visual](docs/REVISION_UX_VISUAL.md)
+- [Flujo de ramas y pull requests](docs/FLUJO_DE_RAMAS.md)
+- [Guía de prueba piloto Android](docs/PRUEBA_PILOTO_ANDROID.md)
 
-## Actividades outdoor y lugares especiales
+---
 
-- Evaluación orientativa de dificultad por actividad usando ascenso, descenso y pendientes (caminata, trekking, running y ciclismo).
-- Actividades de kayak, pesca, motociclismo, conducción y 4x4 en el selector.
-- Destinos tipados para saltos/cascadas, pesca, accesos náuticos, senderos, miradores y campamentos; los puntos de pesca guardan especies, carnada y condiciones, además de un historial local de visitas y capturas exportable en GeoJSON.
-- Importación local de paquetes de mapas raster XYZ/TMS desde ZIP.
-- Catálogo inicial de 122 lugares de Misiones: saltos/cascadas, parques y reservas, patrimonio, museos, geología, avistaje de aves, turismo de yerba mate y recreación.
-- Biblioteca personal de destinos con filtros por país, provincia, localidad, actividad y categoría; cada ficha conserva fuente, acceso y nivel de verificación. La pantalla separa Explorar del catálogo y Mis lugares; se pueden importar marcadores GeoJSON, KML y waypoints GPX.
-- Valoración y reseña privada local de cada destino (1–5); no se copian reseñas ni puntuaciones de Google Maps.
-- Importación guiada de recorridos y actividades exportadas por el usuario desde Strava, Komoot, Wikiloc, Garmin y otros GPS (GPX, TCX, KML/KMZ y FIT), con conservación de la autoría/procedencia y de los metadatos efectivamente presentes. Strava OAuth todavía no está implementado; Google My Maps se incorpora mediante marcadores KML y Google Takeout mediante GeoJSON compatible.
-- Ubicación de recorridos editable como localidad · provincia · país y buscable desde los filtros existentes de actividad, etiquetas y ubicación. La asignación automática de todas las localidades/provincias atravesadas requiere un paquete futuro de límites administrativos offline.
+<a id="licencias"></a>
+## 📜 Licencias
 
-Documentación:
-- `docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md`
-- `docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md`
-- `docs/PLANIFICACION_VIAJES_IA.md`
-- `docs/AUDITORIA_PROYECTOS_INCORPORADOS.md`
-- `docs/CARTOGRAFIA_ARGENTINA_BRASIL_Y_RUTAS_MISIONES.md`
-- `docs/PAQUETES_MAPAS_OFFLINE.md`
-- `docs/PRUEBA_PILOTO_ANDROID.md`
-- `docs/VOZ_TTS_OFFLINE.md`
-- `docs/NAVEGACION_GPS_VOZ.md`
-- `docs/INTEGRACIONES_EXTERNAS.md`
-- `docs/REVISION_UX_VISUAL.md`
-- `docs/INDUSTRY_LAUNCH_READINESS.md`
+El código propio de RastroX se publica bajo MIT (ver [LICENSE](LICENSE)). Los componentes integrados mantienen sus licencias y avisos originales: Trailence declara Apache-2.0, y FIT Parser y BRouter utilizan MIT. También deben respetarse las licencias, atribuciones y condiciones particulares de mapas, datos geográficos, proveedores y modelos de voz.
 
-## Qué desarrollaremos nosotros
+Los avisos de terceros se conservan en el repositorio y en los recursos legales de la aplicación. Consultá cada licencia antes de redistribuir código, datos cartográficos o modelos.
 
-Solo las diferencias que no estén suficientemente resueltas por el upstream:
-- Resolver enlaces cortos compartidos de mapas que requieran abrir la URL.
-- Ampliar la visualización y exportación de métricas deportivas preservadas desde FIT. GPX, TCX, KML, KMZ y FIT se pueden importar desde archivos o ZIP.
-- Respaldo portable y restauración de la biblioteca completa.
-- Integración opcional con Wear OS y Android Auto cuando no exista ya en el upstream.
+---
 
-## Estructura
-
-- upstream/trailence-front/: aplicación base completa, fijada por submódulo.
-- upstream/fit-parser/: parser FIT completo (perfil, decoder, encoder, lector raw, ejemplos, pruebas y documentación), fijado por submódulo.
-- upstream/brouter/: motor de rutas offline completo (core, mapaccess, util, expressions, codec, map creator, servidor, perfiles y pruebas), fijado por submódulo.
-- patches/trailence/: personalizaciones aplicables al upstream.
-- scripts/rastrox.sh: inicialización, dependencias, pruebas y compilación Android.
-- app/: prototipo nativo Kotlin anterior; queda archivado como referencia y no es el APK principal.
-- docs/: arquitectura, reutilización y manuales de construcción.
-
-## Flujo de ramas
-
-`main` es la única rama permanente. Cada mejora se desarrolla en una rama corta, se valida en un PR y se integra mediante squash. Las ramas fusionadas se limpian automáticamente cuando su SHA no contiene trabajo nuevo. Ver `docs/FLUJO_DE_RAMAS.md`.
-
-## Licencias
-
-Trailence declara Apache-2.0. Se conserva su LICENSE y los avisos del upstream. Los proyectos completos `jimmykane/fit-parser` y `abrensch/brouter` se incorporan como submódulos MIT con sus `LICENSE` originales; ambos avisos se copian a los recursos de la aplicación. Las demás dependencias, los mapas y los datos cartográficos mantienen sus propias licencias y atribuciones. Ver docs/ESTRATEGIA_REUTILIZACION.md.
+<div align="center">
+  <p><strong>RastroX · Seguí tu camino, guardá tus descubrimientos.</strong></p>
+  <p><sub>Exploración, rutas y recuerdos outdoor en un espacio local.</sub></p>
+</div>

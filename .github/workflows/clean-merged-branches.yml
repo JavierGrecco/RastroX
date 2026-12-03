@@ -108,6 +108,8 @@ jobs:
             // Delete them only after that integration has reached main, and only
             // when no open PR still references the branch.
             const supersededBranches = [
+              // Earlier hardening working branch; its final version was merged in PR #16.
+              'chore/android-launch-hardening',
               'feat/brouter-maneuver-guidance',
               'feat/integrated-tts-navigation',
               'feat/tts-offline-latino',
