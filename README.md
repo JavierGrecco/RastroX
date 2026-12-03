@@ -109,6 +109,7 @@ La instalación de herramientas de compilación sigue requiriendo preparar el en
 - Ubicación de recorridos editable como localidad · provincia · país y buscable desde los filtros existentes de actividad, etiquetas y ubicación. La asignación automática de todas las localidades/provincias atravesadas requiere un paquete futuro de límites administrativos offline.
 
 Documentación:
+- `docs/RESUMEN_MEJORAS_PR18.md`: índice consolidado de alcance, mejoras incorporadas, validación y pendientes de esta rama.
 - `docs/ANALISIS_DIFICULTAD_Y_ACTIVIDADES.md`
 - `docs/CATALOGO_GEOGRAFICO_Y_DESTINOS.md`
 - `docs/PLANIFICACION_VIAJES_IA.md`
