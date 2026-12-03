@@ -4,7 +4,7 @@
   <p>Tu espacio outdoor para descubrir lugares, preparar recorridos y guardar cada salida. Diseñado para acompañarte también cuando te alejás de la señal.</p>
   <img src="assets/brand/cover.svg" width="100%" alt="Portada RastroX: paisaje topográfico, brújula y una ruta que atraviesa el terreno">
   <p>
-    <a href="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml"><img src="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml/badge.svg?branch=main" alt="RastroX Android CI"></a>
+    <a href="https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/JavierGrecco/RastroX/android-ci.yml?branch=main&style=for-the-badge&label=RastroX%20Android&logo=github&logoColor=white" alt="RastroX Android CI"></a>
     <img src="https://img.shields.io/badge/Android-aplicaci%C3%B3n-3D7651?style=for-the-badge&logo=android&logoColor=white" alt="Aplicación Android">
     <img src="https://img.shields.io/badge/Local--first-datos%20en%20tu%20dispositivo-244B35?style=for-the-badge" alt="Datos locales">
     <img src="https://img.shields.io/badge/GPS-rutas%20y%20tracks-BB7651?style=for-the-badge" alt="GPS y recorridos">
@@ -41,20 +41,11 @@
 <a id="identidad-visual"></a>
 ## 🎨 Identidad visual
 
-RastroX tiene una identidad inspirada en la cartografía de campo y en la experiencia de orientarse en un entorno real. El símbolo combina **curvas topográficas, una brújula y una traza de recorrido**: representa el terreno que explorás, la dirección que elegís y el camino que queda guardado.
+El lenguaje visual de RastroX toma referencias de la cartografía topográfica y la orientación en terreno. El símbolo reúne curvas de nivel, una brújula y el trazo de una ruta.
 
-No es una marca de mapas genérica ni una copia del estilo de otro producto. La paleta combina verde bosque, arena y terracota para transmitir naturaleza, orientación y calidez sin perder legibilidad.
+La paleta, las variantes del logotipo y las pautas de aplicación están reunidas en la [guía de identidad](assets/brand/BRAND.md).
 
-| Color | Valor | Uso |
-|---|---|---|
-| **Bosque profundo** | `#183F2C` | Marca, encabezados y superficies principales |
-| **Verde sendero** | `#64866A` | Estados de navegación y elementos secundarios |
-| **Arena** | `#E8D0AA` | Contraste cálido, ruta y detalles de orientación |
-| **Terracota** | `#C9784D` | Punto de destino y acento de acción |
-| **Papel de mapa** | `#F6F3EB` | Superficies claras y fondos documentales |
-| **Grafito natural** | `#25342B` | Texto principal |
-
-**Recursos de marca:** [logotipo horizontal](assets/brand/logo-horizontal.svg) · [símbolo](assets/brand/mark.svg) · [portada](assets/brand/cover.svg) · [guía de identidad](assets/brand/BRAND.md).
+**Recursos:** [logotipo horizontal](assets/brand/logo-horizontal.svg) · [símbolo](assets/brand/mark.svg) · [portada](assets/brand/cover.svg).
 
 <a id="descargas-de-prueba"></a>
 ## ⬇️ Descargas de prueba
