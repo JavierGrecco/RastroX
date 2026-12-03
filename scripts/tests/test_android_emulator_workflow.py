@@ -87,6 +87,22 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         self.assertIn("node scripts/android-webview-map-smoke.mjs", smoke_source)
         self.assertIn("validate_emulator_screenshot.py rastrox-emulator-startup.png", smoke_source)
         self.assertIn("validate_emulator_screenshot.py rastrox-emulator-map.png", smoke_source)
+        self.assertLess(
+            smoke_source.index("WebView DevTools ready for PID"),
+            smoke_source.index('capture_screen "/data/local/tmp/rastrox-emulator-startup.png"'),
+        )
+        self.assertLess(
+            smoke_source.index("node scripts/android-webview-map-smoke.mjs"),
+            smoke_source.index('capture_screen "/data/local/tmp/rastrox-emulator-map.png"'),
+        )
+        self.assertLess(
+            smoke_source.index('capture_screen "/data/local/tmp/rastrox-emulator-map.png"'),
+            smoke_source.index("validate_emulator_screenshot.py rastrox-emulator-startup.png"),
+        )
+        self.assertLess(
+            smoke_source.index("validate_emulator-screenshot.py") if "validate_emulator-screenshot.py" in smoke_source else smoke_source.index("validate_emulator_screenshot.py rastrox-emulator-startup.png"),
+            smoke_source.index("validate_emulator_screenshot.py rastrox-emulator-map.png"),
+        )
         self.assertIn("      - name: Start virtual display for Android emulator", source)
         self.assertIn("Xvfb :99 -screen 0 800x1280x24", source)
         self.assertIn('"emulator"', source)

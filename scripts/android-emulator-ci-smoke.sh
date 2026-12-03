@@ -132,8 +132,6 @@ if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.a
   echo "RastroX crashed during Android emulator startup."
   exit 1
 fi
-# Store captures in app-private device storage; /sdcard depends on the emulated FUSE/media service.
-capture_screen "/data/local/tmp/rastrox-emulator-startup.png" "rastrox-emulator-startup.png"
 
 WINDOW_FOCUS="$(adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4 || true)"
 echo "Android focused window: ${WINDOW_FOCUS:-not reported}"
@@ -200,13 +198,15 @@ if [[ "$DEVTOOLS_READY" != true ]]; then
   exit 1
 fi
 echo "WebView DevTools ready for PID $APP_PID via $WEBVIEW_SOCKET"
+# Capture the home screen only after the WebView page target is ready and rendered.
+capture_screen "/data/local/tmp/rastrox-emulator-startup.png" "rastrox-emulator-startup.png"
 
 echo "Running deterministic WebView map fallback test."
 node scripts/android-webview-map-smoke.mjs
 if ! app_is_alive; then echo "RastroX exited during WebView map test."; exit 1; fi
+capture_screen "/data/local/tmp/rastrox-emulator-map.png" "rastrox-emulator-map.png"
 python3 scripts/validate_emulator_screenshot.py rastrox-emulator-startup.png
 python3 scripts/validate_emulator_screenshot.py rastrox-emulator-map.png
-capture_screen "/data/local/tmp/rastrox-emulator-map.png" "rastrox-emulator-map.png"
 
 if adb logcat -d -v brief | grep -A 8 "FATAL EXCEPTION" | grep -q "org.rastrox.app"; then
   echo "RastroX crashed during Android WebView/map smoke test."
