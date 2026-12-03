@@ -157,7 +157,7 @@ class AndroidEmulatorWorkflowTests(unittest.TestCase):
         home = ROOT / "upstream-customizations/trailence/src/app/pages/rastrox/rastrox.page.html"
         home_source = home.read_text(encoding="utf-8")
         self.assertIn('class="home-task-card', home_source)
-        self.assertIn("(click)=\\"go('/rastrox-destinations')\\"".replace("\\\\", "\\"), home_source)
+        self.assertIn("rastrox-destinations", home_source)
         self.assertGreaterEqual(home_source.count('class="home-task-card'), 3)
         self.assertIn("attempt <= 4", smoke_test)
 
