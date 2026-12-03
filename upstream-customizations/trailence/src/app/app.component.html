@@ -18,7 +18,7 @@
           [class.is-paused]="navigation.paused"
           role="region" aria-label="Controles de navegación GPS en vivo">
           <div class="rastrox-live-navigation__heading">
-            <strong>RastroX · Navegación GPS</strong>
+            <strong>{{ navigation.mode === 'activity' ? 'RastroX · Actividad GPS' : 'RastroX · Navegación GPS' }}</strong>
             <span class="rastrox-live-navigation__state"
               [class.is-warning]="navigation.offRoute || navigationGpsNeedsAttention"
               [class.is-success]="navigation.arrived || (!navigation.offRoute && !navigation.paused && !navigationGpsNeedsAttention)"
@@ -57,11 +57,34 @@
               [class.is-success]="navigation.arrived"
               role="status" aria-live="polite">{{ navigationAlertText }}</p>
           }
-          <div class="rastrox-live-navigation__metrics" aria-label="Métricas de actividad">
-            <div><span>Distancia</span><strong>{{ navigationDistanceCoveredText }}</strong></div>
-            <div><span>Velocidad</span><strong>{{ navigationSpeedText }}</strong></div>
-            <div><span>Tiempo en movimiento</span><strong>{{ navigationMovingTimeText }}</strong></div>
-          </div>
+          @if (navigation.mode === 'activity') {
+            <section class="rastrox-live-navigation__activity-summary" aria-label="Resumen de actividad GPS">
+              <div class="rastrox-live-navigation__activity-distance">
+                <span>Distancia recorrida</span>
+                <strong>{{ navigationDistanceCoveredText }}</strong>
+              </div>
+              <div class="rastrox-live-navigation__activity-stats">
+                <div>
+                  <span>{{ navigationCurrentMetricLabel }}</span>
+                  <strong>{{ navigationSpeedText }}</strong>
+                </div>
+                <div>
+                  <span>{{ navigationAverageMetricLabel }}</span>
+                  <strong>{{ navigationAverageSpeedText }}</strong>
+                </div>
+                <div>
+                  <span>Tiempo en movimiento</span>
+                  <strong>{{ navigationMovingTimeText }}</strong>
+                </div>
+              </div>
+            </section>
+          } @else {
+            <div class="rastrox-live-navigation__metrics" aria-label="Métricas de navegación">
+              <div><span>Distancia recorrida</span><strong>{{ navigationDistanceCoveredText }}</strong></div>
+              <div><span>Velocidad</span><strong>{{ navigationSpeedText }}</strong></div>
+              <div><span>Tiempo en movimiento</span><strong>{{ navigationMovingTimeText }}</strong></div>
+            </div>
+          }
           <div class="rastrox-live-navigation__voice" [class.is-unavailable]="!navigation.voiceAvailable" role="status">
             {{ navigation.voiceAvailable
               ? 'Voz offline · Español latinoamericano'
@@ -69,13 +92,13 @@
           </div>
           <div class="rastrox-live-navigation__actions">
             @if (navigation.paused) {
-              <button type="button" (click)="resumeLiveNavigation()" aria-label="Reanudar navegación GPS">Reanudar</button>
+              <button type="button" (click)="resumeLiveNavigation()" [attr.aria-label]="navigation.mode === 'activity' ? 'Reanudar actividad GPS' : 'Reanudar navegación GPS'">Reanudar</button>
             } @else {
-              <button type="button" (click)="pauseLiveNavigation()" aria-label="Pausar navegación GPS">Pausar</button>
+              <button type="button" (click)="pauseLiveNavigation()" [attr.aria-label]="navigation.mode === 'activity' ? 'Pausar actividad GPS' : 'Pausar navegación GPS'">Pausar</button>
             }
-            <button type="button" (click)="repeatLiveInstruction()" aria-label="Repetir última indicación">Repetir</button>
+            <button type="button" (click)="repeatLiveInstruction()" [attr.aria-label]="navigation.mode === 'activity' ? 'Repetir último aviso de actividad' : 'Repetir última indicación'">Repetir aviso</button>
             <button type="button" (click)="openLiveVoiceSettings()" aria-label="Ajustes de voz">Voz</button>
-            <button type="button" class="is-stop" (click)="stopLiveNavigation()" aria-label="Finalizar navegación GPS">Finalizar</button>
+            <button type="button" class="is-stop" (click)="stopLiveNavigation()" [attr.aria-label]="navigation.mode === 'activity' ? 'Finalizar actividad GPS' : 'Finalizar navegación GPS'">{{ navigation.mode === 'activity' ? 'Finalizar salida' : 'Finalizar' }}</button>
           </div>
         </section>
       }

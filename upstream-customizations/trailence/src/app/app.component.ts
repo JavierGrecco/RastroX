@@ -270,14 +270,32 @@ export class AppComponent {
 
   public get navigationSpeedText(): string {
     const status = this.navigationStatus;
-    const speed = status?.currentSpeedMetersPerSecond ?? 0;
-    if (!status || status.paused || !Number.isFinite(speed) || speed <= 0.2) return '—';
-    if (status.activityType === 'walking') {
+    if (!status || status.paused) return '—';
+    return this.formatActivitySpeed(status.currentSpeedMetersPerSecond, status.activityType);
+  }
+
+  public get navigationAverageSpeedText(): string {
+    const status = this.navigationStatus;
+    if (!status || !Number.isFinite(status.movingTimeSeconds) || status.movingTimeSeconds <= 0) return '—';
+    return this.formatActivitySpeed(status.averageSpeedMetersPerSecond, status.activityType);
+  }
+
+  public get navigationCurrentMetricLabel(): string {
+    return this.navigationStatus?.activityType === 'walking' ? 'Ritmo actual' : 'Velocidad actual';
+  }
+
+  public get navigationAverageMetricLabel(): string {
+    return this.navigationStatus?.activityType === 'walking' ? 'Ritmo promedio' : 'Velocidad promedio';
+  }
+
+  private formatActivitySpeed(speed: number, activityType: RastroxNavigationStatus['activityType']): string {
+    if (!Number.isFinite(speed) || speed <= 0.2) return '—';
+    if (activityType === 'walking') {
       const secondsPerKm = Math.round(1000 / speed);
       return Math.floor(secondsPerKm / 60) + ':' +
         String(secondsPerKm % 60).padStart(2, '0') + ' min/km';
     }
-    if (status.activityType === 'kayak') {
+    if (activityType === 'kayak') {
       return (speed * 1.943844).toFixed(1).replace('.', ',') + ' nudos';
     }
     return (speed * 3.6).toFixed(1).replace('.', ',') + ' km/h';

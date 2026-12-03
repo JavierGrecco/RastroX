@@ -129,3 +129,15 @@ No se ejecutaron pruebas, compilación, CI ni APK. El inventario BRouter debe ve
 - El panel se compacta en teléfonos angostos y gana una distribución específica para horizontal de poca altura.
 
 No se modificaron umbrales GPS, geometría de rutas, detección de desvíos ni reglas de recálculo. No se ejecutaron pruebas, compilación, CI ni APK. La precisión en movimiento, legibilidad con mapa visible, voz audible y ergonomía deben verificarse en Android físico.
+
+
+## Octava pasada visual: resumen de actividad GPS — 3 de diciembre de 2026
+
+- El modo de actividad libre deja de compartir exactamente la misma jerarquía de métricas que el modo de navegación por ruta.
+- La distancia recorrida pasa a ser el dato principal; ritmo/velocidad actual, promedio y tiempo en movimiento quedan en tarjetas secundarias.
+- Caminata muestra ritmo actual/promedio en min/km; bicicleta y auto muestran km/h; kayak muestra nudos.
+- Al pausar, el ritmo/velocidad instantánea aparece como no disponible, mientras se conserva el promedio y el tiempo acumulado.
+- Las etiquetas de estado y acciones distinguen Actividad GPS de Navegación GPS; el botón final indica **Finalizar salida** en modo actividad.
+- La disposición se adapta a móviles compactos y a horizontal de poca altura. El modo ruta conserva la jerarquía de indicaciones y progreso.
+
+Se utilizaron métricas ya presentes en el estado local de Android; no se modificaron la captura GPS, los filtros de posiciones, el cálculo de distancia ni las reglas de grabación. No se ejecutaron pruebas, compilación, CI ni APK. Debe validarse en teléfonos Android la lectura del panel en movimiento, durante pausas y al finalizar una salida.

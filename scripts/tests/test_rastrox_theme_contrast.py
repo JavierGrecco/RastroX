@@ -377,5 +377,21 @@ class RastroxThemeContrastTests(unittest.TestCase):
         self.assertIn("prefers-reduced-motion", self.theme_source)
 
 
+    def test_live_navigation_activity_mode_has_a_primary_distance_and_average_metric(self) -> None:
+        self.assertIn('navigation.mode === \'activity\'', self.shell_html)
+        self.assertIn('rastrox-live-navigation__activity-summary', self.shell_html)
+        self.assertIn('navigationAverageSpeedText', self.shell_html)
+        self.assertIn('navigationCurrentMetricLabel', self.shell_html)
+        self.assertIn('navigationAverageMetricLabel', self.shell_html)
+        self.assertIn('Finalizar salida', self.shell_html)
+        self.assertIn('Pausar actividad GPS', self.shell_html)
+        self.assertIn('formatActivitySpeed', self.shell_ts)
+        self.assertIn('Ritmo promedio', self.shell_ts)
+        self.assertIn('Velocidad promedio', self.shell_ts)
+        self.assertIn('rastrox-live-navigation__activity-distance', self.shell_scss)
+        self.assertIn('rastrox-live-navigation__activity-stats', self.shell_scss)
+        self.assertIn('orientation: landscape', self.shell_scss)
+
+
 if __name__ == "__main__":
     unittest.main()

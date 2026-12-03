@@ -322,3 +322,77 @@ ion-menu {
   .rastrox-live-navigation__progress span { transition: none; }
   .rastrox-live-navigation__actions button { transition: none; }
 }
+
+
+/* Free GPS activity: distance is the primary live metric, with pace/speed and moving time below. */
+.rastrox-live-navigation__activity-summary {
+  display: grid;
+  gap: 7px;
+}
+.rastrox-live-navigation__activity-distance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 11px 8px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 13px;
+  background: rgba(var(--ion-color-primary-rgb), .065);
+}
+.rastrox-live-navigation__activity-distance span {
+  color: var(--rastrox-theme-muted-text, var(--ion-color-medium));
+  font-size: 11px;
+  font-weight: 650;
+}
+.rastrox-live-navigation__activity-distance strong {
+  color: var(--rastrox-theme-foreground, var(--ion-text-color));
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.rastrox-live-navigation__activity-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.rastrox-live-navigation__activity-stats > div {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 7px 8px;
+  border: 1px solid var(--rastrox-theme-outline, var(--ion-color-step-150));
+  border-radius: 11px;
+  background: rgba(var(--ion-text-color-rgb), .035);
+}
+.rastrox-live-navigation__activity-stats span {
+  color: var(--rastrox-theme-muted-text, var(--ion-color-medium));
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.rastrox-live-navigation__activity-stats strong {
+  color: var(--rastrox-theme-foreground, var(--ion-text-color));
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  .rastrox-live-navigation__activity-distance { padding-inline: 9px; }
+  .rastrox-live-navigation__activity-distance strong { font-size: 25px; }
+  .rastrox-live-navigation__activity-stats > div { padding-inline: 6px; }
+  .rastrox-live-navigation__activity-stats span { font-size: 8px; }
+  .rastrox-live-navigation__activity-stats strong { font-size: 11px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .rastrox-live-navigation__activity-summary { gap: 5px; }
+  .rastrox-live-navigation__activity-distance { padding-block: 4px 5px; }
+  .rastrox-live-navigation__activity-distance strong { font-size: 22px; }
+  .rastrox-live-navigation__activity-stats > div { min-height: 42px; padding-block: 5px; }
+}

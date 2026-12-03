@@ -33,3 +33,10 @@
 - Todavía no hay grabación de frecuencia cardíaca, cadencia, sensores externos ni altimetría barométrica.
 - No hay aviso por voz/vibración de desvío en esta fase.
 - Las sesiones deben probarse en teléfonos reales antes de confiar en ellas en una salida remota.
+
+
+## Lectura de métricas durante la salida
+
+Mientras la grabación GPS está activa, el panel global de RastroX muestra la distancia recorrida como dato principal y debajo el ritmo actual/promedio para caminata o la velocidad actual/promedio para bicicleta, kayak y conducción, junto al tiempo en movimiento. Las unidades corresponden a cada actividad: min/km, km/h o nudos. Al pausar, la velocidad actual se presenta como no disponible; el promedio y el tiempo acumulado se conservan.
+
+El panel es un resumen en vivo, no un registro de sensores avanzados: no muestra frecuencia cardíaca, cadencia ni altimetría barométrica.
