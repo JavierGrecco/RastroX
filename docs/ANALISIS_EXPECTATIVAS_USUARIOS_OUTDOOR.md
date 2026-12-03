@@ -9,7 +9,7 @@ RastroX ya cubre una parte amplia de las funciones que esperan los usuarios: fun
 
 Pero hay una diferencia entre **tener una función** y **poder confiar en ella en una salida real**. La mayor brecha no es agregar más pantallas: es hacer que la preparación offline sea simple y verificable. En el estado actual, cartografía visual, datos de ruteo, recorrido y voz se preparan por separado. Además, el paquete BRouter regional de Misiones tiene cobertura parcial y no incluye las teselas que dibujan el mapa. Un usuario puede tener un recorrido y ruteo disponibles, pero no tener el fondo cartográfico que espera ver.
 
-También faltan evidencia de campo sobre estabilidad GPS/batería y una copia de seguridad completa de la biblioteca. La exportación FIT y la recalculación al desviarse son otras dos brechas concretas.
+También faltan evidencia de campo sobre estabilidad GPS/batería y una copia de seguridad completa de la biblioteca. La exportación FIT sigue siendo una brecha concreta; el recálculo online opcional por calles ya está implementado, pero falta validarlo físicamente con GPS real.
 
 **Diagnóstico:** RastroX está bien encaminada en amplitud funcional y privacidad; todavía no satisface completamente la expectativa central de una app outdoor: salir de cobertura sabiendo que el mapa, el track y la navegación van a funcionar.
 
@@ -39,7 +39,7 @@ La expectativa detrás de esas quejas es muy concreta:
 
 En comunidades de trail running, usuarios valoran especialmente crear rutas offline, consultar el perfil de elevación y cambiar el recorrido sobre la marcha. También hay usuarios que encuentran los planificadores difíciles: faltan referencias de distancia, waypoints significativos o trazados simples de editar.
 
-**Implicación para RastroX:** ya tiene planificación de viajes, cálculo local BRouter dentro de la cobertura, importación y edición de tracks, desnivel y desvío GPS. Sin embargo, la guía actual no recalcula automáticamente una alternativa al abandonar la ruta. La detección de desvío y el aviso de regreso no son equivalentes a recalcular. La evolución debe permitir una recalculación manual y explícita cuando existan datos regionales suficientes, manteniendo siempre el track original.
+**Implicación para RastroX:** además de la detección de desvío y el aviso de regreso, ya existe un recálculo online opcional y separado por calles. Requiere consentimiento explícito, una clave ORS y conectividad; la posición y el destino se consultan contra Overpass y ORS. Solo acepta una vía pública compatible como origen y filtra todos los waytypes de la alternativa. Si la ubicación, la vía o la ruta no superan los filtros, conserva el recorrido original. No es el recálculo offline de BRouter ni se activa por defecto. La brecha actual es la validación física con GPS real en calles, ciclovías y trazas cercanas a senderos, además de comprobar que nunca proponga una ruta vial cuando el usuario sigue una huella o camino no compatible.
 
 ### 3. GPS en segundo plano y batería: la confianza se gana en el teléfono real
 
@@ -78,7 +78,7 @@ El modo sin cuenta y el almacenamiento local de RastroX responden a un deseo rea
 | Crear una ruta sin Internet | BRouter integrado y paquete regional importable | **Parcial: depende de cobertura instalada** |
 | Ver mapas sin Internet | Caché e importación de teselas XYZ/TMS; no hay descarga automática ni paquete raster de Misiones incorporado | **Brecha crítica de preparación** |
 | Seguir un track sin Internet | Navegación GPS y voz offline una vez instalada; ruta y datos requeridos deben estar preparados | **Implementado; falta validación física** |
-| Recalcular tras un desvío | Detecta y avisa; no ofrece recálculo automático de alternativa | **Brecha funcional** |
+| Recalcular tras un desvío | Recálculo online opt-in por calles, con clave ORS, consentimiento, verificación de vía pública OSM y filtro fail-closed de waytypes ORS; conserva la ruta original si falla | **Implementado; validación física pendiente** |
 | Grabar con pantalla apagada | Servicio de ubicación en primer plano y prueba piloto definida | **Pendiente de campo** |
 | Autonomía razonable | No hay mediciones comparables en dispositivos físicos | **No demostrado** |
 | Recuperar biblioteca tras cambio de teléfono | Backup ZIP manual parcial; sin sync; mapas/fotos no incluidos | **Brecha alta** |
@@ -116,9 +116,9 @@ El modo sin cuenta y el almacenamiento local de RastroX responden a un deseo rea
 
 **Criterio de aceptación:** sesiones largas finalizan correctamente sin cortes inesperados y el reporte permite comparar consumo por dispositivo. Definir umbrales de batería después de obtener un baseline real, no inventar uno.
 
-### Prioridad 2 — Navegación que ayude ante un desvío
+### Prioridad 2 — Validar el recálculo online por calles en campo
 
-Añadir un botón **Recalcular desde mi posición** cuando se cumpla todo esto: hay datos BRouter instalados para la región, la nueva ruta es calculable y el usuario confirma el cambio. Mantener visible la ruta original y explicar que los caminos dependen de la calidad/actualización de OpenStreetMap y del perfil elegido. No prometer recálculo si el área está fuera de cobertura.
+La función ya está implementada como opción separada de la navegación base. Antes de darla por validada, probarla en un teléfono físico con GPS real: a pie por calles urbanas, en bicicleta por calles y ciclovías, y con una huella o sendero paralelo a una calle. Confirmar el consentimiento antes de enviar posición y destino a Overpass/ORS, la exigencia de precisión GPS de hasta 15 m y antigüedad menor de 45 s, el rechazo de vías privadas/no compatibles y el mantenimiento de la ruta original cuando una consulta o clasificación falla. Repetir la acción manual **Recalcular ahora por calles**. La función requiere Internet y clave ORS; no sustituye BRouter offline ni sirve para una actividad GPS libre sin destino.
 
 ### Prioridad 2 — Exportación deportiva sin pérdida
 
