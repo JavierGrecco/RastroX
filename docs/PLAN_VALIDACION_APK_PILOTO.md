@@ -111,3 +111,19 @@ Prueba física adicional:
 - [ ] Desconectar la red y confirmar que el aviso cambie; sin paquete raster local, el fondo cartográfico no debe presentarse como disponible.
 - [ ] Volver a conectar y confirmar que el mapa recupere teselas sin reiniciar la app.
 - [ ] Con una Wi-Fi conectada pero sin salida a Internet, comprobar que el aviso indique red disponible pero que el mapa comunique/represente que las teselas no cargan.
+
+## Smoke automatizado del emulador Android (CI)
+
+La ejecución [RastroX Android #570](https://github.com/JavierGrecco/RastroX/actions/runs/47001121523), del 3 de diciembre de 2026 y sobre el commit `50f718bc5f3fd0da425ed1c8dfd1ca6ff60cc43f`, completó el smoke en un emulador Android 15 / API 35 (`google_apis`, x86_64) con KVM y superficie gráfica activa. El APK continúa compilándose con target SDK 36.
+
+La ejecución comprobó:
+
+- Suite web de Trailence/RastroX: **114/114 tests exitosos**.
+- FIT Parser: codegen, type-check y tests; BRouter: suite Gradle; build del APK debug y baseline de seguridad Android: todos los pasos finalizaron correctamente.
+- Inicio de la app y disponibilidad de Chrome DevTools para el WebView.
+- Crash controlado del renderer Chromium y recuperación/reconexión de la app.
+- Regresión determinista del fallback del mapa: 8 fallos de `fetch()` provocados por el test, 8 respuestas directas de imagen y 4/4 imágenes de tesela del escenario cargadas, sin teselas rotas.
+- Capturas de inicio y mapa de 480 × 800 px, ambas aprobadas por el validador de píxeles (382.655/384.000 píxeles no negros; 99,65 %).
+
+**Alcance de esta evidencia:** el test intercepta las solicitudes de teselas y responde con una imagen PNG de prueba. Comprueba la recuperación del WebView y la ruta de fallback del navegador, pero **no verifica la descarga real desde OpenStreetMap ni demuestra cartografía offline instalada**. Tampoco sustituye las pruebas físicas de GPS, audio/TTS, batería, continuidad con pantalla apagada ni políticas de ahorro de cada fabricante. Esas comprobaciones siguen pendientes en el checklist de campo.
+
