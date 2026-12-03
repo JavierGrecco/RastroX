@@ -129,7 +129,7 @@
                   <span class="destination-category">{{categoryLabel(destination.category)}}</span>
                 </div>
                 @if (destination.personalRating) {
-                  <span class="destination-rating" [attr.aria-label]="'Mi valoración: ' + destination.personalRating + ' de 5 estrellas">
+                  <span class="destination-rating" [attr.aria-label]="'Mi valoración: ' + destination.personalRating + ' de 5 estrellas'">
                     {{'★'.repeat(destination.personalRating)}}{{'☆'.repeat(5 - destination.personalRating)}}
                   </span>
                 }
