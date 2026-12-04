@@ -50,16 +50,17 @@ La paleta, las variantes del logotipo y las pautas de aplicación están reunida
 <a id="descargas-de-prueba"></a>
 ## ⬇️ Descargas de prueba
 
-**RastroX todavía no publica una versión estable en GitHub Releases.** Los APK que genera GitHub Actions son compilaciones de depuración para pruebas, no paquetes firmados para distribución pública.
+**Último APK debug verificado — 3 de diciembre de 2026**
 
-Para obtener un APK de prueba:
+- **[Descargar RastroX-debug.apk desde GitHub Actions](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15785092755)** · [ver ejecución #591](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867).
+- Rama: `main` · commit de código incluido: `47253f3ae0744ac0746bc037cfdc04930460e40b`.
+- Tamaño: **119.840.086 bytes** (aprox. 114,3 MiB).
+- SHA-256: `19cd1d4ff4d34f7bd74028953a23866c82c121ca728e36dfb8b96df2303d7373`.
+- El artefacto de GitHub Actions vence el **2 de enero de 2027**.
 
-1. Abrí [GitHub Actions · RastroX Android](https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml).
-2. Elegí una ejecución terminada correctamente que corresponda a la rama y al commit que querés probar.
-3. En **Artifacts**, descargá el archivo cuyo nombre empieza con **RastroX-debug-**.
-4. Instalá ese APK en un dispositivo Android de prueba.
+Este archivo es una compilación **debug** para instalación y prueba controlada. No es una versión estable, no es una publicación de GitHub Releases y no está firmada con una clave de distribución. No la presentes como versión de producción ni como APK de Google Play.
 
-Los artefactos de este workflow se conservan durante **30 días**. Verificá siempre el commit de la ejecución: un APK de otra rama o de una compilación anterior puede no contener los últimos cambios. El APK debug sirve para validación y no debe presentarse como una versión de producción.
+Para obtener una compilación posterior, abrí [GitHub Actions · RastroX Android](https://github.com/JavierGrecco/RastroX/actions/workflows/android-ci.yml), elegí una ejecución exitosa de `main` y descargá su artefacto `RastroX-debug-`. Comprobá siempre el commit y el SHA-256: los artefactos de Actions caducan y un APK anterior puede no incluir cambios recientes.
 
 ---
 
@@ -417,7 +418,19 @@ El criterio de integración y actualización está explicado en [Estrategia de r
 <a id="calidad-y-estado-del-piloto"></a>
 ## 🧪 Calidad y estado del piloto
 
-La integración continua comprueba scripts y personalizaciones, parser FIT, motor BRouter, pruebas de la aplicación y compilación del APK Android. Los resultados se publican en [GitHub Actions](https://github.com/JavierGrecco/RastroX/actions).
+**Última validación automatizada de `main`:** [RastroX Android #591](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867), del 3 de diciembre de 2026, sobre el commit `47253f3ae0744ac0746bc037cfdc04930460e40b`. Terminó en **success** y publicó el APK debug enlazado arriba.
+
+La ejecución verificó:
+
+- Validación del tooling y del baseline de seguridad Android; la inspección del APK confirmó `targetSdk 36`, paquete RastroX y ausencia de permisos de ubicación permanente e instalación de paquetes.
+- FIT Parser: codegen, chequeo de tipos y pruebas automatizadas correctas.
+- BRouter: suite Gradle correcta.
+- Trailence/RastroX: **119/119 pruebas web exitosas**.
+- Compilación e instalación del APK Android debug correctas.
+- Smoke en emulador Android 15 / API 35: inicio de la app, tres acciones principales del inicio y recuperación del WebView después de un crash controlado.
+- Fallback de mapa: **4/4 teselas sintéticas cargadas** después de 8 fallos de `fetch()` inducidos por el test y 8 respuestas directas de imagen.
+
+La evidencia del emulador está en el [artefacto de capturas, JSON y logs](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15784588367). El test del mapa usa PNG sintéticas: demuestra el fallback del WebView, **no** la descarga real de OpenStreetMap ni la disponibilidad de cartografía offline.
 
 Una CI verde demuestra que el código pasó esas validaciones automáticas. **No demuestra por sí sola** que el GPS reciba señal correctamente en cada teléfono, que la voz se escuche con claridad, que el servicio continúe con la pantalla apagada o que la batería tenga autonomía suficiente.
 
@@ -434,10 +447,12 @@ Antes de considerar validada una experiencia de campo, hay que probar en un disp
 
 ### Límites conocidos
 
-- La cobertura BRouter disponible en el repositorio es regional y parcial; no cubre toda Misiones ni todo el país.
-- No se distribuye un paquete raster de mapa visual de Misiones listo para instalar.
+- El catálogo de Misiones contiene **122 lugares**. Las fichas conservan procedencia; la revisión de las fuentes del catálogo indicada en el código es del 30 de noviembre de 2026.
+- La cobertura BRouter disponible es regional y parcial; el paquete de Misiones y frontera Brasil no cubre toda Misiones ni todo el país.
+- No se distribuye un paquete raster de mapa visual de Misiones listo para instalar. Los datos BRouter calculan rutas y no contienen imágenes de mapa.
 - RastroX no descarga teselas ni segmentos automáticamente.
-- La guía GPS depende de la geometría y de los metadatos del recorrido; no es un navegador vehicular completo ni recalcula automáticamente una ruta alternativa.
+- La guía GPS depende de la geometría y de los metadatos del recorrido; no es un navegador vehicular completo. El recálculo online por calles es opcional, requiere configuración y todavía necesita validación física.
+- La exportación FIT sin pérdida de todas las métricas y el backup/restauración portable de la biblioteca completa siguen pendientes.
 - Una ruta o un camino importado no garantiza que el acceso siga abierto, sea transitable o seguro. Verificá las condiciones locales y respetá señalización, cierres y propiedades privadas.
 
 La matriz de preparación y los pasos de aceptación están en [Prueba piloto Android](docs/PRUEBA_PILOTO_ANDROID.md) y [Industry launch readiness](docs/INDUSTRY_LAUNCH_READINESS.md).
