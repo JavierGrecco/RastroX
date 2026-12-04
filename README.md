@@ -95,7 +95,7 @@ El proyecto integra la aplicación completa [Trailence](https://github.com/trail
 - Consultar distancia, tiempo, velocidad, desnivel y métricas disponibles en el track.
 - Seguir una ruta ya cargada sin conexión: el progreso y las alertas se calculan localmente. La calidad de la recepción GPS depende del dispositivo y del entorno.
 
-La guía de voz no convierte a RastroX en un navegador vehicular completo: no ofrece todavía recálculo automático de alternativas, indicaciones de carriles, semáforos ni nombres de calles que no estén presentes en los datos de ruta.
+La guía sobre un track no convierte a RastroX en un navegador vehicular completo. El recálculo por calles es una función separada, online y opcional: requiere habilitarlo durante la navegación, configurar una clave de OpenRouteService y compartir la posición puntual con los proveedores indicados. Tiene controles para conservar la ruta original si la verificación falla, pero su comportamiento con GPS real todavía debe validarse en campo. No ofrece indicaciones de carriles, semáforos ni nombres de calles que no estén presentes en los datos de ruta.
 
 ### 📍 Guardar destinos y lugares
 
