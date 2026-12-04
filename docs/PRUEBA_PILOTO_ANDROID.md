@@ -5,7 +5,7 @@
 
 ## Material necesario
 
-- APK `RastroX-debug` de la última ejecución verde de **RastroX Android** en GitHub Actions. Descargalo desde la sección **Artifacts** de esa ejecución; no usar APKs de ejecuciones antiguas.
+- APK `RastroX-debug` de la última ejecución verde de **RastroX Android**. Como referencia comprobada, el run [#591 (3/12/2026)](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867) publicó el [APK de prueba](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15785092755), construido desde `47253f3ae0744ac0746bc037cfdc04930460e40b`. Para una prueba posterior, elegí el artefacto de la ejecución más reciente que corresponda al commit que vas a validar.
 - Teléfono Android con GPS y altavoz o salida Bluetooth disponible.
 - Conexión Wi-Fi para la primera instalación y descarga de una voz.
 - El paquete BRouter versionado: [rastrox-brouter-misiones.zip](https://github.com/JavierGrecco/RastroX/raw/refs/heads/main/data/offline/brouter/rastrox-brouter-misiones.zip).
