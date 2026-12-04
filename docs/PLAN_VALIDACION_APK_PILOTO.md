@@ -114,21 +114,20 @@ Prueba física adicional:
 
 ## Smoke automatizado del emulador Android (CI)
 
-La ejecución [RastroX Android #572](https://github.com/JavierGrecco/RastroX/actions/runs/47140581628), del 3 de diciembre de 2026 y sobre el commit `16e5a43d41f23efab3010e11bb5091d7e224f6f7`, terminó en `success`. Corrió en un emulador Android 15 / API 35 (`google_apis`, x86_64) con KVM y superficie gráfica activa; el APK continúa compilándose con target SDK 36.
+La última ejecución verificada es [RastroX Android #591](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867), del 3 de diciembre de 2026, sobre el commit `47253f3ae0744ac0746bc037cfdc04930460e40b`. Terminó en `success`. Corrió en un emulador Android 15 / API 35 (`google_apis`, x86_64) con KVM y superficie gráfica activa; la auditoría del APK confirmó `targetSdk 36`.
 
 La ejecución comprobó:
 
-- Suite web de Trailence/RastroX: **114/114 tests exitosos**.
-- FIT Parser: codegen, type-check y **372/372 tests exitosos** (33 archivos); BRouter: suite Gradle correcta.
+- Suite web de Trailence/RastroX: **119/119 tests exitosos**.
+- FIT Parser: codegen, type-check y suite de tests correctos; BRouter: suite Gradle correcta.
 - Validación de baseline de seguridad Android, compilación e instalación del APK debug: **PASS**.
-- Arranque del emulador en **25,2 s**, inicio de RastroX y disponibilidad de Chrome DevTools para el WebView.
-- Crash controlado del renderer Chromium y recuperación/reconexión de la app: **PASS**.
-- Regresión determinista del fallback del mapa: **4/4** imágenes de tesela del escenario cargadas; 8 fallos de `fetch()` inducidos por el test y 8 respuestas directas de imagen: **PASS**.
-- Capturas de inicio y mapa de 480 × 800 px aprobadas: **99,64 %** y **99,34 %** de píxeles no negros, respectivamente.
+- El inicio de RastroX presentó sus tres acciones principales.
+- Crash controlado del renderer Chromium y recuperación/reconexión del WebView: **PASS**; el test verificó de nuevo las tres acciones del hub.
+- Regresión determinista del fallback del mapa: **4/4** teselas sintéticas cargadas; 8 fallos de `fetch()` inducidos por el test y 8 respuestas directas de imagen: **PASS**.
 
 **Alcance de esta evidencia:** el test intercepta las solicitudes de teselas y responde con PNG sintéticas. Comprueba el fallback del navegador y la recuperación del WebView, pero **no verifica la descarga real desde OpenStreetMap ni demuestra cartografía offline instalada**. Tampoco sustituye las pruebas físicas de GPS, audio/TTS, batería, continuidad con pantalla apagada ni políticas de ahorro de cada fabricante. Esas comprobaciones siguen pendientes en el checklist de campo.
 
 Artefactos de la ejecución:
 
-- [Evidencia del emulador (capturas, JSON y logs)](https://github.com/JavierGrecco/RastroX/actions/runs/47140581628/artifacts/15745132136)
-- [APK debug](https://github.com/JavierGrecco/RastroX/actions/runs/47140581628/artifacts/15744947134)
+- [Evidencia del emulador (capturas, JSON y logs)](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15784588367)
+- [APK debug](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15785092755)
