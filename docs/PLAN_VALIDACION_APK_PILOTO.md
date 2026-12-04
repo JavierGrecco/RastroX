@@ -129,5 +129,5 @@ La ejecución comprobó:
 
 Artefactos de la ejecución:
 
-- [Evidencia del emulador (capturas, JSON y logs)](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15784588367)
-- [APK debug](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15785092755)
+- [Evidencia del emulador (capturas, JSON y logs)](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867#artifacts)
+- [APK debug](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867#artifacts)
