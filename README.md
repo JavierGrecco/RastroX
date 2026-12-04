@@ -52,7 +52,7 @@ La paleta, las variantes del logotipo y las pautas de aplicación están reunida
 
 **Último APK debug verificado — 3 de diciembre de 2026**
 
-- **[Descargar RastroX-debug.apk desde GitHub Actions](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15785092755)** · [ver ejecución #591](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867).
+- **[Descargar RastroX-debug.apk desde GitHub Actions](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867#artifacts)** · [ver ejecución #591](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867).
 - Rama: `main` · commit de código incluido: `47253f3ae0744ac0746bc037cfdc04930460e40b`.
 - Tamaño: **119.840.086 bytes** (aprox. 114,3 MiB).
 - SHA-256: `19cd1d4ff4d34f7bd74028953a23866c82c121ca728e36dfb8b96df2303d7373`.
@@ -430,7 +430,7 @@ La ejecución verificó:
 - Smoke en emulador Android 15 / API 35: inicio de la app, tres acciones principales del inicio y recuperación del WebView después de un crash controlado.
 - Fallback de mapa: **4/4 teselas sintéticas cargadas** después de 8 fallos de `fetch()` inducidos por el test y 8 respuestas directas de imagen.
 
-La evidencia del emulador está en el [artefacto de capturas, JSON y logs](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867/artifacts/15784588367). El test del mapa usa PNG sintéticas: demuestra el fallback del WebView, **no** la descarga real de OpenStreetMap ni la disponibilidad de cartografía offline.
+La evidencia del emulador está en el [artefacto de capturas, JSON y logs](https://github.com/JavierGrecco/RastroX/actions/runs/47229046867#artifacts). El test del mapa usa PNG sintéticas: demuestra el fallback del WebView, **no** la descarga real de OpenStreetMap ni la disponibilidad de cartografía offline.
 
 Una CI verde demuestra que el código pasó esas validaciones automáticas. **No demuestra por sí sola** que el GPS reciba señal correctamente en cada teléfono, que la voz se escuche con claridad, que el servicio continúe con la pantalla apagada o que la batería tenga autonomía suficiente.
 
